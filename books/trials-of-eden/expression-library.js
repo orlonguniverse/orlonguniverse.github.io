@@ -3,7 +3,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const make=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
-let cachedItems=[],giphyKey="",gifTimer=null,gifOffset=0;
+let cachedItems=[],giphyKey="",gifTimer=null,gifOffset=0,libraryLoaded=false,libraryLoadPromise=null,giphyConfigPromise=null,giphyCache=new Map(),giphyController=null,giphyRequestId=0;
 function renderExpressionPreview(){
  const preview=$("commentExpressionPreview");if(!preview||preview.hidden)return;preview.replaceChildren();
  const body=$("commentBody")?.value||"";preview.append(make("p","",body||"Media-only comment"));
@@ -47,34 +47,88 @@ function renderLibrary(){
 async function loadGiphy(query,append=false){
  const root=$("giphyExpressionGrid");if(!root)return;
  if(!giphyKey){root.replaceChildren(make("p","engagement-muted","GIF search will be available once the Orlong administrator connects the GIF library. The built-in collection is ready now."));return;}
- if(!append){gifOffset=0;root.replaceChildren(make("p","engagement-muted","Finding GIFs…"));}else{root.querySelector(".expression-load-more")?.remove();root.querySelector(".giphy-attribution")?.remove();}
+ const contentType=$("giphyExpressionType")?.value||"gifs";
+ const mode=query?"search":"trending";
+ const offset=append?gifOffset:0;
+ const cacheKey=[contentType,mode,query.trim().toLowerCase(),offset].join("|");
+ const cached=giphyCache.get(cacheKey);
+ if(giphyController){giphyController.abort();giphyController=null;}
+ const requestId=++giphyRequestId;
+ if(!append){
+  gifOffset=0;
+  if(cached){renderGiphyResults(root,cached,query,contentType,offset);return;}
+  root.replaceChildren(make("p","engagement-muted","Finding GIFs…"));
+ }else{
+  root.querySelector(".expression-load-more")?.remove();
+  root.querySelector(".giphy-attribution")?.remove();
+ }
  try{
-  const contentType=$("giphyExpressionType")?.value||"gifs";
-  const mode=query?"search":"trending";
-  const url="https://api.giphy.com/v1/"+contentType+"/"+mode+"?api_key="+encodeURIComponent(giphyKey)+"&limit=30&offset="+gifOffset+"&rating=pg-13&bundle=messaging_non_clips"+(query?"&q="+encodeURIComponent(query):"");
-  const response=await fetch(url);if(!response.ok)throw new Error("GIF search unavailable");
-  const data=await response.json();if(!append)root.replaceChildren();
-  (data.data||[]).forEach(gif=>{
-   const still=gif.images?.fixed_height_small||gif.images?.fixed_height||gif.images?.original;if(!still?.url)return;
-   const button=make("button","expression-picker-item");button.type="button";
-   const img=document.createElement("img");img.src=still.webp||still.url;img.alt=gif.title||"GIF";img.loading="lazy";
-   button.append(img,make("span","expression-picker-title",gif.title||"GIF"));
-   button.addEventListener("click",()=>addSelection({title:gif.title||"GIF",type:contentType==="stickers"?"sticker":"gif",url:gif.images?.fixed_height?.url||gif.images?.original?.url||still.url,preview:still.webp||still.url,alt:gif.title||"GIF",source:"giphy"}));
-   root.append(button);
-  });
-  if(!data.data?.length&&!append)root.append(make("p","engagement-muted","No GIFs found. Try a different search."));
-  gifOffset+=data.data?.length||0;
-  if((data.data||[]).length===30){const more=make("button","expression-load-more","LOAD MORE");more.type="button";more.addEventListener("click",()=>loadGiphy(query,true));root.append(more);}
-  if(!root.querySelector(".giphy-attribution"))root.append(make("p","giphy-attribution","Powered By GIPHY"));
- }catch(error){console.error(error);root.replaceChildren(make("p","engagement-muted","GIF search could not connect. The Orlong library is still available."));}
+  let data=cached;
+  if(!data){
+   giphyController=new AbortController();
+   const url="https://api.giphy.com/v1/"+contentType+"/"+mode+"?api_key="+encodeURIComponent(giphyKey)+"&limit=30&offset="+offset+"&rating=pg-13&bundle=messaging_non_clips"+(query?"&q="+encodeURIComponent(query):"");
+   const response=await fetch(url,{signal:giphyController.signal,cache:"default"});
+   if(!response.ok)throw new Error("GIF search unavailable");
+   data=await response.json();
+   giphyCache.set(cacheKey,data);
+  }
+  if(requestId!==giphyRequestId)return;
+  renderGiphyResults(root,data,query,contentType,offset,append);
+ }catch(error){
+  if(error.name==="AbortError")return;
+  console.error(error);
+  if(requestId===giphyRequestId)root.replaceChildren(make("p","engagement-muted","GIF search could not connect. The Orlong library is still available."));
+ }finally{
+  if(requestId===giphyRequestId)giphyController=null;
+ }
+}
+function renderGiphyResults(root,data,query,contentType,offset,append=false){
+ if(!append)root.replaceChildren();
+ (data.data||[]).forEach(gif=>{
+  const still=gif.images?.fixed_width_small||gif.images?.fixed_height_small||gif.images?.fixed_height||gif.images?.original;if(!still?.url)return;
+  const button=make("button","expression-picker-item");button.type="button";
+  const img=document.createElement("img");img.src=still.webp||still.url;img.alt=gif.title||"GIF";img.loading="lazy";img.decoding="async";
+  button.append(img,make("span","expression-picker-title",gif.title||"GIF"));
+  button.addEventListener("click",()=>addSelection({title:gif.title||"GIF",type:contentType==="stickers"?"sticker":"gif",url:gif.images?.fixed_height?.url||gif.images?.original?.url||still.url,preview:still.webp||still.url,alt:gif.title||"GIF",source:"giphy"}));
+  root.append(button);
+ });
+ if(!(data.data||[]).length&&!append)root.append(make("p","engagement-muted","No GIFs found. Try a different search."));
+ gifOffset=offset+(data.data?.length||0);
+ if((data.data||[]).length===30){const more=make("button","expression-load-more","LOAD MORE");more.type="button";more.addEventListener("click",()=>loadGiphy(query,true));root.append(more);}
+ root.append(make("p","giphy-attribution","Powered By GIPHY"));
 }
 async function loadLibrary(){
- const root=$("expressionPickerGrid");root.replaceChildren(make("p","engagement-muted","Loading your library…"));
- const result=await engagementClient.rpc("get_my_expression_library");
- if(result.error){root.replaceChildren(make("p","engagement-muted","The expression library is unavailable. Run the Stage 8G database migration."));return;}
- cachedItems=result.data||[];renderLibrary();loadMyExpressionRequests();
- const config=await engagementClient.rpc("get_expression_giphy_config");giphyKey=config.data||"";
- loadGiphy("");
+ const root=$("expressionPickerGrid");if(!root)return;
+ if(libraryLoaded){
+  renderLibrary();
+  loadMyExpressionRequests();
+  if(!giphyKey&&giphyConfigPromise)await giphyConfigPromise;
+  if(giphyKey&&!giphyCache.has(["gifs","trending","",0].join("|")))loadGiphy("");
+  return;
+ }
+ if(libraryLoadPromise){await libraryLoadPromise;return;}
+ root.replaceChildren(make("p","engagement-muted","Loading your library…"));
+ libraryLoadPromise=(async()=>{
+  try{
+   if(!giphyConfigPromise)giphyConfigPromise=engagementClient.rpc("get_expression_giphy_config");
+   const [libraryResult,configResult]=await Promise.all([
+    engagementClient.rpc("get_my_expression_library"),
+    giphyConfigPromise
+   ]);
+   if(libraryResult.error){root.replaceChildren(make("p","engagement-muted","The expression library is unavailable. Run the Stage 8G database migration."));return;}
+   cachedItems=libraryResult.data||[];
+   giphyKey=configResult?.data||"";
+   libraryLoaded=true;
+   renderLibrary();
+   loadMyExpressionRequests();
+   if(giphyKey)loadGiphy("");
+   else loadGiphy("");
+  }catch(error){
+   console.error(error);
+   root.replaceChildren(make("p","engagement-muted","The expression library could not be loaded. Please try opening it again."));
+  }finally{libraryLoadPromise=null;}
+ })();
+ await libraryLoadPromise;
 }
 async function loadMyExpressionRequests(){
  const root=$("myExpressionRequests");if(!root||!engagementUser)return;
