@@ -14,26 +14,12 @@ function shell(){
 }
 function closeModal(){const layer=document.getElementById("orlongEggLayer");if(layer)layer.classList.remove("is-open");if(state.audio){state.audio.pause();state.audio=null;}}
 function openModal(html){shell();const layer=document.getElementById("orlongEggLayer");layer.querySelector("#orlongEggBody").innerHTML=html;layer.classList.add("is-open");}
-function showCards(){
- if(!state.user)return;
- client.rpc("get_my_easter_egg_cards").then(({data,error})=>{
-  if(error)return;state.collection=data||[];
-  if(!state.collection.length){openModal('<p class="egg-kicker">ORLONG SECRET ARCHIVE</p><h2 id="orlongEggHeading">YOUR EASTER EGG CARDS</h2><p>You have not discovered an Easter Egg yet. Keep exploring…</p>');return;}
-  const cards=state.collection.map(card=>'<article class="egg-card"><div class="egg-card-art">'+(card.reveal_image_url?'<img src="'+esc(card.reveal_image_url)+'" alt="Easter Egg card artwork" loading="lazy">':(card.icon_url?'<img src="'+esc(card.icon_url)+'" alt="" loading="lazy">':'<span>🥚</span>'))+'</div><div class="egg-card-copy"><span>'+esc(card.egg_code)+'</span><h3>Easter Egg</h3><p>'+esc(card.description||"A secret discovered in the Orlong Universe.")+'</p><small>DISCOVERED '+new Date(card.discovered_at).toLocaleDateString()+'</small></div></article>').join("");
-  openModal('<p class="egg-kicker">ORLONG SECRET ARCHIVE</p><h2 id="orlongEggHeading">YOUR EASTER EGG CARDS</h2><p>'+state.collection.length+' secret '+(state.collection.length===1?"discovery":"discoveries")+' collected.</p><div class="egg-card-grid">'+cards+'</div>');
- });
-}
-function addCollectionButton(){
- if(!state.collection.length||document.getElementById("orlongEggCollectionButton"))return;
- const button=document.createElement("button");button.id="orlongEggCollectionButton";button.type="button";button.className="orlong-egg-collection-button";button.textContent="🥚 EGG CARDS · "+state.collection.length;button.addEventListener("click",showCards);document.body.append(button);
-}
-function updateCollectionButton(){let b=document.getElementById("orlongEggCollectionButton");if(!state.collection.length){b?.remove();return;}if(!b){addCollectionButton();return;}b.textContent="🥚 EGG CARDS · "+state.collection.length;}
 function addClickMarkers(){
  document.querySelectorAll(".orlong-egg-marker").forEach(x=>x.remove());
  const clickEggs=state.triggers.filter(e=>e.trigger_type==="click_target"||e.trigger_type==="floating_icon");
  clickEggs.forEach((egg,index)=>{
   if(egg.trigger_type==="click_target"&&!egg.icon_url)return;
-  const button=document.createElement("button");button.type="button";button.className="orlong-egg-marker";button.title="A hidden Orlong Easter Egg";
+  const button=document.createElement("button");button.type="button";button.className="orlong-egg-marker";button.dataset.eggId=egg.id;button.title="A hidden Orlong Easter Egg";
   button.style.setProperty("--egg-marker-index",String(index));
   button.innerHTML=egg.icon_url?'<img src="'+esc(egg.icon_url)+'" alt="Discover Easter Egg">':"🥚";
   button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();discover(egg.id,button);});document.body.append(button);
@@ -67,7 +53,7 @@ async function discover(id,marker){
   const egg=Array.isArray(data)?data[0]:data;
   if(!egg)throw new Error("The database did not return a discovery record. Please check that the Stage 8H database migration completed successfully.");
   if(egg.already_discovered){showDiscoveryError("You have already collected this Easter Egg. Check your Egg Cards collection.");return;}
-  state.queue.push(egg);processRevealQueue();
+  state.triggers=state.triggers.filter(item=>item.id!==id);marker?.remove();document.querySelectorAll(".orlong-egg-marker").forEach(node=>{if(node.dataset.eggId===id)node.remove();});state.queue.push(egg);processRevealQueue();
  }catch(error){
   console.error("Easter Egg discovery failed:",error);
   showDiscoveryError(error.message||"An unexpected error occurred. Please try again.");
@@ -80,7 +66,7 @@ async function processRevealQueue(){
  if(state.revealing)return;state.revealing=true;
  try{
   while(state.queue.length){await reveal(state.queue.shift());}
-  const {data:cards}=await client.rpc("get_my_easter_egg_cards");state.collection=cards||[];updateCollectionButton();
+  
  }finally{state.revealing=false;if(state.queue.length)processRevealQueue();}
 }
 function reveal(egg){
@@ -97,7 +83,7 @@ function reveal(egg){
    if(shell)shell.hidden=true;if(art)art.hidden=false;
    const heading=body?.querySelector("#orlongEggHeading");if(heading)heading.textContent="EASTER EGG DISCOVERED!";
    const status=body?.querySelector(".orlong-egg-status");if(status)status.innerHTML='<strong>'+esc(egg.egg_code)+'</strong> · EASTER EGG CARD ADDED TO YOUR COLLECTION';
-   const close=document.createElement("button");close.type="button";close.className="orlong-egg-action";close.textContent="VIEW MY EGG CARDS";close.addEventListener("click",showCards);body?.append(close);
+   const close=document.createElement("button");close.type="button";close.className="orlong-egg-action";close.textContent="CONTINUE EXPLORING";close.addEventListener("click",closeModal);body?.append(close);
    resolve();
   },animation==="none"?0:duration);
  });
@@ -105,7 +91,7 @@ function reveal(egg){
 async function loadForUser(){
  const {data:triggers,error}=await client.rpc("get_active_easter_egg_triggers");if(error){console.warn("Easter Egg triggers unavailable:",error.message);return;}
  state.triggers=triggers||[];addClickMarkers();checkPageTriggers();
- const {data:cards}=await client.rpc("get_my_easter_egg_cards");state.collection=cards||[];updateCollectionButton();
+ 
 }
 async function init(){
  if(!window.supabase?.createClient)return;
@@ -114,7 +100,7 @@ async function init(){
   document.addEventListener("keydown",checkPhrase,true);
   client.auth.onAuthStateChange((_event,session)=>{
    state.user=session?.user||null;
-   if(!state.user){state.triggers=[];state.collection=[];state.queue=[];document.querySelectorAll(".orlong-egg-marker,#orlongEggCollectionButton").forEach(x=>x.remove());}
+   if(!state.user){state.triggers=[];state.collection=[];state.queue=[];document.querySelectorAll(".orlong-egg-marker").forEach(x=>x.remove());}
    else loadForUser().catch(error=>console.warn("Easter Egg session refresh failed:",error));
   });
   state.authBound=true;
@@ -123,6 +109,6 @@ async function init(){
  if(!state.user)return;
  await loadForUser();
 }
-window.OrlongEasterEggs={start:init,showCards};
+window.OrlongEasterEggs={start:init};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{installCss();shell();init().catch(error=>console.warn("Easter Egg system unavailable:",error));});else{installCss();shell();init().catch(error=>console.warn("Easter Egg system unavailable:",error));}
 })();
