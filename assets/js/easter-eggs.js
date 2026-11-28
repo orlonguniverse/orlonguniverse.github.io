@@ -88,13 +88,26 @@ function reveal(egg){
   },animation==="none"?0:duration);
  });
 }
-async function init(){
- if(!window.supabase?.createClient)return;
- const {data:{session}}=await client.auth.getSession();state.user=session?.user||null;if(!state.user)return;
+async function loadForUser(){
  const {data:triggers,error}=await client.rpc("get_active_easter_egg_triggers");if(error){console.warn("Easter Egg triggers unavailable:",error.message);return;}
  state.triggers=triggers||[];addClickMarkers();checkPageTriggers();
  const {data:cards}=await client.rpc("get_my_easter_egg_cards");state.collection=cards||[];updateCollectionButton();
- if(!state.authBound){document.addEventListener("click",event=>checkClickTriggers(event.target),true);document.addEventListener("keydown",checkPhrase,true);client.auth.onAuthStateChange((_event,session)=>{state.user=session?.user||null;if(!state.user){state.triggers=[];state.collection=[];document.querySelectorAll(".orlong-egg-marker,#orlongEggCollectionButton").forEach(x=>x.remove());}else init();});state.authBound=true;}
+}
+async function init(){
+ if(!window.supabase?.createClient)return;
+ if(!state.authBound){
+  document.addEventListener("click",event=>checkClickTriggers(event.target),true);
+  document.addEventListener("keydown",checkPhrase,true);
+  client.auth.onAuthStateChange((_event,session)=>{
+   state.user=session?.user||null;
+   if(!state.user){state.triggers=[];state.collection=[];state.queue=[];document.querySelectorAll(".orlong-egg-marker,#orlongEggCollectionButton").forEach(x=>x.remove());}
+   else loadForUser().catch(error=>console.warn("Easter Egg session refresh failed:",error));
+  });
+  state.authBound=true;
+ }
+ const {data:{session}}=await client.auth.getSession();state.user=session?.user||null;
+ if(!state.user)return;
+ await loadForUser();
 }
 window.OrlongEasterEggs={start:init,showCards};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{installCss();shell();init().catch(error=>console.warn("Easter Egg system unavailable:",error));});else{installCss();shell();init().catch(error=>console.warn("Easter Egg system unavailable:",error));}
