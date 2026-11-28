@@ -30,12 +30,12 @@ function addCollectionButton(){
 function updateCollectionButton(){let b=document.getElementById("orlongEggCollectionButton");if(!state.collection.length){b?.remove();return;}if(!b){addCollectionButton();return;}b.textContent="🥚 EGG CARDS · "+state.collection.length;}
 function addClickMarkers(){
  document.querySelectorAll(".orlong-egg-marker").forEach(x=>x.remove());
- const clickEggs=state.triggers.filter(e=>e.trigger_type==="click_target");
+ const clickEggs=state.triggers.filter(e=>e.trigger_type==="click_target"||e.trigger_type==="floating_icon");
  clickEggs.forEach((egg,index)=>{
-  if(!egg.icon_url)return;
+  if(egg.trigger_type==="click_target"&&!egg.icon_url)return;
   const button=document.createElement("button");button.type="button";button.className="orlong-egg-marker";button.title="A hidden Orlong Easter Egg";
   button.style.setProperty("--egg-marker-index",String(index));
-  button.innerHTML='<img src="'+esc(egg.icon_url)+'" alt="Discover Easter Egg">';
+  button.innerHTML=egg.icon_url?'<img src="'+esc(egg.icon_url)+'" alt="Discover Easter Egg">':"🥚";
   button.addEventListener("click",()=>discover(egg.id));document.body.append(button);
  });
 }
