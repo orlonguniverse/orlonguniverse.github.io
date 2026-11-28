@@ -94,5 +94,5 @@ async function init(){
  client.auth.onAuthStateChange((_event,session)=>{state.user=session?.user||null;if(!state.user){state.triggers=[];state.collection=[];document.querySelectorAll(".orlong-egg-marker,#orlongEggCollectionButton").forEach(x=>x.remove());}else init();});
 }
 window.OrlongEasterEggs={start:init,showCards};
-document.addEventListener("DOMContentLoaded",()=>{installCss();shell();init().catch(error=>console.warn("Easter Egg system unavailable:",error));});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{installCss();shell();init().catch(error=>console.warn("Easter Egg system unavailable:",error));});else{installCss();shell();init().catch(error=>console.warn("Easter Egg system unavailable:",error));}
 })();
