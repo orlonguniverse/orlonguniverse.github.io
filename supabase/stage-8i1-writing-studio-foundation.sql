@@ -131,4 +131,5 @@ grant select, insert, update, delete on public.writing_studio_projects to authen
 grant select, insert, update, delete on public.writing_studio_documents to authenticated;
 grant select, insert, update, delete on public.writing_studio_document_versions to authenticated;
 grant select, insert, update, delete on public.writing_studio_access to authenticated;
+revoke all on function public.has_writing_studio_access() from public;
 grant execute on function public.has_writing_studio_access() to authenticated;
