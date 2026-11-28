@@ -14,6 +14,7 @@ function build(){
    <p class="eyebrow">EGG CREATOR</p><h3 id="eggFormHeading">CREATE AN EASTER EGG</h3>
    <form id="easterEggForm" class="egg-form">
     <label>INTERNAL NAME <input id="eggTitle" maxlength="120" value="Easter Egg" required><small>Reader-facing reward cards are always titled Easter Egg.</small></label>
+    <label>EGG NUMBER (OPTIONAL) <input id="eggNumber" type="number" min="1" max="999999999" step="1" placeholder="Automatic next number"><small>Choose a number manually to reuse a vacant number, such as 1 for EGG-001. Leave blank to assign the next number.</small></label>
     <label>OPTIONAL DISCOVERY DESCRIPTION <textarea id="eggDescription" rows="2" maxlength="500" placeholder="A short note shown during the reveal."></textarea></label>
     <label>COLLECTIBLE REWARD CARD <select id="eggCardId" required><option value="">Loading collectible cards…</option></select><small>Create or edit the actual card in Card Studio first. Its artwork, rarity, release settings and game attributes all come from that card.</small></label><p><a href="#tab-studio" id="openEggCardStudio">OPEN CARD STUDIO ↗</a></p>
     <div class="field-grid">
@@ -97,7 +98,8 @@ async function loadCards(){const {data,error}=await client.rpc("get_moderator_ca
    p_trigger_type:$("eggTriggerType").value,p_trigger_value:$("eggTriggerValue").value.trim(),
    p_icon_url:icon||null,p_reveal_image_url:image||null,p_audio_url:audio||null,
    p_animation_style:$("eggAnimation").value,p_animation_duration_ms:Number($("eggDuration").value),
-   p_is_active:$("eggActive").checked,p_collectible_card_id:$("eggCardId").value||null};
+   p_is_active:$("eggActive").checked,p_collectible_card_id:$("eggCardId").value||null,
+   p_egg_number:$("eggNumber").value?Number($("eggNumber").value):null};
   const {data,error}=await client.rpc("moderator_save_easter_egg",args);if(error)throw error;
   activeId=data?.[0]?.id||data?.id||activeId;
   say("Saved successfully. Reward card "+(data?.[0]?.egg_code||data?.egg_code||"number assigned")+".");
@@ -126,13 +128,14 @@ async function load(){
   info.append(name,meta,detail);const actions=document.createElement("div");
   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="EDIT";edit.addEventListener("click",()=>editItem(item));
   const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent=item.is_active?"DISABLE":"ENABLE";toggle.addEventListener("click",()=>toggleItem(item));
+  const removeEverywhere=document.createElement("button");removeEverywhere.type="button";removeEverywhere.className="danger";removeEverywhere.textContent="REMOVE FROM ALL DEVICES";removeEverywhere.title="Retire this discovery across the site; awarded binder cards remain.";removeEverywhere.addEventListener("click",()=>removeEverywhereItem(item));
   const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="DELETE";del.addEventListener("click",()=>deleteItem(item));
-  actions.append(edit,toggle,del);row.append(thumb,info,actions);root.append(row);
+  actions.append(edit,toggle,removeEverywhere,del);row.append(thumb,info,actions);root.append(row);
  });
  if(!items.length)root.textContent="No Easter Eggs yet. Create your first one above.";
 }
 function editItem(item){
- activeId=item.id;$("eggCardId").value=item.collectible_card_id||"";$("eggTitle").value=item.title;$("eggDescription").value=item.description||"";
+ activeId=item.id;$("eggCardId").value=item.collectible_card_id||"";$("eggNumber").value=item.egg_number||"";$("eggTitle").value=item.title;$("eggDescription").value=item.description||"";
  $("eggTriggerType").value=item.trigger_type;$("eggTriggerValue").value=item.trigger_value;
  $("eggIconUrl").value=item.icon_url||"";$("eggRevealUrl").value=item.reveal_image_url||"";$("eggAudioUrl").value=item.audio_url||"";
  $("eggAnimation").value=item.animation_style;$("eggDuration").value=item.animation_duration_ms;$("eggActive").checked=item.is_active;
@@ -144,6 +147,13 @@ async function toggleItem(item){
   p_trigger_type:item.trigger_type,p_trigger_value:item.trigger_value,p_icon_url:item.icon_url,p_reveal_image_url:item.reveal_image_url,
   p_audio_url:item.audio_url,p_animation_style:item.animation_style,p_animation_duration_ms:item.animation_duration_ms,p_is_active:!item.is_active});
  if(error)say(error.message);else{say(item.egg_code+(item.is_active?" disabled.":" enabled."));load();}
+}
+async function removeEverywhereItem(item){
+ if(!confirm("Remove "+item.egg_code+" from discovery on ALL devices and pages? Readers will no longer be able to find it. Cards already awarded will remain in binders. You can re-enable it later."))return;
+ const {error}=await client.rpc("moderator_save_easter_egg",{p_id:item.id,p_title:item.title,p_description:item.description||"",p_collectible_card_id:item.collectible_card_id,
+  p_trigger_type:item.trigger_type,p_trigger_value:item.trigger_value,p_icon_url:item.icon_url,p_reveal_image_url:item.reveal_image_url,
+  p_audio_url:item.audio_url,p_animation_style:item.animation_style,p_animation_duration_ms:item.animation_duration_ms,p_is_active:false,p_egg_number:item.egg_number});
+ if(error)say(error.message);else{say(item.egg_code+" removed from discovery across the site. Open pages update within about 15 seconds.");await load();}
 }
 async function deleteItem(item){
  if(!confirm("Permanently delete "+item.egg_code+" and its discovery trigger? Collectible card copies already awarded will remain in readers’ binders."))return;
