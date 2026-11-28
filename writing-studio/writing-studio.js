@@ -29,7 +29,7 @@ function bind(){
  $("wsHistoryButton").addEventListener("click",()=>loadVersions().catch(showError));$("wsCloseHistory").addEventListener("click",()=>$("wsHistoryDialog").close());
  $("wsExportText").addEventListener("click",exportText);
  document.querySelectorAll("[data-insight]").forEach(button=>button.addEventListener("click",()=>showInsight(button.dataset.insight)));
- window.addEventListener("beforeunload",e=>{if(activeDocument&&$("wsEditorText").value!==lastSavedContent){e.preventDefault();e.returnValue="";}});
+ window.addEventListener("beforeunload",e=>{if(hasPendingDocumentChanges()){e.preventDefault();e.returnValue="";}});
 }
 async function enterStudio(){
  $("wsAccess").hidden=true;$("wsDenied").hidden=true;
@@ -50,8 +50,9 @@ function renderProjects(){
  if(!projects.length){const p=document.createElement("p");p.className="muted";p.textContent="No projects yet.";$("wsProjectList").append(p);return;}
  projects.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="project-item"+(activeProject?.project_id===p.project_id?" active":"");b.innerHTML='<span class="project-icon">✧</span><span>'+esc(p.title)+'</span>';b.addEventListener("click",()=>selectProject(p.project_id).catch(showError));$("wsProjectList").append(b);});
 }
+function hasPendingDocumentChanges(){return Boolean(activeDocument&&( $("wsEditorText").value!==lastSavedContent||$("wsDocumentTitle").value.trim()!==activeDocument.title||$("wsDocumentType").value!==activeDocument.document_type||String($("wsChapterNumber").value||"")!==String(activeDocument.chapter_number??"")||Number($("wsSequenceOrder").value||0)!==Number(activeDocument.sequence_order||0)));}
 async function selectProject(id){
- if(activeDocument&&$("wsEditorText").value!==lastSavedContent)await saveDocument();
+ if(hasPendingDocumentChanges())await saveDocument();
  activeDocument=null;activeProject=projects.find(p=>p.project_id===id);if(!activeProject)return;
  const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;documents=data||[];
  renderProjects();renderDocuments();$("wsWelcome").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;
@@ -86,13 +87,13 @@ async function createDocument(){
  await selectProject(activeProject.project_id);await openDocument(data.document_id);$("wsEditorText").focus();
 }
 async function openDocument(id){
- if(activeDocument&&$("wsEditorText").value!==lastSavedContent)await saveDocument();
+ if(hasPendingDocumentChanges())await saveDocument();
  activeDocument=documents.find(d=>d.document_id===id);if(!activeDocument)return;
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=activeDocument.title;$("wsDocumentType").value=activeDocument.document_type;$("wsChapterNumber").value=activeDocument.chapter_number??"";$("wsSequenceOrder").value=activeDocument.sequence_order??0;$("wsEditorText").value=activeDocument.content||"";lastSavedContent=$("wsEditorText").value;
  $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();updateEditorMetrics();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
-function showProject(){if(activeDocument&&$("wsEditorText").value!==lastSavedContent)saveDocument().catch(showError);activeDocument=null;$("wsEditor").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
+function showProject(){if(hasPendingDocumentChanges())saveDocument().catch(showError);activeDocument=null;$("wsEditor").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
 async function saveDocument(){
  if(!activeDocument)return;clearTimeout(saveTimer);
