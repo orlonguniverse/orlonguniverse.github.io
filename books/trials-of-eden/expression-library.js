@@ -3,7 +3,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const make=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
-let cachedItems=[],giphyKey="",gifTimer=null,gifOffset=0,libraryLoaded=false,libraryLoadPromise=null,giphyConfigPromise=null,giphyCache=new Map(),giphyController=null,giphyRequestId=0;
+let cachedItems=[],giphyKey="",gifTimer=null,gifOffset=0,libraryLoaded=false,libraryLoadPromise=null,giphyConfigPromise=null,giphyCache=new Map(),giphyController=null,giphyRequestId=0;\nconst GIF_CACHE_TTL=15*60*1000;\nfunction readGifCache(key){try{const raw=localStorage.getItem("orlong-giphy:"+key);if(!raw)return null;const entry=JSON.parse(raw);if(!entry||Date.now()-entry.savedAt>GIF_CACHE_TTL){localStorage.removeItem("orlong-giphy:"+key);return null;}return entry.data;}catch(_){return null;}}\nfunction writeGifCache(key,data){try{localStorage.setItem("orlong-giphy:"+key,JSON.stringify({savedAt:Date.now(),data}));}catch(_){}}
 function renderExpressionPreview(){
  const preview=$("commentExpressionPreview");if(!preview||preview.hidden)return;preview.replaceChildren();
  const body=$("commentBody")?.value||"";preview.append(make("p","",body||"Media-only comment"));
@@ -51,7 +51,7 @@ async function loadGiphy(query,append=false){
  const mode=query?"search":"trending";
  const offset=append?gifOffset:0;
  const cacheKey=[contentType,mode,query.trim().toLowerCase(),offset].join("|");
- const cached=giphyCache.get(cacheKey);
+ const cached=giphyCache.get(cacheKey)||readGifCache(cacheKey);
  if(giphyController){giphyController.abort();giphyController=null;}
  const requestId=++giphyRequestId;
  if(!append){
@@ -70,7 +70,7 @@ async function loadGiphy(query,append=false){
    const response=await fetch(url,{signal:giphyController.signal,cache:"default"});
    if(!response.ok)throw new Error("GIF search unavailable");
    data=await response.json();
-   giphyCache.set(cacheKey,data);
+   giphyCache.set(cacheKey,data);writeGifCache(cacheKey,data);
   }
   if(requestId!==giphyRequestId)return;
   renderGiphyResults(root,data,query,contentType,offset,append);
@@ -85,9 +85,9 @@ async function loadGiphy(query,append=false){
 function renderGiphyResults(root,data,query,contentType,offset,append=false){
  if(!append)root.replaceChildren();
  (data.data||[]).forEach(gif=>{
-  const still=gif.images?.fixed_width_small||gif.images?.fixed_height_small||gif.images?.fixed_height||gif.images?.original;if(!still?.url)return;
+  const still=gif.images?.fixed_width_small_still||gif.images?.downsized_still||gif.images?.fixed_height_small_still||gif.images?.fixed_width_small||gif.images?.fixed_height_small||gif.images?.fixed_height||gif.images?.original;if(!still?.url)return;
   const button=make("button","expression-picker-item");button.type="button";
-  const img=document.createElement("img");img.src=still.webp||still.url;img.alt=gif.title||"GIF";img.loading="lazy";img.decoding="async";
+  const img=document.createElement("img");img.src=still.webp||still.url;img.alt=gif.title||"GIF";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
   button.append(img,make("span","expression-picker-title",gif.title||"GIF"));
   button.addEventListener("click",()=>addSelection({title:gif.title||"GIF",type:contentType==="stickers"?"sticker":"gif",url:gif.images?.fixed_height?.url||gif.images?.original?.url||still.url,preview:still.webp||still.url,alt:gif.title||"GIF",source:"giphy"}));
   root.append(button);
