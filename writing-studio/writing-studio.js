@@ -22,7 +22,7 @@ function bind(){
  $("wsProjectForm").addEventListener("submit",saveProject);
  $("wsEditProject").addEventListener("click",()=>openProjectDialog(activeProject));
  $("wsSaveContext").addEventListener("click",()=>saveProjectContext().catch(showError));
- $("wsBackToProject").addEventListener("click",()=>showProject());
+ $("wsBackToProject").addEventListener("click",()=>showProject().catch(showError));
  $("wsDocumentTitle").addEventListener("input",scheduleSave);$("wsDocumentType").addEventListener("change",scheduleSave);$("wsChapterNumber").addEventListener("input",scheduleSave);$("wsSequenceOrder").addEventListener("input",scheduleSave);
  $("wsEditorText").addEventListener("input",()=>{updateEditorMetrics();scheduleSave();scheduleAnalysis();});
  $("wsRunAnalysis").addEventListener("click",()=>runAnalysis(true));$("wsRunContinuity").addEventListener("click",()=>runContinuity(true));
@@ -93,7 +93,7 @@ async function openDocument(id){
  $("wsDocumentTitle").value=activeDocument.title;$("wsDocumentType").value=activeDocument.document_type;$("wsChapterNumber").value=activeDocument.chapter_number??"";$("wsSequenceOrder").value=activeDocument.sequence_order??0;$("wsEditorText").value=activeDocument.content||"";lastSavedContent=$("wsEditorText").value;
  $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();updateEditorMetrics();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
-function showProject(){if(hasPendingDocumentChanges())saveDocument().catch(showError);activeDocument=null;$("wsEditor").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
+async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;$("wsEditor").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
 async function saveDocument(){
  if(!activeDocument)return;clearTimeout(saveTimer);
