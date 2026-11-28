@@ -45,3 +45,5 @@
 @keyframes egg-marker-float{50%{margin-bottom:5px}}
 @media(max-width:560px){.orlong-egg-modal{padding:28px 17px}.orlong-egg-animation{min-height:200px}.orlong-egg-marker{right:12px;bottom:86px}.orlong-egg-collection-button{right:12px;bottom:14px}.egg-card{grid-template-columns:84px 1fr}}
 @media(prefers-reduced-motion:reduce){.orlong-egg-marker,.orlong-egg-shell,.animation-crack .orlong-egg-shell,.animation-burst .orlong-egg-shell,.animation-glitch .orlong-egg-shell,.animation-fade .orlong-egg-shell{animation:none!important}}
+
+.orlong-egg-error-detail{max-width:560px;margin:12px auto;padding:12px 15px;border:1px solid #b9787866;background:#51262644;color:#ffd6d6!important;font-size:12px;overflow-wrap:anywhere}.orlong-egg-marker:disabled{opacity:.65;cursor:wait}.orlong-egg-marker.is-loading{animation:none;filter:brightness(1.5)}
