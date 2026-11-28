@@ -10,7 +10,7 @@ create table if not exists public.orlong_easter_eggs (
   title text not null default 'Easter Egg',
   description text not null default '',
   trigger_type text not null default 'secret_phrase'
-    check (trigger_type in ('secret_phrase','click_target','page_visit')),
+    check (trigger_type in ('secret_phrase','click_target','page_visit','floating_icon')),
   trigger_value text not null,
   icon_url text,
   reveal_image_url text,
@@ -119,7 +119,7 @@ begin
   if not public.is_reader_moderator() then
     raise exception 'Moderator access required';
   end if;
-  if p_trigger_type not in ('secret_phrase','click_target','page_visit') then
+  if p_trigger_type not in ('secret_phrase','click_target','page_visit','floating_icon') then
     raise exception 'Choose a valid discovery trigger';
   end if;
   if nullif(trim(p_trigger_value),'') is null then
