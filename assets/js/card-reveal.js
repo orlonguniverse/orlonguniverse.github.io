@@ -96,7 +96,7 @@
   const finishNow=()=>finish(overlay,caption,skip,closeButton);
   if(reduced()){finishNow();return;}
   // One full-length score plays continuously from beginning to end.
-  try{score=new Audio("/assets/audio/reveal-soundtrack.mp3");score.volume=.9;score.preload="auto";const p=score.play();if(p?.catch)p.catch(()=>{});}catch(_){}
+  if(!card.silentMusic){try{score=new Audio("/assets/audio/reveal-soundtrack.mp3");score.volume=.9;score.preload="auto";const p=score.play();if(p?.catch)p.catch(()=>{});}catch(_){}}
   const sequence=[
    ["awakening","THE ORLONG FIELD STIRS",1600],
    ["surge","ENERGY FLOWS THROUGH THE CRYSTALS",1900],
