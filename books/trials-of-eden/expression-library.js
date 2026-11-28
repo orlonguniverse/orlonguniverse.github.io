@@ -3,7 +3,10 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const make=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
-let cachedItems=[],giphyKey="",gifTimer=null,gifOffset=0,libraryLoaded=false,libraryLoadPromise=null,giphyConfigPromise=null,giphyCache=new Map(),giphyController=null,giphyRequestId=0;\nconst GIF_CACHE_TTL=15*60*1000;\nfunction readGifCache(key){try{const raw=localStorage.getItem("orlong-giphy:"+key);if(!raw)return null;const entry=JSON.parse(raw);if(!entry||Date.now()-entry.savedAt>GIF_CACHE_TTL){localStorage.removeItem("orlong-giphy:"+key);return null;}return entry.data;}catch(_){return null;}}\nfunction writeGifCache(key,data){try{localStorage.setItem("orlong-giphy:"+key,JSON.stringify({savedAt:Date.now(),data}));}catch(_){}}
+let cachedItems=[],giphyKey="",gifTimer=null,gifOffset=0,libraryLoaded=false,libraryLoadPromise=null,giphyConfigPromise=null,giphyCache=new Map(),giphyController=null,giphyRequestId=0;
+const GIF_CACHE_TTL=15*60*1000;
+function readGifCache(key){try{const raw=localStorage.getItem("orlong-giphy:"+key);if(!raw)return null;const entry=JSON.parse(raw);if(!entry||Date.now()-entry.savedAt>GIF_CACHE_TTL){localStorage.removeItem("orlong-giphy:"+key);return null;}return entry.data;}catch(_){return null;}}
+function writeGifCache(key,data){try{localStorage.setItem("orlong-giphy:"+key,JSON.stringify({savedAt:Date.now(),data}));}catch(_){}}
 function renderExpressionPreview(){
  const preview=$("commentExpressionPreview");if(!preview||preview.hidden)return;preview.replaceChildren();
  const body=$("commentBody")?.value||"";preview.append(make("p","",body||"Media-only comment"));
@@ -102,27 +105,23 @@ async function loadLibrary(){
  if(libraryLoaded){
   renderLibrary();
   loadMyExpressionRequests();
-  if(!giphyKey&&giphyConfigPromise)await giphyConfigPromise;
-  if(giphyKey&&!giphyCache.has(["gifs","trending","",0].join("|")))loadGiphy("");
+  if(giphyKey)loadGiphy("");
+  else if(giphyConfigPromise)giphyConfigPromise.then(config=>{giphyKey=config?.data||"";if(giphyKey)loadGiphy("");}).catch(()=>{});
   return;
  }
  if(libraryLoadPromise){await libraryLoadPromise;return;}
  root.replaceChildren(make("p","engagement-muted","Loading your library…"));
+ if(!giphyConfigPromise)giphyConfigPromise=engagementClient.rpc("get_expression_giphy_config");
+ const configPromise=giphyConfigPromise;
  libraryLoadPromise=(async()=>{
   try{
-   if(!giphyConfigPromise)giphyConfigPromise=engagementClient.rpc("get_expression_giphy_config");
-   const [libraryResult,configResult]=await Promise.all([
-    engagementClient.rpc("get_my_expression_library"),
-    giphyConfigPromise
-   ]);
+   const libraryResult=await engagementClient.rpc("get_my_expression_library");
    if(libraryResult.error){root.replaceChildren(make("p","engagement-muted","The expression library is unavailable. Run the Stage 8G database migration."));return;}
    cachedItems=libraryResult.data||[];
-   giphyKey=configResult?.data||"";
    libraryLoaded=true;
    renderLibrary();
    loadMyExpressionRequests();
-   if(giphyKey)loadGiphy("");
-   else loadGiphy("");
+   configPromise.then(config=>{giphyKey=config?.data||"";if(giphyKey)loadGiphy("");else loadGiphy("");}).catch(error=>console.warn("GIPHY configuration unavailable",error));
   }catch(error){
    console.error(error);
    root.replaceChildren(make("p","engagement-muted","The expression library could not be loaded. Please try opening it again."));
