@@ -43,6 +43,7 @@ function showDiscoveryError(message){
  openModal('<p class="egg-kicker">ORLONG SECRET ARCHIVE</p><h2 id="orlongEggHeading">THE SECRET IS STILL HIDDEN</h2><p>We found the Easter Egg, but could not add it to your collection.</p><p class="orlong-egg-error-detail">'+safe+'</p><button type="button" class="orlong-egg-action" data-egg-retry-close>CLOSE</button>');
  document.querySelector("[data-egg-retry-close]")?.addEventListener("click",closeModal);
 }
+function hideDiscoveredTrigger(id,marker){state.triggers=state.triggers.filter(item=>item.id!==id);marker?.remove();document.querySelectorAll(".orlong-egg-marker").forEach(node=>{if(node.dataset.eggId===id)node.remove();});}
 async function discover(id,marker){
  if(!state.user){const signIn=document.getElementById("openAccountButton");signIn?.click();showDiscoveryError("Please sign in, then try clicking the Easter Egg again.");return;}
  if(state.busy.has(id))return;state.busy.add(id);
