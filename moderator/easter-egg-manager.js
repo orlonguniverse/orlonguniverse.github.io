@@ -128,7 +128,7 @@ async function load(){
   info.append(name,meta,detail);const actions=document.createElement("div");
   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="EDIT";edit.addEventListener("click",()=>editItem(item));
   const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent=item.is_active?"DISABLE":"ENABLE";toggle.addEventListener("click",()=>toggleItem(item));
-  const removeEverywhere=document.createElement("button");removeEverywhere.type="button";removeEverywhere.className="danger";removeEverywhere.textContent="REMOVE FROM ALL DEVICES";removeEverywhere.title="Retire this discovery across the site; awarded binder cards remain.";removeEverywhere.addEventListener("click",()=>removeEverywhereItem(item));
+  const removeEverywhere=document.createElement("button");removeEverywhere.type="button";removeEverywhere.className="danger";removeEverywhere.textContent="REMOVE FROM ALL DEVICES";removeEverywhere.title="Testing reset: remove every reader\u2019s discovery and reward, then restore the egg.";removeEverywhere.addEventListener("click",()=>removeEverywhereItem(item));
   const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="DELETE";del.addEventListener("click",()=>deleteItem(item));
   actions.append(edit,toggle,removeEverywhere,del);row.append(thumb,info,actions);root.append(row);
  });
@@ -149,11 +149,17 @@ async function toggleItem(item){
  if(error)say(error.message);else{say(item.egg_code+(item.is_active?" disabled.":" enabled."));load();}
 }
 async function removeEverywhereItem(item){
- if(!confirm("Remove "+item.egg_code+" from discovery on ALL devices and pages? Readers will no longer be able to find it. Cards already awarded will remain in binders. You can re-enable it later."))return;
- const {error}=await client.rpc("moderator_save_easter_egg",{p_id:item.id,p_title:item.title,p_description:item.description||"",p_collectible_card_id:item.collectible_card_id,
-  p_trigger_type:item.trigger_type,p_trigger_value:item.trigger_value,p_icon_url:item.icon_url,p_reveal_image_url:item.reveal_image_url,
-  p_audio_url:item.audio_url,p_animation_style:item.animation_style,p_animation_duration_ms:item.animation_duration_ms,p_is_active:false,p_egg_number:item.egg_number});
- if(error)say(error.message);else{say(item.egg_code+" removed from discovery across the site. Open pages update within about 15 seconds.");await load();}
+ if(!confirm("TESTING RESET — "+item.egg_code+"\n\nThis will reset EVERY reader's interaction with this Easter Egg across all devices:\n\n• Remove every recorded discovery\n• Remove the Easter Egg reward card from every reader's binder\n• Remove pending card-reveal entries for those rewards\n• Restore the Easter Egg icon and make it discoverable again\n\nReaders can then collect it again, including you on this same device. This cannot be undone. Continue?"))return;
+ const button=[...document.querySelectorAll("#easterEggList button")].find(el=>el.textContent==="REMOVE FROM ALL DEVICES"&&el.closest(".egg-list-row")?.contains(el));
+ if(button){button.disabled=true;button.textContent="RESETTING…";}
+ try{
+  const {data,error}=await client.rpc("moderator_reset_easter_egg",{p_egg_id:item.id});
+  if(error)throw error;
+  const result=Array.isArray(data)?data[0]:data;
+  say(item.egg_code+" reset globally. "+(result?.discoveries_removed??"All")+" discoveries and "+(result?.copies_removed??"all")+" reward card copies removed. The egg is active and ready to be found again.");
+  await load();
+ }catch(error){console.error(error);say("Could not reset "+item.egg_code+": "+(error.message||"Unknown error"));}
+ finally{if(button){button.disabled=false;button.textContent="REMOVE FROM ALL DEVICES";}}
 }
 async function deleteItem(item){
  if(!confirm("Permanently delete "+item.egg_code+" and its discovery trigger? Collectible card copies already awarded will remain in readers’ binders."))return;
