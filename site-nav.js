@@ -10,20 +10,29 @@ window.updateOrlongAccountLabel=function(user){
 window.updateOrlongModeratorLink=async function(user,client){
  const nav=document.querySelector(".topbar-right, .top-actions");
  if(!nav)return;
- const existing=nav.querySelector(".nav-moderator-icon");
- if(!user){existing?.remove();return;}
+ const existingModerator=nav.querySelector(".nav-moderator-icon");
+ const existingStudio=nav.querySelector(".nav-writing-studio-icon");
+ const removeLinks=()=>{existingModerator?.remove();existingStudio?.remove();};
+ if(!user){removeLinks();return;}
  try{
   const {data,error}=await client.rpc("is_reader_moderator");
-  if(error||data!==true){existing?.remove();return;}
-  let link=nav.querySelector(".nav-moderator-icon");
-  if(!link){
-   link=document.createElement("a");link.href="/moderator/";link.className="nav-moderator-icon";
-   link.setAttribute("aria-label","Moderator Headquarters");link.title="Moderator HQ";
-   link.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>';
+  if(error||data!==true){removeLinks();return;}
+  let moderator=nav.querySelector(".nav-moderator-icon");
+  if(!moderator){
+   moderator=document.createElement("a");moderator.href="/moderator/";moderator.className="nav-moderator-icon";
+   moderator.setAttribute("aria-label","Moderator Headquarters");moderator.title="Moderator HQ";
+   moderator.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>';
+  }
+  let studio=nav.querySelector(".nav-writing-studio-icon");
+  if(!studio){
+   studio=document.createElement("a");studio.href="/writing-studio/";studio.className="nav-writing-studio-icon";
+   studio.setAttribute("aria-label","Writing and Editing Studio");studio.title="Writing Studio";
+   studio.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m15 5 4 4"/></svg>';
   }
   const instagram=nav.querySelector(".nav-social-link");
-  if(instagram)nav.insertBefore(link,instagram);else nav.append(link);
- }catch(error){existing?.remove();console.warn("Moderator navigation is unavailable:",error);}
+  if(instagram){nav.insertBefore(moderator,instagram);nav.insertBefore(studio,instagram);}
+  else nav.append(moderator,studio);
+ }catch(error){removeLinks();console.warn("Moderator navigation is unavailable:",error);}
 };
 window.enterBookOnlyMode=function(){
  try{localStorage.setItem("orlongBookOnlyMode","true");localStorage.setItem("edenBookOnlyMode","true");}catch(error){}
