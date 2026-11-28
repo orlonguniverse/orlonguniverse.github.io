@@ -1,7 +1,36 @@
--- Stage 8H.3 — Correct Card Studio key reference in Easter Egg save RPC.
--- Card Studio exposes card_catalogue.card_id (not card_catalogue.id).
+-- Stage 8H.3 — Correct Easter Egg linkage to the real Card Studio schema.
+-- card_catalogue uses card_id (UUID), not id. Keep the linked key UUID end-to-end.
 
-create or replace function public.moderator_save_easter_egg(
+alter table public.orlong_easter_eggs
+  alter column collectible_card_id type uuid
+  using nullif(collectible_card_id,'')::uuid;
+
+drop function if exists public.moderator_save_easter_egg(uuid,text,text,text,text,text,text,text,text,integer,boolean,text);
+drop function if exists public.moderator_list_easter_eggs();
+
+create function public.moderator_list_easter_eggs()
+returns table (
+  id uuid, egg_number bigint, egg_code text, title text, description text,
+  trigger_type text, trigger_value text, icon_url text, reveal_image_url text,
+  audio_url text, animation_style text, animation_duration_ms integer,
+  is_active boolean, created_at timestamptz, collectible_card_id uuid
+)
+language plpgsql security definer set search_path=public
+as $$
+begin
+  if not public.is_reader_moderator() then
+    raise exception 'Moderator access required';
+  end if;
+  return query
+  select e.id,e.egg_number,e.egg_code,e.title,e.description,e.trigger_type,
+    e.trigger_value,e.icon_url,e.reveal_image_url,e.audio_url,e.animation_style,
+    e.animation_duration_ms,e.is_active,e.created_at,e.collectible_card_id
+  from public.orlong_easter_eggs as e
+  order by e.egg_number;
+end;
+$$;
+
+create function public.moderator_save_easter_egg(
   p_id uuid,
   p_title text,
   p_description text,
@@ -13,9 +42,9 @@ create or replace function public.moderator_save_easter_egg(
   p_animation_style text,
   p_animation_duration_ms integer,
   p_is_active boolean,
-  p_collectible_card_id text
+  p_collectible_card_id uuid
 )
-returns table(id uuid, egg_code text, collectible_card_id text)
+returns table(id uuid, egg_code text, collectible_card_id uuid)
 language plpgsql security definer set search_path=public
 as $$
 declare
@@ -76,4 +105,5 @@ begin
 end;
 $$;
 
-grant execute on function public.moderator_save_easter_egg(uuid,text,text,text,text,text,text,text,text,integer,boolean,text) to authenticated;
+grant execute on function public.moderator_list_easter_eggs() to authenticated;
+grant execute on function public.moderator_save_easter_egg(uuid,text,text,text,text,text,text,text,text,integer,boolean,uuid) to authenticated;
