@@ -169,10 +169,10 @@ end;
 $$;
 
 create or replace function public.get_active_easter_egg_triggers()
-returns table(id uuid, trigger_type text, trigger_value text)
+returns table(id uuid, trigger_type text, trigger_value text, icon_url text)
 language sql security definer set search_path=public
-as $$
-  select e.id,e.trigger_type,e.trigger_value
+as $
+  select e.id,e.trigger_type,e.trigger_value,e.icon_url
   from public.orlong_easter_eggs e
   where e.is_active=true
     and not exists (
