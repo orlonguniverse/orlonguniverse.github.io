@@ -1,0 +1,47 @@
+/* Stage 8H — Orlong Easter Egg reveal and collection UI */
+#orlongEggLayer{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:22px;pointer-events:none;visibility:hidden}
+#orlongEggLayer.is-open{visibility:visible;pointer-events:auto}
+.orlong-egg-backdrop{position:absolute;inset:0;background:rgba(2,5,12,.84);backdrop-filter:blur(9px);opacity:0;transition:opacity .25s}
+#orlongEggLayer.is-open .orlong-egg-backdrop{opacity:1}
+.orlong-egg-modal{position:relative;width:min(720px,100%);max-height:min(88vh,900px);overflow:auto;padding:34px;background:linear-gradient(145deg,#101d31,#080e19);border:1px solid rgba(135,183,239,.35);box-shadow:0 28px 100px #000b;color:#f2f5fa;opacity:0;transform:translateY(18px) scale(.98);transition:opacity .25s,transform .25s}
+#orlongEggLayer.is-open .orlong-egg-modal{opacity:1;transform:none}
+.orlong-egg-close{position:absolute;right:13px;top:10px;border:0;background:transparent;color:#dce8f7;font-size:28px;cursor:pointer}
+.egg-kicker{font-size:9px;letter-spacing:3px;color:#d9bd83;font-weight:800;text-align:center}
+.orlong-egg-modal h2{text-align:center;font-family:Cinzel,Georgia,serif;font-weight:500;letter-spacing:2px;font-size:clamp(22px,4vw,34px);margin:12px 24px}
+.orlong-egg-modal>p:not(.egg-kicker){text-align:center;color:#aebbd0;line-height:1.7}
+.orlong-egg-animation{position:relative;min-height:260px;display:grid;place-items:center;margin:24px auto;overflow:hidden}
+.orlong-egg-shell{width:150px;height:180px;border-radius:52% 48% 48% 52%/62% 62% 38% 38%;display:grid;place-items:center;background:radial-gradient(circle at 34% 25%,#fff3d1,#d9b66d 42%,#79512a 100%);box-shadow:inset -15px -12px 25px #40230b88,0 0 55px #d7ae5b55;animation:egg-wobble .45s ease-in-out infinite alternate}
+.orlong-egg-shell img{width:66%;height:66%;object-fit:contain}
+.animation-crack .orlong-egg-shell{animation:egg-crack var(--egg-duration) ease-in forwards}
+.animation-burst .orlong-egg-shell{animation:egg-burst var(--egg-duration) ease-in forwards}
+.animation-glitch .orlong-egg-shell{animation:egg-glitch var(--egg-duration) steps(8,end) forwards}
+.animation-fade .orlong-egg-shell{animation:egg-fade var(--egg-duration) ease-in forwards}
+.animation-none .orlong-egg-shell{display:none}
+.orlong-egg-art{width:100%;display:grid;place-items:center;animation:egg-art-in .65s ease both}
+.orlong-egg-art[hidden]{display:none}
+.orlong-egg-reveal-image{display:block;max-width:min(100%,480px);max-height:48vh;object-fit:contain;border:1px solid #d7b97755;box-shadow:0 14px 60px #0009}
+.orlong-egg-placeholder{font-size:100px}
+.orlong-egg-reveal-icon{width:48px;height:48px;object-fit:contain}
+.orlong-egg-status{text-align:center;color:#d9bd83!important;letter-spacing:1px;font-size:11px}
+.orlong-egg-action{display:block;margin:22px auto 0;padding:13px 20px;border:1px solid #9d7d47;background:#b88d4d;color:#111827;font-size:10px;font-weight:800;letter-spacing:1px;cursor:pointer}
+.orlong-egg-marker{position:fixed;z-index:10001;right:18px;bottom:90px;width:46px;height:46px;border:1px solid #c8a45f88;border-radius:50%;background:#111c2c;box-shadow:0 5px 25px #0008;display:grid;place-items:center;cursor:pointer;animation:egg-marker-float 3s ease-in-out infinite;transform:translateY(calc(var(--egg-marker-index,0)*-54px))}
+.orlong-egg-marker img{width:30px;height:30px;object-fit:contain;border-radius:50%}
+.orlong-egg-collection-button{position:fixed;z-index:10002;right:18px;bottom:20px;border:1px solid #b38b4d;background:#111c2c;color:#f5e4c0;padding:10px 14px;font-size:10px;font-weight:800;letter-spacing:1px;cursor:pointer;box-shadow:0 5px 25px #0008}
+.egg-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:24px}
+.egg-card{display:grid;grid-template-columns:100px 1fr;gap:13px;padding:12px;background:#14243a;border:1px solid #ffffff1c;align-items:center}
+.egg-card-art{height:130px;display:grid;place-items:center;background:#09111e;overflow:hidden}
+.egg-card-art img{width:100%;height:100%;object-fit:cover}
+.egg-card-art span{font-size:50px}
+.egg-card-copy>span{color:#d9bd83;font-size:10px;font-weight:800;letter-spacing:1px}
+.egg-card-copy h3{font-family:Cinzel,Georgia,serif;font-size:17px;margin:7px 0}
+.egg-card-copy p{font-size:11px;line-height:1.5;color:#aebbd0}
+.egg-card-copy small{font-size:8px;color:#8d9db3;letter-spacing:.8px}
+@keyframes egg-wobble{to{transform:rotate(8deg) scale(1.03)}}
+@keyframes egg-crack{0%{transform:rotate(0) scale(1)}15%{transform:rotate(-12deg) scale(1.06)}30%{transform:rotate(13deg) scale(1.08)}45%{transform:rotate(-10deg) scale(1.1)}65%{transform:rotate(9deg) scale(1.13);filter:brightness(1.8)}100%{transform:scale(.1) rotate(40deg);opacity:0}}
+@keyframes egg-burst{0%{transform:scale(1)}50%{transform:scale(1.5);filter:brightness(2)}100%{transform:scale(0);opacity:0}}
+@keyframes egg-glitch{0%,100%{opacity:1;transform:translateX(0)}20%{transform:translateX(-12px);filter:hue-rotate(90deg)}40%{transform:translateX(10px);opacity:.4}60%{transform:translateX(-6px);filter:contrast(2)}80%{opacity:0;transform:scale(1.5)}}
+@keyframes egg-fade{to{opacity:0;transform:scale(1.5);filter:blur(12px)}}
+@keyframes egg-art-in{from{opacity:0;transform:scale(.78) translateY(18px)}to{opacity:1;transform:none}}
+@keyframes egg-marker-float{50%{margin-bottom:5px}}
+@media(max-width:560px){.orlong-egg-modal{padding:28px 17px}.orlong-egg-animation{min-height:200px}.orlong-egg-marker{right:12px;bottom:86px}.orlong-egg-collection-button{right:12px;bottom:14px}.egg-card{grid-template-columns:84px 1fr}}
+@media(prefers-reduced-motion:reduce){.orlong-egg-marker,.orlong-egg-shell,.animation-crack .orlong-egg-shell,.animation-burst .orlong-egg-shell,.animation-glitch .orlong-egg-shell,.animation-fade .orlong-egg-shell{animation:none!important}}
