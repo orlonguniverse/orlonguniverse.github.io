@@ -29,7 +29,7 @@
     category:award.category_label||"CHARACTER",chapterNumber:award.chapter_number||null,
     setId:award.set_id||"",bookLabel:award.book_id==="trials-of-eden"?"THE TRIALS OF EDEN":(award.book_id||"ORLONG ARCHIVE"),
     series:award.series_id||"",book:award.book_id||"",
-    sourceLabel:award.source_label||"New collectible reward",sourceDetail:award.source_detail||"A new card has been added to your collection."
+    sourceLabel:award.source_label||"New collectible reward",sourceDetail:award.source_detail||"A new card has been added to your collection.",silentMusic:String(award.source_label||"").toLowerCase()==="easter egg"
    });
    const packAwards=list.filter(award=>String(award.source_label||"").toLowerCase()==="mystery pack opened");
    const otherAwards=list.filter(award=>String(award.source_label||"").toLowerCase()!=="mystery pack opened");
