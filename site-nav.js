@@ -212,7 +212,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  };
  const installSharedContentManager=()=>{if(!document.querySelector("script[data-orlong-site-content]")){const script=document.createElement("script");script.src="/assets/js/site-content.js?v=stage-8d5c";script.dataset.orlongSiteContent="true";document.body.appendChild(script);}};
  const installSharedSiteDesign=()=>{if(!document.querySelector("script[data-orlong-site-design],script[src*=\"/assets/js/site-design.js\"]")){const script=document.createElement("script");script.src="/assets/js/site-design.js?v=stage-8d11";script.dataset.orlongSiteDesign="true";document.body.appendChild(script);}};
- const initialiseSharedFeatures=()=>{initialiseSharedAccountLabel();installCardRevealSystem();installSharedAudio();installSharedContentManager();installSharedSiteDesign();window.applyOrlongManagedNavigation?.();};
+ const installSharedEasterEggs=()=>{if(!document.querySelector("script[data-orlong-easter-eggs]")){const script=document.createElement("script");script.src="/assets/js/easter-eggs.js?v=stage-8h1";script.dataset.orlongEasterEggs="true";document.body.appendChild(script);}};\n const initialiseSharedFeatures=()=>{initialiseSharedAccountLabel();installCardRevealSystem();installSharedAudio();installSharedContentManager();installSharedSiteDesign();installSharedEasterEggs();window.applyOrlongManagedNavigation?.();};
  if(window.supabase?.createClient)initialiseSharedFeatures();
  else{
   if(!window.__orlongSupabaseLoad){
