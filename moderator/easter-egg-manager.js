@@ -16,7 +16,7 @@ function build(){
     <label>INTERNAL NAME <input id="eggTitle" maxlength="120" value="Easter Egg" required><small>Reader-facing reward cards are always titled Easter Egg.</small></label>
     <label>OPTIONAL DESCRIPTION <textarea id="eggDescription" rows="2" maxlength="500" placeholder="A short note shown on the discovered card."></textarea></label>
     <div class="field-grid">
-     <label>DISCOVERY METHOD <select id="eggTriggerType"><option value="secret_phrase">Type a secret phrase anywhere on the site</option><option value="click_target">Click a matching site element</option><option value="page_visit">Visit a particular page</option></select></label>
+     <label>DISCOVERY METHOD <select id="eggTriggerType"><option value="secret_phrase">Type a secret phrase anywhere on the site</option><option value="floating_icon">Click the floating egg icon</option><option value="click_target">Click a matching site element</option><option value="page_visit">Visit a particular page</option></select></label>
      <label>TRIGGER VALUE <input id="eggTriggerValue" required placeholder="e.g. ORLONGLIVES"><small id="eggTriggerHelp">The exact phrase readers must type.</small></label>
     </div>
     <div class="egg-upload-grid">
@@ -53,9 +53,10 @@ function build(){
 }
 function syncHelp(){
  const type=$("eggTriggerType").value,field=$("eggTriggerValue"),help=$("eggTriggerHelp");
- if(type==="secret_phrase"){field.placeholder="e.g. ORLONGLIVES";help.textContent="The exact phrase readers must type.";}
- if(type==="click_target"){field.placeholder='e.g. .logo or [data-egg-trigger="moon"]';help.textContent="A CSS selector matching the element readers click.";}
- if(type==="page_visit"){field.placeholder="/explore-eden/";help.textContent="A site path. Use a leading slash; no domain required.";}
+ if(type==="secret_phrase"){field.readOnly=false;field.placeholder="e.g. ORLONGLIVES";help.textContent="The exact phrase readers must type.";}
+ if(type==="click_target"){field.readOnly=false;field.placeholder='e.g. .logo or [data-egg-trigger="moon"]';help.textContent="A CSS selector matching the element readers click.";}
+ if(type==="page_visit"){field.readOnly=false;field.placeholder="/explore-eden/";help.textContent="A site path. Use a leading slash; no domain required.";}
+ if(type==="floating_icon"){field.value="floating_icon";field.readOnly=true;field.placeholder="floating_icon";help.textContent="The uploaded site icon appears as a small clickable egg marker.";}
 }
 function preview(){
  const box=$("eggAssetPreview");box.replaceChildren();
