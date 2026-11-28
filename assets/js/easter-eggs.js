@@ -6,7 +6,7 @@ const URL_BASE="https://kqfwtzrfqsfampqfzoal.supabase.co",KEY="sb_publishable_gr
 const client=window.orlongNavigationClient||window.supabase.createClient(URL_BASE,KEY);
 const state={user:null,triggers:[],buffer:"",busy:new Set(),audio:null,collection:[],queue:[],revealing:false,authBound:false};
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function installCss(){if(document.querySelector("[data-orlong-egg-css]"))return;const link=document.createElement("link");link.rel="stylesheet";link.href="/assets/css/easter-eggs.css?v=stage-8h2";link.dataset.orlongEggCss="true";document.head.append(link);}
+function installCss(){if(document.querySelector("[data-orlong-egg-css]"))return;const link=document.createElement("link");link.rel="stylesheet";link.href="/assets/css/easter-eggs.css?v=stage-8h4";link.dataset.orlongEggCss="true";document.head.append(link);}
 function shell(){
  if(document.getElementById("orlongEggLayer"))return;
  const layer=document.createElement("div");layer.id="orlongEggLayer";layer.innerHTML='<div class="orlong-egg-backdrop" data-egg-close></div><section class="orlong-egg-modal" role="dialog" aria-modal="true" aria-labelledby="orlongEggHeading"><button class="orlong-egg-close" type="button" aria-label="Close" data-egg-close>×</button><div id="orlongEggBody"></div></section>';
@@ -74,12 +74,13 @@ function reveal(egg){
  return new Promise(resolve=>{
   const duration=Number(egg.animation_duration_ms)||1800;
   const animation=egg.animation_style||"crack";
-  const image=egg.reveal_image_url?'<img class="orlong-egg-reveal-image" src="'+esc(egg.reveal_image_url)+'" alt="Easter Egg reward" loading="eager">':'<div class="orlong-egg-placeholder">🥚</div>';
+  const image='';
   const icon=egg.icon_url?'<img class="orlong-egg-reveal-icon" src="'+esc(egg.icon_url)+'" alt="">':'🥚';
   openModal('<p class="egg-kicker">A SECRET HAS BEEN FOUND</p><h2 id="orlongEggHeading">SOMETHING IS HATCHING…</h2><div class="orlong-egg-animation animation-'+esc(animation)+'" style="--egg-duration:'+duration+'ms"><div class="orlong-egg-shell">'+icon+'</div><div class="orlong-egg-art" hidden>'+image+'</div></div><p class="orlong-egg-status">The Orlong archive is revealing your discovery.</p>');
   if(egg.audio_url){try{state.audio=new Audio(egg.audio_url);state.audio.volume=.85;state.audio.play().catch(()=>{});}catch{}}
   const body=document.getElementById("orlongEggBody");
   const shell=body?.querySelector(".orlong-egg-shell"),art=body?.querySelector(".orlong-egg-art");
+  if(art&&egg.reveal_image_url){const safeUrl=String(egg.reveal_image_url).replace(/["\\\n\r]/g,"");art.style.backgroundImage='linear-gradient(180deg,rgba(5,10,18,.12),rgba(5,10,18,.48)),url("'+safeUrl+'")';}else if(art){art.textContent="🥚";}
   window.setTimeout(()=>{
    if(shell)shell.hidden=true;if(art)art.hidden=false;
    const heading=body?.querySelector("#orlongEggHeading");if(heading)heading.textContent="EASTER EGG DISCOVERED!";
