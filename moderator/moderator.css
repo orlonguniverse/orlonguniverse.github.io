@@ -311,3 +311,29 @@
 .expression-request-row{display:block}
 .expression-request-row p{color:var(--muted);font-size:12px}
 @media(max-width:850px){.expression-admin-grid{grid-template-columns:1fr}}
+
+/* Stage 8H — Easter Egg Studio */
+.egg-admin-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:20px;align-items:start;margin:20px 0}
+.egg-form{display:grid;gap:14px}
+.egg-form label{display:grid;gap:7px;color:#dce8f7;font-size:9px;font-weight:700;letter-spacing:1px}
+.egg-form input,.egg-form select,.egg-form textarea{width:100%;padding:12px;background:#091321;border:1px solid var(--line);color:var(--white);font:inherit;font-size:12px;min-width:0}
+.egg-form small{color:var(--muted);font-size:10px;line-height:1.5;font-weight:400;letter-spacing:0}
+.egg-upload-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.egg-upload-grid label{padding:13px;background:#0b1625;border:1px solid var(--line)}
+.egg-upload-grid input[type=file]{font-size:10px;padding:8px}
+.egg-help-card{padding:13px 15px;margin:10px 0;background:#0b1625;border:1px solid var(--line)}
+.egg-help-card strong{color:#e5c78c;font-size:11px}
+.egg-help-card p{color:var(--muted);font-size:11px;line-height:1.65;margin:7px 0 0}
+.egg-help-card code{color:#c6ddff;background:#172940;padding:2px 4px}
+.egg-asset-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.egg-preview-item{min-width:0;padding:10px;background:#0b1625;border:1px solid var(--line);display:grid;gap:9px}
+.egg-preview-item strong{font-size:8px;letter-spacing:1px;color:var(--gold)}
+.egg-preview-item img{width:100%;height:110px;object-fit:contain;background:#060b13}
+.egg-preview-item audio{width:100%;max-width:100%}
+.egg-list-row{display:grid!important;grid-template-columns:52px minmax(0,1fr) auto!important;align-items:center}
+.egg-list-icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#091321;color:#e8d2a3;font-size:25px;overflow:hidden}
+.egg-list-icon img{width:100%;height:100%;object-fit:cover}
+.egg-list-row>div:nth-child(2){display:grid;gap:5px}
+.egg-list-row small{display:block;color:var(--muted);font-size:9px}
+@media(max-width:800px){.egg-admin-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.egg-upload-grid,.egg-asset-preview{grid-template-columns:1fr}.egg-list-row{grid-template-columns:42px minmax(0,1fr)!important}.egg-list-row>div:last-child{grid-column:1/-1;display:flex;flex-wrap:wrap}}
