@@ -6,7 +6,7 @@ const URL_BASE="https://kqfwtzrfqsfampqfzoal.supabase.co",KEY="sb_publishable_gr
 const client=window.orlongNavigationClient||window.supabase.createClient(URL_BASE,KEY);
 const state={user:null,triggers:[],buffer:"",busy:new Set(),audio:null,collection:[],queue:[],revealing:false,authBound:false};
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function installCss(){if(document.querySelector("[data-orlong-egg-css]"))return;const link=document.createElement("link");link.rel="stylesheet";link.href="/assets/css/easter-eggs.css?v=stage-8h1";link.dataset.orlongEggCss="true";document.head.append(link);}
+function installCss(){if(document.querySelector("[data-orlong-egg-css]"))return;const link=document.createElement("link");link.rel="stylesheet";link.href="/assets/css/easter-eggs.css?v=stage-8h2";link.dataset.orlongEggCss="true";document.head.append(link);}
 function shell(){
  if(document.getElementById("orlongEggLayer"))return;
  const layer=document.createElement("div");layer.id="orlongEggLayer";layer.innerHTML='<div class="orlong-egg-backdrop" data-egg-close></div><section class="orlong-egg-modal" role="dialog" aria-modal="true" aria-labelledby="orlongEggHeading"><button class="orlong-egg-close" type="button" aria-label="Close" data-egg-close>×</button><div id="orlongEggBody"></div></section>';
@@ -36,7 +36,7 @@ function addClickMarkers(){
   const button=document.createElement("button");button.type="button";button.className="orlong-egg-marker";button.title="A hidden Orlong Easter Egg";
   button.style.setProperty("--egg-marker-index",String(index));
   button.innerHTML=egg.icon_url?'<img src="'+esc(egg.icon_url)+'" alt="Discover Easter Egg">':"🥚";
-  button.addEventListener("click",()=>discover(egg.id));document.body.append(button);
+  button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();discover(egg.id,button);});document.body.append(button);
  });
 }
 function matchesPage(value){try{return location.pathname===value||location.pathname.startsWith(value.endsWith("/")?value:value+"/");}catch{return false;}}
@@ -52,15 +52,29 @@ function checkPhrase(event){
  const lower=state.buffer.toLocaleLowerCase();
  state.triggers.filter(e=>e.trigger_type==="secret_phrase"&&e.trigger_value&&lower.endsWith(e.trigger_value.toLocaleLowerCase())).forEach(e=>discover(e.id));
 }
-async function discover(id){
- if(!state.user){const signIn=document.getElementById("openAccountButton");signIn?.click();return;}
+function showDiscoveryError(message){
+ const safe=esc(message||"The discovery could not be completed.");
+ openModal('<p class="egg-kicker">ORLONG SECRET ARCHIVE</p><h2 id="orlongEggHeading">THE SECRET IS STILL HIDDEN</h2><p>We found the Easter Egg, but could not add it to your collection.</p><p class="orlong-egg-error-detail">'+safe+'</p><button type="button" class="orlong-egg-action" data-egg-retry-close>CLOSE</button>');
+ document.querySelector("[data-egg-retry-close]")?.addEventListener("click",closeModal);
+}
+async function discover(id,marker){
+ if(!state.user){const signIn=document.getElementById("openAccountButton");signIn?.click();showDiscoveryError("Please sign in, then try clicking the Easter Egg again.");return;}
  if(state.busy.has(id))return;state.busy.add(id);
+ if(marker){marker.disabled=true;marker.classList.add("is-loading");}
  try{
-  const {data,error}=await client.rpc("discover_easter_egg",{p_egg_id:id});if(error)throw error;
-  const egg=Array.isArray(data)?data[0]:data;if(!egg||egg.already_discovered)return;
+  const {data,error}=await client.rpc("discover_easter_egg",{p_egg_id:id});
+  if(error)throw error;
+  const egg=Array.isArray(data)?data[0]:data;
+  if(!egg)throw new Error("The database did not return a discovery record. Please check that the Stage 8H database migration completed successfully.");
+  if(egg.already_discovered){showDiscoveryError("You have already collected this Easter Egg. Check your Egg Cards collection.");return;}
   state.queue.push(egg);processRevealQueue();
- }catch(error){console.warn("Easter Egg discovery failed:",error.message||error);}
- finally{state.busy.delete(id);}
+ }catch(error){
+  console.error("Easter Egg discovery failed:",error);
+  showDiscoveryError(error.message||"An unexpected error occurred. Please try again.");
+ }finally{
+  state.busy.delete(id);
+  if(marker){marker.disabled=false;marker.classList.remove("is-loading");}
+ }
 }
 async function processRevealQueue(){
  if(state.revealing)return;state.revealing=true;
