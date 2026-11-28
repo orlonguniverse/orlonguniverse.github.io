@@ -4,7 +4,7 @@
 if(window.OrlongEasterEggs)return;
 const URL_BASE="https://kqfwtzrfqsfampqfzoal.supabase.co",KEY="sb_publishable_grlK63Et17pEcH5MtwazYA_awTbcfes";
 const client=window.orlongNavigationClient||window.supabase.createClient(URL_BASE,KEY);
-const state={user:null,triggers:[],buffer:"",busy:new Set(),audio:null,collection:[],queue:[],revealing:false,authBound:false};
+const state={user:null,triggers:[],buffer:"",busy:new Set(),audio:null,collection:[],queue:[],revealing:false,authBound:false,pollTimer:null,loadingTriggers:false};
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function installCss(){if(document.querySelector("[data-orlong-egg-css]"))return;const link=document.createElement("link");link.rel="stylesheet";link.href="/assets/css/easter-eggs.css?v=stage-8h4";link.dataset.orlongEggCss="true";document.head.append(link);}
 function shell(){
@@ -91,9 +91,10 @@ function reveal(egg){
  });
 }
 async function loadForUser(){
- const {data:triggers,error}=await client.rpc("get_active_easter_egg_triggers");if(error){console.warn("Easter Egg triggers unavailable:",error.message);return;}
+ if(state.loadingTriggers||!state.user)return;state.loadingTriggers=true;
+ try{const {data:triggers,error}=await client.rpc("get_active_easter_egg_triggers");if(error){console.warn("Easter Egg triggers unavailable:",error.message);return;}
  state.triggers=triggers||[];addClickMarkers();checkPageTriggers();
- 
+ }finally{state.loadingTriggers=false;}
 }
 async function init(){
  if(!window.supabase?.createClient)return;
@@ -110,6 +111,7 @@ async function init(){
  const {data:{session}}=await client.auth.getSession();state.user=session?.user||null;
  if(!state.user)return;
  await loadForUser();
+ if(!state.pollTimer)state.pollTimer=window.setInterval(()=>{if(state.user&&document.visibilityState==="visible")loadForUser().catch(error=>console.warn("Easter Egg refresh failed:",error));},15000);
 }
 window.OrlongEasterEggs={start:init};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{installCss();shell();init().catch(error=>console.warn("Easter Egg system unavailable:",error));});else{installCss();shell();init().catch(error=>console.warn("Easter Egg system unavailable:",error));}
