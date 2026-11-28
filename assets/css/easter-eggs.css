@@ -17,9 +17,9 @@
 .animation-glitch .orlong-egg-shell{animation:egg-glitch var(--egg-duration) steps(8,end) forwards}
 .animation-fade .orlong-egg-shell{animation:egg-fade var(--egg-duration) ease-in forwards}
 .animation-none .orlong-egg-shell{display:none}
-.orlong-egg-art{width:100%;display:grid;place-items:center;animation:egg-art-in .65s ease both}
+.orlong-egg-art{position:absolute;inset:0;width:100%;min-height:100%;display:block;background-color:#080e19;background-size:cover;background-position:center center;background-repeat:no-repeat;animation:egg-art-in .65s ease both}
 .orlong-egg-art[hidden]{display:none}
-.orlong-egg-reveal-image{display:block;max-width:min(100%,480px);max-height:48vh;object-fit:contain;border:1px solid #d7b97755;box-shadow:0 14px 60px #0009}
+.orlong-egg-art:not([hidden]){border:1px solid #d7b97755;box-shadow:inset 0 0 90px #0008,0 14px 60px #0009}
 .orlong-egg-placeholder{font-size:100px}
 .orlong-egg-reveal-icon{width:48px;height:48px;object-fit:contain}
 .orlong-egg-status{text-align:center;color:#d9bd83!important;letter-spacing:1px;font-size:11px}
