@@ -376,3 +376,27 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 #wsAiLoadModel:disabled{opacity:.65;cursor:wait}
 #wsAiGenerate:disabled{opacity:.45;cursor:not-allowed}
 .ws-ai-footnote{line-height:1.75}
+
+
+/* 8I.7 — Advanced manuscript intelligence reference guide */
+.ws-intelligence{margin:14px 0;border:1px solid #34495e;background:#0d1724}
+.ws-intel-intro{display:grid;gap:6px;margin:0 0 14px;padding:13px;background:#111f2d;border-left:3px solid #7d9fc2;border-radius:3px}
+.ws-intel-intro strong{color:#e3edf7;font:700 11px Inter,sans-serif}
+.ws-intel-intro span{color:#9fb0c3;font:10px/1.7 Inter,sans-serif}
+.ws-intelligence .ws-accordion-content>label{display:grid;gap:5px;margin:13px 0;color:#cbd8e5;font:700 9px Inter,sans-serif;letter-spacing:.6px}
+.ws-intelligence .ws-accordion-content>label span{color:#8fa2b8;font:9px/1.6 Inter,sans-serif;letter-spacing:0}
+.ws-intelligence textarea{width:100%;min-height:82px;padding:10px;color:#e2eaf3;background:#091321;border:1px solid #34485d;border-radius:3px;font:11px/1.65 "Source Serif 4",Georgia,serif;resize:vertical}
+.ws-intel-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:15px 0}
+#wsIntelStatus{color:#91a6bc;font:9px/1.5 Inter,sans-serif}
+.ws-intel-report{display:grid;gap:13px;margin-top:16px}
+.ws-intel-section{display:grid;gap:8px;padding-top:12px;border-top:1px solid #293b4e}
+.ws-intel-section h3{margin:0;color:#dce8f5;font:600 13px Cinzel,serif;letter-spacing:.5px}
+.ws-intel-section-note{margin:0;color:#8ea2b8;font:9px/1.65 Inter,sans-serif}
+.ws-intel-card{padding:10px 12px;background:#111e2c;border:1px solid #2a3c50;border-radius:3px}
+.ws-intel-card.review{border-left:3px solid #c49a60}
+.ws-intel-card.info{border-left:3px solid #628eac}
+.ws-intel-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ws-intel-card-head strong{color:#e0eaf4;font:600 11px Inter,sans-serif}
+.ws-intel-card-head span{flex:0 0 auto;color:#9eb3c8;font:700 8px Inter,sans-serif;letter-spacing:.6px}
+.ws-intel-card p{margin:6px 0 0;color:#aab9c9;font:10px/1.7 Inter,sans-serif;white-space:pre-line}
+@media(max-width:620px){.ws-intel-actions{align-items:stretch}.ws-intel-actions button{width:100%}.ws-intel-card-head{display:grid;gap:4px}}
