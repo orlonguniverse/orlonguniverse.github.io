@@ -286,6 +286,40 @@ async function loadProjectInvitations(){
  const {data,error}=await db.rpc("list_writing_studio_invites",{p_project_id:activeProject.project_id});if(error){$("wsInviteList").textContent=error.message;return;}
  renderProjectInvitations(Array.isArray(data)?data:[]);
 }
+function renderProjectInvitations(items){
+ const host=$("wsInviteList");if(!host)return;host.replaceChildren();
+ const invitations=Array.isArray(items)?items:[];
+ if(!invitations.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No invitation codes have been created for this project yet.";host.append(empty);return;}
+ invitations.forEach(item=>{
+  const card=document.createElement("article");card.className="ws-invite-card";
+  const head=document.createElement("div");head.className="ws-invite-card-head";
+  const title=document.createElement("strong");title.textContent=item.label||"Private invitation";
+  const expired=Boolean(item.expires_at&&new Date(item.expires_at)<=new Date());
+  const active=Boolean(item.is_active)&&!expired;
+  const state=document.createElement("span");state.className="ws-collaborator-status"+(active?"":" revoked");state.textContent=active?"ACTIVE":(expired?"EXPIRED":"REVOKED");
+  head.append(title,state);
+  const details=document.createElement("p");details.className="muted";
+  const doc=documents.find(d=>d.document_id===item.document_id);
+  const scope=item.scope==="document"?"Document · "+(doc?.title||"Selected document"):"Entire project";
+  const role=String(item.access_role||"reviewer").toUpperCase();
+  const usage=Number(item.redemption_count||0)+" / "+Number(item.max_uses||0)+" REDEMPTIONS";
+  const expiry=item.expires_at?" · "+(expired?"Expired ":"Expires ")+formatDate(item.expires_at):" · No expiry";
+  details.textContent=scope+" · "+role+" · "+usage+expiry;
+  const prefix=document.createElement("code");prefix.textContent=item.code_prefix?item.code_prefix+"••••••":"Code hidden for security";
+  const footer=document.createElement("div");footer.className="ws-invite-card-actions";footer.append(prefix);
+  if(active){
+   const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary danger";revoke.textContent="REVOKE CODE";
+   revoke.addEventListener("click",async()=>{
+    if(!confirm("Revoke this invitation code? Anyone who has not redeemed it will no longer be able to use it."))return;
+    revoke.disabled=true;revoke.textContent="REVOKING…";
+    try{const {data,error}=await db.rpc("revoke_writing_studio_invite",{p_invitation_id:item.invitation_id});if(error)throw error;if(data?.success===false)throw new Error(data.message||"The invitation could not be revoked.");await loadProjectInvitations();}
+    catch(err){$("wsInviteStatus").textContent=err.message||"Unable to revoke this invitation.";revoke.disabled=false;revoke.textContent="REVOKE CODE";}
+   });
+   footer.append(revoke);
+  }
+  card.append(head,details,footer);host.append(card);
+ });
+}
 async function loadProjectCollaborationOverview(){
  if(!activeProject||!activeProjectRole)return;
  const calls=[db.rpc("list_writing_studio_activity",{p_project_id:activeProject.project_id,p_limit:30})];
