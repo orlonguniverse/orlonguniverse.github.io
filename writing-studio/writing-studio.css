@@ -219,3 +219,8 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .issue-actions button:hover{filter:brightness(1.2)}
 .issue-applied{opacity:.7}
 .issue-applied-label{color:#a5d6b4;font:8px Inter,sans-serif;letter-spacing:.6px}
+
+/* Stage 8I.5b — richer actionable editorial diagnostics */
+.issue-item{border-bottom:1px solid var(--ws-line)}
+.issue-item p{font-size:10px;line-height:1.65}
+.issue-category{white-space:nowrap}
