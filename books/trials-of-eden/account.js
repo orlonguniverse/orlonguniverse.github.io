@@ -639,6 +639,39 @@ async function redeemReaderAccessCode(){
   if(button){button.disabled=false;button.textContent="REDEEM ACCESS CODE";}
  }
 }
+async function loadMyWritingStudioInvitations(){
+ const list=accountById("myWritingStudioInvitations");if(!list)return;
+ list.replaceChildren();
+ const {data,error}=await accountClient.rpc("list_my_writing_studio_invitations");
+ if(error){const p=document.createElement("p");p.className="muted";p.textContent="Your Writing Studio invitations could not be loaded. Please try again shortly.";list.append(p);console.warn("Could not load Writing Studio invitations:",error);return;}
+ const invitations=Array.isArray(data)?data:[];
+ if(!invitations.length){const p=document.createElement("p");p.className="muted";p.textContent="No Writing Studio invitations have been added to this account.";list.append(p);return;}
+ invitations.forEach(invite=>{
+  const card=document.createElement("div");card.className="access-grant-card";
+  const title=document.createElement("strong");title.textContent=invite.document_title||invite.project_title||"Writing Studio invitation";card.append(title);
+  const detail=document.createElement("p");detail.className="muted";
+  detail.textContent=(invite.document_title?"Document invitation · ":"Project invitation · ")+(invite.access_role==="editor"?"Editor access":"Reviewer access");
+  card.append(detail);
+  const status=document.createElement("p");status.className="muted";
+  const active=invite.is_active===true;
+  status.textContent=active?"ACTIVE · Access available": "REVOKED · Access removed";
+  card.append(status);
+  if(!active){
+   const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="secondary";dismiss.textContent="DISMISS";
+   dismiss.addEventListener("click",async()=>{
+    dismiss.disabled=true;dismiss.textContent="DISMISSING…";
+    try{
+     const {data:result,error:dismissError}=await accountClient.rpc("dismiss_revoked_writing_studio_invitation",{p_membership_id:invite.membership_id});
+     if(dismissError)throw dismissError;
+     if(!result?.success)throw new Error(result?.message||"This invitation could not be dismissed.");
+     await loadMyWritingStudioInvitations();
+    }catch(err){dismiss.disabled=false;dismiss.textContent="DISMISS";status.textContent=err.message||"Unable to dismiss this invitation.";}
+   });
+   card.append(dismiss);
+  }
+  list.append(card);
+ });
+}
 async function redeemWritingStudioInvitation(){
  const input=accountById("writingStudioInviteCode");
  const button=accountById("redeemWritingStudioInviteButton");
@@ -654,6 +687,7 @@ async function redeemWritingStudioInvitation(){
   if(input)input.value="";
   if(message)message.textContent=data.message||"Invitation accepted. Your account now has access to the invited Writing Studio content.";
   await loadMyAccessGrants();
+  await loadMyWritingStudioInvitations();
   const {data:sessionData}=await accountClient.auth.getSession();
   if(sessionData?.session?.user)await window.updateOrlongModeratorLink?.(sessionData.session.user,accountClient);
  }catch(error){
@@ -669,7 +703,7 @@ async function showSession(session){
  const userId=signedIn?session.user.id:null;
  if(userId===lastDashboardUserId){
   if(signedIn){
-   await Promise.all([loadMyAccessGrants(),loadAccessCodeAdmin(),loadFoundingReaderSettings()]);
+   await Promise.all([loadMyAccessGrants(),loadMyWritingStudioInvitations(),loadAccessCodeAdmin(),loadFoundingReaderSettings()]);
   }
   return;
  }
@@ -686,7 +720,7 @@ async function showSession(session){
   }else{
    await loadPersonalDashboard(session.user);
   }
-  await Promise.all([loadCardCollection(session.user),loadReaderAchievements(),loadTradingPost(),loadMyAccessGrants(),loadAccessCodeAdmin(),loadFoundingReaderSettings()]);
+  await Promise.all([loadCardCollection(session.user),loadReaderAchievements(),loadTradingPost(),loadMyAccessGrants(),loadMyWritingStudioInvitations(),loadAccessCodeAdmin(),loadFoundingReaderSettings()]);
  }
 }
 async function submitAccount(event){
