@@ -397,11 +397,11 @@ async function loadLocalAiModel(){
  const button=$("wsAiLoadModel"),generate=$("wsAiGenerate");button.disabled=true;button.textContent="LOADING MODEL…";$("wsAiStatus").textContent="PREPARING BACKGROUND CPU MODEL";$("wsAiScopeHint").textContent="Loading the free model in a separate background thread so the rest of the website remains responsive.";
  localAiLoadPromise=(async()=>{
   if(!("Worker" in window))throw new Error("This browser does not support background workers, which are needed to keep the website responsive during local AI generation.");
-  localAiWorker=new Worker("/writing-studio/local-ai-worker.js?v=stage-8i7-stream2",{type:"module"});
+  localAiWorker=new Worker("/writing-studio/local-ai-worker.js?v=stage-8i7-stream3",{type:"module"});
   localAiWorker.addEventListener("message",handleLocalAiWorkerMessage);
   localAiWorker.addEventListener("error",event=>{const error=new Error("The background AI worker stopped unexpectedly. "+(event.message||"Check that the browser can load the model files."));localAiWorkerRequests.forEach(request=>{if(request.timer)clearTimeout(request.timer);request.reject(error);});localAiWorkerRequests.clear();localAiGenerator=null;localAiRuntime="";$("wsAiGenerate").disabled=true;$("wsAiLoadModel").disabled=false;$("wsAiLoadModel").textContent="↓ LOAD FREE LOCAL MODEL";$("wsAiStatus").textContent="LOCAL EDITOR ERROR";$("wsAiScopeHint").textContent=error.message;});
-  await localAiWorkerRequest("load");
-  localAiRuntime="CPU / WASM · BACKGROUND";localAiGenerator=async(messages,options)=>{const response=await localAiWorkerRequest("generate",{messages,options});return response.result;};
+  const loaded=await localAiWorkerRequest("load");
+  localAiRuntime=(loaded.runtime||"CPU / WASM")+" · BACKGROUND";localAiGenerator=async(messages,options)=>{const response=await localAiWorkerRequest("generate",{messages,options});return response.result;};
   $("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="Ready. AI generation runs in a separate background thread, so the rest of the website remains usable. Manuscript text is processed locally.";generate.disabled=false;return localAiGenerator;
  })();
  try{return await localAiLoadPromise;}catch(error){if(localAiWorker){localAiWorker.terminate();localAiWorker=null;}throw error;}finally{localAiLoadPromise=null;button.disabled=false;button.textContent=localAiGenerator?"✓ LOCAL MODEL LOADED":"↓ LOAD FREE LOCAL MODEL";}
