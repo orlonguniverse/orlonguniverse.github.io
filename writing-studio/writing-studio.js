@@ -63,6 +63,9 @@ function bind(){
  $("wsEditProject").addEventListener("click",()=>openProjectDialog(activeProject));
  $("wsSaveContext").addEventListener("click",()=>saveProjectContext().catch(showError));
  $("wsSaveIntelligence").addEventListener("click",()=>saveManuscriptIntelligence().catch(showError));
+ document.querySelectorAll("[data-intel-tab]").forEach(button=>button.addEventListener("click",()=>setManuscriptIntelTab(button.dataset.intelTab)));
+ ["wsIntelCharacters","wsIntelCanon","wsIntelTimeline","wsIntelThreads"].forEach(id=>$(id).addEventListener("input",updateManuscriptIntelCounts));
+
  $("wsRunIntelligence").addEventListener("click",()=>runManuscriptIntelligence());
 
  $("wsBackToProject").addEventListener("click",()=>showProject().catch(showError));
@@ -274,10 +277,19 @@ function buildAiManuscriptContext(passage){
  ].filter(Boolean).join("\\n\\n").slice(0,6500);
 }
 function manuscriptIntelValues(){return {characters:$("wsIntelCharacters").value,canon:$("wsIntelCanon").value,timeline:$("wsIntelTimeline").value,threads:$("wsIntelThreads").value};}
+function setManuscriptIntelTab(name){
+ document.querySelectorAll("[data-intel-tab]").forEach(button=>{const active=button.dataset.intelTab===name;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
+ document.querySelectorAll("[data-intel-panel]").forEach(panel=>{const active=panel.dataset.intelPanel===name;panel.classList.toggle("active",active);panel.hidden=!active;});
+}
+function updateManuscriptIntelCounts(){
+ const values=manuscriptIntelValues();
+ [["characters","wsIntelCharacterCount"],["canon","wsIntelCanonCount"],["timeline","wsIntelTimelineCount"],["threads","wsIntelThreadCount"]].forEach(([key,id])=>{$(id).textContent=String(intelRows(values[key]).length);});
+}
 function loadManuscriptIntelligence(){
  const data=projectProfile(activeProject).intelligence||{};
  $("wsIntelCharacters").value=data.characters||"";$("wsIntelCanon").value=data.canon||"";$("wsIntelTimeline").value=data.timeline||"";$("wsIntelThreads").value=data.threads||"";
- $("wsIntelReport").hidden=true;$("wsIntelStatus").textContent="Reference guide loaded.";
+ $("wsIntelReport").hidden=true;$("wsIntelStatus").textContent="Your reference guide is saved with this project.";
+ updateManuscriptIntelCounts();setManuscriptIntelTab("characters");
 }
 async function saveManuscriptIntelligence(){
  if(!activeProject)return;
@@ -308,46 +320,65 @@ function runManuscriptIntelligence(){
  if(!activeProject)return;
  const report=$("wsIntelReport");report.replaceChildren();report.hidden=false;
  const docs=[...documents].sort((a,b)=>(Number(a.sequence_order)||0)-(Number(b.sequence_order)||0)||(Number(a.chapter_number)||0)-(Number(b.chapter_number)||0));
- if(!docs.length){report.append(intelCard("Add manuscript documents first","NO DOCUMENTS","Create or import chapters so the reference guide can compare your notes with actual manuscript text.","review"));$("wsIntelStatus").textContent="No documents to analyse.";return;}
- const bodies=docs.map(d=>({doc:d,body:docText(d),lower:docText(d).toLocaleLowerCase()}));
- const addSection=(name,description)=>{const section=document.createElement("section");section.className="ws-intel-section";const h=document.createElement("h3");h.textContent=name;const p=document.createElement("p");p.className="ws-intel-section-note";p.textContent=description;section.append(h,p);report.append(section);return section;};
+ if(!docs.length){report.append(intelCard("Add manuscript documents first","NO DOCUMENTS","Create or import chapters before running a cross-chapter analysis.","review"));$("wsIntelStatus").textContent="No documents to analyse.";return;}
+ const bodies=docs.map((d,index)=>({doc:d,index,body:docText(d),lower:docText(d).toLocaleLowerCase()}));
  const characters=intelRows($("wsIntelCharacters").value),canon=intelRows($("wsIntelCanon").value),timeline=intelRows($("wsIntelTimeline").value),threads=intelRows($("wsIntelThreads").value);
- let total=0,matched=0,gaps=0;
- const overview=addSection("MANUSCRIPT OVERVIEW","A quick map of the material currently included in this project.");
- overview.append(intelCard(docs.length+" documents · "+docs.reduce((n,d)=>n+countWords(docText(d)),0).toLocaleString()+" words","INDEXED",docs.map(d=>d.title).join(" · ")));
- const characterSection=addSection("CHARACTER INTELLIGENCE","Presence, documented character intentions and voice guidance. These profiles are your canon, not AI guesses.");
- if(!characters.length)characterSection.append(intelCard("No character dossiers yet","OPTIONAL","Add one line per important character to track motivation, conflict, development and dialogue voice."));
+ let checked=0,matched=0,review=0;
+ const section=(name,description)=>{const el=document.createElement("section");el.className="ws-intel-section";const h=document.createElement("h3");h.textContent=name;const p=document.createElement("p");p.className="ws-intel-section-note";p.textContent=description;el.append(h,p);report.append(el);return el;};
+ const overview=section("AT A GLANCE","A map of the manuscript currently included in this project.");
+ const wordTotal=bodies.reduce((n,x)=>n+countWords(x.body),0);
+ overview.append(intelCard(docs.length+" chapters / documents","INDEXED",wordTotal.toLocaleString()+" words analysed across "+docs.length+" documents."));
+ const charSection=section("CHARACTER APPEARANCES","A chapter-by-chapter presence map using each character's name and optional aliases.");
+ if(!characters.length)charSection.append(intelCard("Add your main characters","READY WHEN YOU ARE","Use the Characters tab to add a character dossier. Include aliases in the final field when names vary."));
  characters.forEach(row=>{
-  const name=row[0];if(!name)return;const found=bodies.filter(x=>x.lower.includes(name.toLocaleLowerCase()));total++;
-  if(found.length)matched++;else gaps++;
-  const details=row.slice(1).filter(Boolean).join(" · ")||"No profile details added yet.";
-  characterSection.append(intelCard(name,found.length?found.length+" DOCUMENTS":"NOT FOUND",details+(found.length?"\nAppears in: "+found.map(x=>x.doc.title).join(", "):"\nCheck spelling, aliases or whether this character is meant to appear yet."),found.length?"info":"review"));
-  if(found.length){const ev=found.slice(0,3).map(x=>x.doc.title+": "+(intelSnippet(x.body,name)||"Mention found")).join("\n");characterSection.append(intelCard("Manuscript evidence · "+name,"EXCERPTS",ev));}
+  const name=row[0];if(!name)return;
+  const aliases=[name,...String(row[6]||"").split(",").map(x=>x.trim()).filter(Boolean)];
+  const escaped=aliases.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+  const pattern=new RegExp("(^|[^\\p{L}\\p{N}_])(?:"+escaped.join("|")+")(?![\\p{L}\\p{N}_])","iu");
+  const hits=bodies.filter(x=>pattern.test(x.body));checked++;if(hits.length)matched++;else review++;
+  const details=row.slice(1,6).filter(Boolean).join(" · ")||"No character guidance recorded.";
+  charSection.append(intelCard(name,hits.length?hits.length+" DOCUMENTS":"NOT LOCATED",details+(hits.length?"\\nAppears in: "+hits.map(x=>x.doc.title).join(" · "):"\\nCheck spelling or add aliases if this character is present under another name."),hits.length?"info":"review"));
+  if(hits.length){
+   const excerpts=hits.slice(0,4).map(x=>x.doc.title+": "+(intelSnippet(x.body,aliases.find(alias=>x.lower.includes(alias.toLocaleLowerCase()))||name)||"Name / alias found")).join("\\n");
+   charSection.append(intelCard("Appearance evidence · "+name,"CHAPTER MAP",excerpts));
+  }
  });
- const canonSection=addSection("CANON & CONTINUITY","Checks whether the manuscript contains the reference terms you recorded. A missing phrase is an evidence gap, not proof that the underlying fact is wrong.");
- if(!canon.length)canonSection.append(intelCard("No canon facts recorded","OPTIONAL","Add established facts, rules, relationships and descriptions to create a project-specific continuity reference."));
+ const canonSection=section("CANON & CONTINUITY","Checks recorded facts against specific phrases, then shows where supporting evidence appears.");
+ if(!canon.length)canonSection.append(intelCard("No canon facts recorded","OPTIONAL","Add established facts in the Canon tab. A distinctive evidence phrase improves accuracy."));
  canon.forEach(row=>{
-  const fact=row[0];if(!fact)return;const anchor=fact.split(/\s+/).filter(x=>x.length>3).slice(0,4).join(" ");const found=bodies.filter(x=>x.lower.includes(anchor.toLocaleLowerCase()));total++;
-  if(found.length)matched++;else gaps++;
-  canonSection.append(intelCard(fact,found.length?"RELATED TEXT FOUND":"CHECK EVIDENCE",(row[1]?"Reference: "+row[1]+". ":"")+(found.length?"Related wording found in "+found.map(x=>x.doc.title).join(", ")+".":"No close text match for the opening terms (“"+anchor+"”). Review manually; the fact may be shown indirectly or phrased differently."),found.length?"info":"review"));
+  const fact=row[0];if(!fact)return;
+  const anchor=row[1]||fact.split(/\\s+/).filter(x=>x.length>3).slice(0,4).join(" ");
+  const hits=bodies.filter(x=>x.lower.includes(anchor.toLocaleLowerCase()));checked++;if(hits.length)matched++;else review++;
+  canonSection.append(intelCard(fact,hits.length?"EVIDENCE LOCATED":"NEEDS REVIEW",hits.length?"Evidence phrase “"+anchor+"” appears in "+hits.map(x=>x.doc.title).join(", ")+".":"No exact match for “"+anchor+"”. The fact may be implied or phrased differently; refine the evidence phrase and check manually.",hits.length?"info":"review"));
+  if(hits.length)canonSection.append(intelCard("Supporting text","EXCERPTS",hits.slice(0,3).map(x=>x.doc.title+": "+intelSnippet(x.body,anchor)).join("\\n")));
  });
- const timelineSection=addSection("TIMELINE & EVENT ORDER","Your declared event order is shown alongside whether its evidence phrase appears in the manuscript.");
- if(!timeline.length)timelineSection.append(intelCard("No timeline entries yet","OPTIONAL","Add events in chronological order. Use a distinctive phrase from the chapter as the evidence anchor."));
+ const timelineSection=section("TIMELINE ORDER CHECK","Compares the manuscript position of each event's evidence phrase with the order you entered.");
+ const locatedEvents=[];
+ if(!timeline.length)timelineSection.append(intelCard("No timeline recorded","OPTIONAL","Add events in chronological order in the Timeline tab."));
  timeline.forEach((row,i)=>{
-  const order=row[0]||String(i+1),event=row[1]||"Untitled event",anchor=row[2]||event.split(/\s+/).slice(0,3).join(" "),found=bodies.filter(x=>x.lower.includes(anchor.toLocaleLowerCase()));
-  total++;if(found.length)matched++;else gaps++;
-  timelineSection.append(intelCard(order+". "+event,found.length?"EVIDENCE FOUND":"EVIDENCE NOT LOCATED","Search phrase: “"+anchor+"”. "+(found.length?"Located in "+found.map(x=>x.doc.title).join(", ")+".":"No exact phrase match. Check the wording or add a more distinctive evidence phrase."),found.length?"info":"review"));
+  const order=row[0]||String(i+1),event=row[1]||"Untitled event",anchor=row[2]||event;
+  const hits=bodies.map(x=>({...x,position:x.lower.indexOf(anchor.toLocaleLowerCase())})).filter(x=>x.position>=0);
+  checked++;if(hits.length)matched++;else review++;
+  if(hits.length){const first=hits[0];locatedEvents.push({order:Number(order)||i+1,event,docIndex:first.index,position:first.position,doc:first.doc.title});}
+  timelineSection.append(intelCard(order+". "+event,hits.length?"EVIDENCE LOCATED":"NOT LOCATED",hits.length?"First located in "+hits[0].doc.title+". Search phrase: “"+anchor+"”.":"Could not locate “"+anchor+"”. Try a phrase that appears verbatim in the relevant chapter.",hits.length?"info":"review"));
  });
- const threadSection=addSection("PLOT THREADS & PAYOFFS","A tracked list of unresolved questions, promises and planned reveals. The system will not mark an open thread as a mistake.");
- if(!threads.length)threadSection.append(intelCard("No plot threads recorded","OPTIONAL","Record mysteries, promises, foreshadowing and intended payoffs. Keep deliberate long-running mysteries here."));
+ const outOfOrder=[];
+ locatedEvents.sort((a,b)=>a.order-b.order);
+ for(let i=1;i<locatedEvents.length;i++){const prev=locatedEvents[i-1],cur=locatedEvents[i];if(cur.docIndex<prev.docIndex||(cur.docIndex===prev.docIndex&&cur.position<prev.position))outOfOrder.push({prev,cur});}
+ if(outOfOrder.length){review+=outOfOrder.length;outOfOrder.forEach(x=>timelineSection.append(intelCard("Possible sequence conflict","CHECK ORDER",x.cur.event+" appears before the recorded earlier event (“"+x.prev.event+"”). This may be an intentional flashback or non-linear structure; inspect the passages before changing anything.","review")));}
+ else if(locatedEvents.length>1)timelineSection.append(intelCard("No obvious order reversal","ORDER CHECKED","The located event anchors appear in the order recorded. This does not prove that every event is chronologically consistent."));
+ const threadSection=section("PLOT THREAD TRACKER","Tracks whether a thread's evidence phrase appears; unresolved threads remain valid story choices.");
+ if(!threads.length)threadSection.append(intelCard("No plot threads recorded","OPTIONAL","Add mysteries, promises and intended payoffs in the Plot Threads tab."));
  threads.forEach(row=>{
-  const title=row[0];if(!title)return;const terms=title.split(/\s+/).filter(x=>x.length>3).slice(0,3),found=bodies.filter(x=>terms.some(term=>x.lower.includes(term.toLocaleLowerCase())));
-  threadSection.append(intelCard(title,found.length?found.length+" RELATED DOCUMENTS":"NO CLEAR MATCH",(row[1]?"Begins: "+row[1]+". ":"")+(row[2]?"Planned payoff / status: "+row[2]+". ":"")+(found.length?"Possible references: "+found.map(x=>x.doc.title).join(", "):"No obvious keyword matches. Try a distinctive name or phrase; the thread may be implicit."),found.length?"info":"review"));
+  const title=row[0];if(!title)return;
+  const anchor=row[3]||title.split(/\\s+/).filter(x=>x.length>3).slice(0,3).join(" ");
+  const hits=bodies.filter(x=>x.lower.includes(anchor.toLocaleLowerCase()));
+  threadSection.append(intelCard(title,hits.length?hits.length+" REFERENCES":"NO CLEAR MATCH",(row[1]?"Begins: "+row[1]+". ":"")+(row[2]?"Intended payoff / status: "+row[2]+". ":"")+(hits.length?"Evidence phrase “"+anchor+"” appears in "+hits.map(x=>x.doc.title).join(", ")+".":"No exact match for “"+anchor+"”. This is not a warning that the thread is unresolved."),hits.length?"info":"review"));
  });
- const summary=addSection("EDITORIAL ACTION LIST","Specific next steps generated from the checks above.");
- summary.append(intelCard(total+" tracked checks · "+matched+" with matching text · "+gaps+" needing review","RESULTS",gaps?"Review the flagged evidence gaps below. Confirm whether each is a real continuity issue, an intentional omission, or simply phrased differently.":"All current reference checks found matching text. This is not a guarantee that every continuity issue has been found."));
- const note=intelCard("Important limitation","EVIDENCE-LED, NOT OMNISCIENT","This free local-first stage checks your structured reference guide against indexed manuscript wording. It does not yet understand every implied relationship, infer a character's psychology, or prove chronology from prose. Treat flags as leads to inspect, never automatic corrections.","review");report.append(note);
- $("wsIntelStatus").textContent="Analysis complete · "+docs.length+" documents checked · "+gaps+" evidence gaps to review.";
+ const summary=section("EDITORIAL REVIEW","A focused list of checks that deserve your attention.");
+ summary.append(intelCard(checked+" reference checks · "+matched+" evidence matches · "+review+" items to review","REPORT SUMMARY",review?"Review flagged items against their full chapter context. Confirm whether each is a genuine inconsistency, an intentional narrative choice, or simply a phrase that needs a better evidence anchor.":"All current checks found matching evidence. This is a useful scan, not a guarantee that every continuity issue has been detected."));
+ summary.append(intelCard("How to interpret this report","IMPORTANT","This upgrade compares names, aliases, evidence phrases and event positions. It can identify possible timeline reversals, but cannot understand every implication, unreliable narrator or deliberate reveal. No manuscript text is changed automatically.","review"));
+ $("wsIntelStatus").textContent="Analysis complete · "+docs.length+" documents · "+review+" items to review.";
  report.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
