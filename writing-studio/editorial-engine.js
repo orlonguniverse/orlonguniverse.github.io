@@ -2,7 +2,7 @@
 "use strict";
 function words(s){return String(s||"").match(/\b[\p{L}\p{N}'’\-]+\b/gu)||[];}
 function make(type,severity,detail,excerpt,start,length,replacement,category){return {type,severity,detail,excerpt,start:Number.isInteger(start)?start:null,length:Number.isInteger(length)?length:0,replacement:typeof replacement==="string"?replacement:null,category:category||"grammar"};}
-function analyse(text){
+function analyse(text,options={}){
  const out=[];let m;const add=(...a)=>out.push(make(...a));
  const phrases=[
  [/\bcould of\b/gi,"could have","Commonly confused phrase","The standard construction is 'could have'."],
@@ -28,25 +28,25 @@ function analyse(text){
  [/\bthen\s+(?:more|less|better|worse|greater|faster|stronger|rather)\b/gi,"than","Then / than","A comparison may require 'than', rather than the time word 'then'."],
  [/\b(and|but)\s+however\b/gi,"","Conjunction + however","This can be redundant. Keep the conjunction or use 'however'."]
  ];
- for(const [re,fix,type,detail] of confusions)while((m=re.exec(text)))add(type,"review",detail,m[0],m.index,m[0].length,fix,"usage");
+ for(const [re,fix,type,detail] of confusions)while((m=re.exec(text))){const rest=m[0].replace(/^\S+\s*/,"");const replacement=fix+" "+rest;add(type,"review",detail,m[0],m.index,m[0].length,replacement,"usage");}
  const fillers=/\b(?:very|really|quite|rather|just|actually|basically|literally|simply|obviously|clearly|somewhat|perhaps|maybe)\b/gi;
  while((m=fillers.exec(text)))add("Possible filler word","review","Check whether this word adds meaning, emphasis or character voice. Remove it only if the sentence is stronger without it.",m[0],m.index,m[0].length,"","style");
- const weak=/\b(?:began to|started to|seemed to|appeared to|managed to|attempted to)\s+([a-z][a-z'-]*)/gi;
- while((m=weak.exec(text)))add("Indirect verb construction","suggestion","A direct verb may create a cleaner, more immediate sentence. Keep the longer construction if it conveys hesitation or effort.",m[0],m.index,m[0].length,m[1],"style");
- const cliches=[/\bat the end of the day\b/gi,/\bonce in a blue moon\b/gi,/\btime stood still\b/gi,/\ba heart of gold\b/gi,/\bthe calm before the storm\b/gi,/\blight at the end of the tunnel\b/gi,/\bbutterflies in (?:his|her|their|my) stomach\b/gi,/\bneedless to say\b/gi];
- for(const re of cliches)while((m=re.exec(text)))add("Familiar phrase / possible cliché","review","This is a familiar expression. Consider whether a more specific image would better serve your voice; familiar phrasing may be intentional.",m[0],m.index,m[0].length,null,"diction");
+ const directVerbs={walk:"walked",run:"ran",speak:"spoke",cry:"cried",laugh:"laughed",smile:"smiled",turn:"turned",look:"looked",nod:"nodded",shout:"shouted",whisper:"whispered",open:"opened",close:"closed",move:"moved",step:"stepped",reach:"reached",rise:"rose",stand:"stood",sit:"sat",fall:"fell",jump:"jumped",pause:"paused",stop:"stopped"};
+ const weak=/\b(?:began|started) to ([a-z][a-z'-]*)/gi;
+ while((m=weak.exec(text))){const direct=directVerbs[m[1].toLowerCase()];if(direct){const replacement=/^[A-Z]/.test(m[1])?direct.charAt(0).toUpperCase()+direct.slice(1):direct;add("Indirect verb construction","suggestion","The sentence uses a two-word onset phrase for an action with a clear direct past-tense verb. The proposed edit preserves the action while tightening the sentence.",m[0],m.index,m[0].length,replacement,"style");}}
+ const cliches=[[/\bat the end of the day\b/gi,"ultimately"],[/\bonce in a blue moon\b/gi,"rarely"],[/\btime stood still\b/gi,"the seconds seemed to stretch"],[/\bneedless to say\b/gi,""]];
+ for(const [re,fix] of cliches)while((m=re.exec(text))){const replacement=fix&&/^[A-Z]/.test(m[0])?fix.charAt(0).toUpperCase()+fix.slice(1):fix;add("Familiar phrase","suggestion",fix?"This familiar expression may be less distinctive than the surrounding prose. The suggested alternative keeps its basic meaning while using more direct wording.":"This introductory phrase announces a point the sentence should make directly.",m[0],m.index,m[0].length,replacement,"diction");}
  const sentenceMatches=[...text.matchAll(/[^.!?]+[.!?]+(?:["'”’)]*)|[^.!?]+$/g)].filter(x=>x[0].trim());
- const starts=sentenceMatches.map(x=>({word:(words(x[0])[0]||"").toLowerCase(),start:x.index,raw:x[0].trim()})).filter(x=>x.word.length>2);
- for(let i=2;i<starts.length;i++)if(starts[i].word===starts[i-1].word&&starts[i].word===starts[i-2].word)add("Repeated sentence opening","review","Three consecutive sentences begin with the same word. Vary the opening if the repetition is not deliberate.",starts[i-2].raw.slice(0,180),starts[i-2].start,starts[i-2].raw.length,null,"style");
- const tokens=[...text.matchAll(/\b[\p{L}]{5,}\b/gu)],seen=new Map();
- for(const t of tokens){const key=t[0].toLocaleLowerCase(),prev=seen.get(key);if(prev&&t.index-prev.index<220&&t.index-prev.index>t[0].length+8)add("Nearby word echo","review","This word appears again nearby. Repetition can create rhythm or emphasis, but consider a more precise alternative if it feels accidental.",text.slice(Math.max(0,t.index-35),Math.min(text.length,t.index+t[0].length+35)),t.index,t[0].length,null,"style");seen.set(key,{index:t.index});}
- for(const s of sentenceMatches){const raw=s[0].trim(),offset=s.index+s[0].indexOf(raw),n=words(raw).length;if(n>42){const p=raw.search(/,\s+(?:and|but|so|yet|which|while|because|although)\s+/i);if(p>25)add("Very long / multi-clause sentence","review","This sentence is long and contains a possible clause boundary. Consider splitting it to improve clarity and rhythm.",raw.slice(0,240),offset,raw.length,raw.slice(0,p).replace(/[,\s]+$/,"")+". "+raw.slice(p).replace(/^,\s*/,"").replace(/^./,c=>c.toUpperCase()),"clarity");}}
+ // Repeated sentence openings and nearby word echoes are intentionally not auto-flagged. Without semantic context they often identify names, titles, motifs, deliberate emphasis or ordinary narrative vocabulary.
+ for(const s of sentenceMatches){const raw=s[0].trim(),offset=s.index+s[0].indexOf(raw),n=words(raw).length;if(n>42){const p=raw.search(/,\s+(?:and|but|so|yet)\s+[A-Z0-9“"']/i);if(p>25){const tail=raw.slice(p).replace(/^,\s*(?:and|but|so|yet)\s+/i,"");const rewritten=raw.slice(0,p).replace(/[,\s]+$/,"")+". "+tail.charAt(0).toUpperCase()+tail.slice(1);add("Very long / multi-clause sentence","review","This sentence exceeds 42 words and contains a coordinating clause boundary. The proposed split preserves both clauses while giving each a clearer focus.",raw,offset,raw.length,rewritten,"clarity");}}
+ }
+ const passive=/\b([A-Za-z][\p{L}\p{N}'’\-]*)\s+(was|were)\s+([\p{L}]+ed)\s+by\s+([A-Za-z][\p{L}\p{N}'’\-]*)\b/gu;
+ while((m=passive.exec(text))){const sentence=sentenceMatches.find(s=>m.index>=s.index&&m.index<s.index+s[0].length);if(!sentence)continue;const raw=sentence[0].trim(),offset=sentence.index+sentence[0].indexOf(raw),actor=m[4],participle=m[3],subject=m[1],loweredSubject=subject.charAt(0).toLowerCase()+subject.slice(1),active=raw.replace(m[0],actor+" "+participle+" "+loweredSubject);add("Passive construction with named actor","suggestion","The sentence names the person performing the action. Putting that actor first makes the action more direct; retain the passive form if you deliberately want to foreground the receiver.",raw,offset,raw.length,active,"style");}
  const splice=/,\s+([A-Z][\p{L}'’\-]+)\s+(?:he|she|they|we|I|it|the|this|that|there)\b/gu;
  while((m=splice.exec(text)))add("Possible comma splice","review","Two independent clauses may be joined with only a comma. Consider a full stop, semicolon or coordinating conjunction.",m[0],m.index,m[0].length,null,"punctuation");
  const adverbTags=/[”"]\s*,?\s*(?:he|she|they|I|[A-Z][a-z]+)\s+(?:said|asked|replied|whispered|shouted|muttered|answered)\s+[\w'-]+ly\b/gi;
  while((m=adverbTags.exec(text)))add("Adverbial dialogue tag","review","The adverb may explain an emotion that the dialogue or action could convey. Keep it if it adds a distinct nuance.",m[0],m.index,m[0].length,null,"fiction");
- const telling=/\b(?:felt|saw|heard|noticed|realized|realised|knew|thought|wondered|decided|remembered|seemed)\b/gi;let tc=0;
- while((m=telling.exec(text))){tc++;if(tc<=12)add("Potential filter / telling verb","review","This verb may place distance between the reader and the experience. Consider whether the moment would be stronger shown directly; these verbs are not automatically wrong.",m[0],m.index,m[0].length,null,"fiction");}
+ let tc=0;
  const sensory={sight:/\b(?:saw|watched|glanced|stared|looked|noticed|gazed|bright|dark|shimmer|glow)\b/gi,sound:/\b(?:heard|listened|whisper|shout|roar|crack|clang|silence|echo)\w*\b/gi,smell:/\b(?:smell|scent|stench|fragrant|musty|aroma)\w*\b/gi,taste:/\b(?:taste|tasted|bitter|sweet|sour|salty|flavour|flavor)\w*\b/gi,touch:/\b(?:felt|touch|rough|smooth|cold|warm|hot|soft|sharp|tingle)\w*\b/gi};
  const sensoryCounts={};for(const [k,re] of Object.entries(sensory))sensoryCounts[k]=(text.match(re)||[]).length;
  const dialogue=[...text.matchAll(/[“"][^”"\n]{2,}[”"]/g)],dialogueWords=dialogue.reduce((n,x)=>n+words(x[0]).length,0),total=words(text).length;
