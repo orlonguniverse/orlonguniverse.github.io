@@ -64,7 +64,7 @@ function bind(){
  $("wsSaveContext").addEventListener("click",()=>saveProjectContext().catch(showError));
  $("wsSaveIntelligence").addEventListener("click",()=>saveManuscriptIntelligence().catch(showError));
  document.querySelectorAll("[data-intel-tab]").forEach(button=>button.addEventListener("click",()=>setManuscriptIntelTab(button.dataset.intelTab)));
- ["wsIntelCharacters","wsIntelCanon","wsIntelTimeline","wsIntelThreads"].forEach(id=>$(id).addEventListener("input",updateManuscriptIntelCounts));
+ document.querySelectorAll("[data-intel-add]").forEach(button=>button.addEventListener("click",()=>addIntelEntry(button.dataset.intelAdd)));
 
  $("wsRunIntelligence").addEventListener("click",()=>runManuscriptIntelligence());
 
@@ -276,7 +276,44 @@ function buildAiManuscriptContext(passage){
   threads.length?"OPEN PLOT THREADS (do not resolve or spoil these):\\n"+threads.map(x=>x.join(" | ")).join("\\n"):""
  ].filter(Boolean).join("\\n\\n").slice(0,6500);
 }
-function manuscriptIntelValues(){return {characters:$("wsIntelCharacters").value,canon:$("wsIntelCanon").value,timeline:$("wsIntelTimeline").value,threads:$("wsIntelThreads").value};}
+const INTEL_FIELDS={
+ characters:[["name","Character name"],["role","Role / story function"],["motivation","Motivation"],["conflict","Fear / conflict"],["development","Character development"],["voice","Dialogue / narration voice"],["aliases","Other names or spellings (comma separated)"]],
+ canon:[["fact","Established fact or rule"],["evidence","Distinctive wording in manuscript (optional)"]],
+ timeline:[["order","Order"],["event","Event"],["evidence","Distinctive wording in manuscript"]],
+ threads:[["thread","Mystery / plot thread"],["begins","Where it begins"],["payoff","Intended payoff / current status"],["evidence","Distinctive wording in manuscript (optional)"]]
+};
+function renderIntelEntries(kind,rows=[]){
+ const host=$("wsIntel"+kind[0].toUpperCase()+kind.slice(1));host.replaceChildren();
+ rows.forEach(values=>{
+  const card=document.createElement("div");card.className="ws-intel-entry";
+  const top=document.createElement("div");top.className="ws-intel-entry-top";
+  const title=document.createElement("strong");title.textContent=values[0]||"New entry";
+  const remove=document.createElement("button");remove.type="button";remove.className="ws-intel-remove";remove.textContent="REMOVE";remove.addEventListener("click",()=>{card.remove();updateManuscriptIntelCounts();});
+  top.append(title,remove);card.append(top);
+  const fields=document.createElement("div");fields.className="ws-intel-entry-fields";
+  INTEL_FIELDS[kind].forEach(([key,placeholder],index)=>{
+   const input=document.createElement("input");input.type="text";input.dataset.intelField=key;input.placeholder=placeholder;input.value=values[index]||"";
+   if(index===0)input.classList.add("primary-field");
+   input.addEventListener("input",()=>{if(index===0)title.textContent=input.value||"New entry";updateManuscriptIntelCounts();});
+   fields.append(input);
+  });
+  card.append(fields);host.append(card);
+ });
+ updateManuscriptIntelCounts();
+}
+function addIntelEntry(kind){
+ const host=$("wsIntel"+kind[0].toUpperCase()+kind.slice(1));
+ const rows=intelRowsFromUI(kind);rows.push([]);
+ renderIntelEntries(kind,rows);
+ host.lastElementChild?.querySelector("input")?.focus();
+}
+function intelRowsFromUI(kind){
+ const host=$("wsIntel"+kind[0].toUpperCase()+kind.slice(1));
+ return [...host.querySelectorAll(".ws-intel-entry")].map(card=>INTEL_FIELDS[kind].map(([key])=>card.querySelector('[data-intel-field="'+key+'"]')?.value.trim()||"")).filter(row=>row.some(Boolean));
+}
+function manuscriptIntelValues(){
+ return Object.fromEntries(Object.keys(INTEL_FIELDS).map(kind=>[kind,intelRowsFromUI(kind).map(row=>row.join(" | ")).join("\n")]));
+}
 function setManuscriptIntelTab(name){
  document.querySelectorAll("[data-intel-tab]").forEach(button=>{const active=button.dataset.intelTab===name;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
  document.querySelectorAll("[data-intel-panel]").forEach(panel=>{const active=panel.dataset.intelPanel===name;panel.classList.toggle("active",active);panel.hidden=!active;});
@@ -287,9 +324,9 @@ function updateManuscriptIntelCounts(){
 }
 function loadManuscriptIntelligence(){
  const data=projectProfile(activeProject).intelligence||{};
- $("wsIntelCharacters").value=data.characters||"";$("wsIntelCanon").value=data.canon||"";$("wsIntelTimeline").value=data.timeline||"";$("wsIntelThreads").value=data.threads||"";
+ Object.keys(INTEL_FIELDS).forEach(kind=>renderIntelEntries(kind,intelRows(data[kind]||"")));
  $("wsIntelReport").hidden=true;$("wsIntelStatus").textContent="Your reference guide is saved with this project.";
- updateManuscriptIntelCounts();setManuscriptIntelTab("characters");
+ setManuscriptIntelTab("characters");
 }
 async function saveManuscriptIntelligence(){
  if(!activeProject)return;
