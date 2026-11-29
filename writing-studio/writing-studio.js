@@ -52,6 +52,10 @@ function bind(){
  $("wsCopyPlanningNotes").addEventListener("click",()=>{const v=$("wsPlanningNotes").value;if(!v.trim()){$("wsPlanningStatus").textContent="Add some notes first.";return;}navigator.clipboard?.writeText(v).then(()=>$("wsPlanningStatus").textContent="Planning notes copied.").catch(()=>$("wsPlanningStatus").textContent="Clipboard unavailable; select and copy your notes manually.");});
  $("wsPlanningNotes").addEventListener("input",()=>{try{localStorage.setItem("orlong-writing-planning:"+user.id,$("wsPlanningNotes").value);$("wsPlanningStatus").textContent="Draft notes saved in this browser. Use SAVE AS PROJECT DOCUMENT to store them in your project."; }catch{ $("wsPlanningStatus").textContent="Browser storage unavailable; copy your notes before leaving."; }});
  document.querySelectorAll("[data-plan-prompt]").forEach(b=>b.addEventListener("click",()=>insertPlanningPrompt(b.dataset.planPrompt)));$("wsSignOutDenied").addEventListener("click",()=>db.auth.signOut());
+ $("wsRedeemInviteForm").addEventListener("submit",redeemStudioInvite);
+ $("wsInviteForm").addEventListener("submit",createStudioInvite);
+ $("wsInviteScope").addEventListener("change",()=>{$("wsInviteDocumentWrap").hidden=$("wsInviteScope").value!=="document";});
+ $("wsCopyInviteCode").addEventListener("click",async()=>{const code=$("wsInviteCodeValue").textContent;try{await navigator.clipboard.writeText(code);$("wsInviteStatus").textContent="Invitation code copied. Send it privately to your collaborator.";}catch{$("wsInviteStatus").textContent="Clipboard unavailable. Select and copy the code manually.";}});
  ["wsNewProject","wsWelcomeNewProject"].forEach(id=>$(id).addEventListener("click",()=>openProjectDialog()));
  $("wsNewDocument").addEventListener("click",()=>createDocument());$("wsDeleteDocument").addEventListener("click",()=>activeDocument&&deleteDocument(activeDocument.document_id).catch(showError));$("wsFirstDocument").addEventListener("click",()=>createDocument());
  $("wsCancelNewDocument").addEventListener("click",()=>$("wsCreateDocumentDialog").close());
@@ -123,6 +127,59 @@ async function enterStudio(){
  })();
  try{return await studioEntryPromise;}finally{studioEntryPromise=null;studioEntryUserId=null;}
 }
+
+async function redeemStudioInvite(event){
+ event.preventDefault();const code=$("wsRedeemInviteCode").value.trim();if(!code)return;
+ const button=$("wsRedeemInviteButton");button.disabled=true;button.textContent="CHECKING CODE…";$("wsRedeemInviteMessage").textContent="";
+ try{
+  const {data,error}=await db.rpc("redeem_writing_studio_invite",{p_code:code});if(error)throw error;
+  if(!data?.success){$("wsRedeemInviteMessage").textContent=data?.message||"That invitation could not be redeemed.";return;}
+  $("wsRedeemInviteMessage").textContent=data.message||"Invitation accepted. Opening your workspace…";
+  $("wsRedeemInviteCode").value="";studioReadyUserId=null;await enterStudio();
+ }catch(err){$("wsRedeemInviteMessage").textContent=err.message||"Unable to redeem this invitation.";}
+ finally{button.disabled=false;button.textContent="REDEEM INVITATION";}
+}
+async function loadProjectInvitations(){
+ const panel=$("wsCollaborationPanel");if(!panel||!activeProject)return;
+ const canManage=activeProject.owner_user_id===user?.id;
+ panel.hidden=!canManage;if(!canManage)return;
+ const select=$("wsInviteDocument");select.replaceChildren();const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a document…";select.append(placeholder);
+ documents.forEach(doc=>{const option=document.createElement("option");option.value=doc.document_id;option.textContent=doc.title;select.append(option);});
+ $("wsInviteDocumentWrap").hidden=$("wsInviteScope").value!=="document";
+ $("wsInviteList").innerHTML='<p class="muted">Loading invitations…</p>';
+ const {data,error}=await db.rpc("list_writing_studio_invites",{p_project_id:activeProject.project_id});if(error){$("wsInviteList").textContent=error.message;return;}
+ renderProjectInvitations(Array.isArray(data)?data:[]);
+}
+function renderProjectInvitations(items){
+ const host=$("wsInviteList");host.replaceChildren();
+ if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="No invitations have been created for this project.";host.append(p);return;}
+ items.forEach(item=>{
+  const row=document.createElement("div");row.className="ws-invite-item";
+  const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small"),state=document.createElement("small");
+  title.textContent=item.label||"Private invitation";
+  const doc=documents.find(d=>d.document_id===item.document_id);
+  detail.textContent=(item.scope==="project"?"Entire project":("Document: "+(doc?.title||"Selected document")))+" · "+String(item.access_role||"reviewer").toUpperCase()+" · "+item.redemption_count+"/"+item.max_uses+" used"+(item.expires_at?" · Expires "+formatDate(item.expires_at):" · No expiry");
+  state.className="ws-invite-state"+(item.is_active?"":" revoked");state.textContent=item.is_active?"ACTIVE":"REVOKED";
+  info.append(title,detail,state);row.append(info);
+  if(item.is_active){const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="REVOKE";revoke.addEventListener("click",async()=>{if(!confirm("Revoke this invitation? Anyone who redeemed it will immediately lose the access granted by this code."))return;revoke.disabled=true;try{const {error}=await db.rpc("revoke_writing_studio_invite",{p_invitation_id:item.invitation_id});if(error)throw error;await loadProjectInvitations();}catch(err){revoke.disabled=false;$("wsInviteStatus").textContent=err.message;}});row.append(revoke);}
+  host.append(row);
+ });
+}
+async function createStudioInvite(event){
+ event.preventDefault();if(!activeProject)return;
+ const scope=$("wsInviteScope").value,docId=scope==="document"?$("wsInviteDocument").value:null;
+ if(scope==="document"&&!docId){$("wsInviteStatus").textContent="Choose the document this invitation should cover.";return;}
+ const uses=Number($("wsInviteUses").value);if(!Number.isInteger(uses)||uses<1||uses>500){$("wsInviteStatus").textContent="Choose a use limit between 1 and 500.";return;}
+ let expiry=null;if($("wsInviteExpiry").value){const d=new Date($("wsInviteExpiry").value);if(Number.isNaN(d.getTime())||d<=new Date()){$("wsInviteStatus").textContent="Choose an expiry date and time in the future.";return;}expiry=d.toISOString();}
+ const button=$("wsCreateInviteButton");button.disabled=true;button.textContent="GENERATING…";$("wsInviteStatus").textContent="";
+ try{
+  const {data,error}=await db.rpc("create_writing_studio_invite",{p_project_id:activeProject.project_id,p_document_id:docId,p_access_role:$("wsInviteRole").value,p_label:$("wsInviteLabel").value.trim(),p_expires_at:expiry,p_max_uses:uses});if(error)throw error;
+  $("wsInviteCodeValue").textContent=data.code;$("wsInviteGenerated").hidden=false;$("wsInviteStatus").textContent="Code generated. It will not be displayed again after you leave this panel.";
+  await loadProjectInvitations();
+ }catch(err){$("wsInviteStatus").textContent=err.message||"Unable to create invitation.";}
+ finally{button.disabled=false;button.textContent="GENERATE INVITATION CODE";}
+}
+
 function showError(err){console.error("Writing Studio:",err);status("ERROR");$("wsAuthMessage").textContent=err.message||"Something went wrong.";}
 async function loadProjects(){
  const {data,error}=await db.from("writing_studio_projects").select("*").order("updated_at",{ascending:false});if(error)throw error;projects=data||[];
@@ -134,7 +191,7 @@ async function loadProjects(){
  if(activeProject){
   const {data:docs,error:docError}=await db.from("writing_studio_documents").select("*").eq("project_id",activeProject.project_id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});
   if(docError)throw docError;documents=docs||[];renderDocuments();renderProjects();
-  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";
+  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";await loadProjectInvitations();
   $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
   if(resume.documentId&&documents.some(d=>d.document_id===resume.documentId)){await openDocument(resume.documentId);}
   else if(resume.view==="project"){await showProjectsHome();$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsWelcome").hidden=true;studioView="project";}
@@ -227,7 +284,7 @@ async function selectProject(id){
  status("OPENING PROJECT…");
  const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;
  activeProject=nextProject;activeDocument=null;documents=data||[];
- $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
+ $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";await loadProjectInvitations();
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();populateIntelChapterOptions();
  $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
@@ -683,7 +740,7 @@ async function createDocumentNow(){
  const chapter=type==="chapter"?Number($("wsNewChapterNumber").value)||Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1:null;
  const button=$("wsConfirmNewDocument");button.disabled=true;button.textContent="CREATING…";
  try{
-  const {data,error}=await db.from("writing_studio_documents").insert({project_id:activeProject.project_id,owner_user_id:user.id,title,document_type:type,chapter_number:chapter,sequence_order:documents.length+1,content:"",word_count:0}).select().single();if(error)throw error;
+  const {data,error}=await db.from("writing_studio_documents").insert({project_id:activeProject.project_id,owner_user_id:activeProject.owner_user_id,title,document_type:type,chapter_number:chapter,sequence_order:documents.length+1,content:"",word_count:0}).select().single();if(error)throw error;
   $("wsCreateDocumentDialog").close();documents.push(data);documents.sort((a,b)=>(a.sequence_order||0)-(b.sequence_order||0)||(a.chapter_number||0)-(b.chapter_number||0));renderDocuments();$("wsEmptyProject").hidden=true;await openDocument(data.document_id);if(quill)quill.focus();else $("wsEditorText").focus();
  }catch(err){$("wsNewDocumentMessage").textContent=err.message;throw err;}
  finally{button.disabled=false;button.textContent="CREATE & OPEN DOCUMENT";}
@@ -708,7 +765,7 @@ async function openDocument(id){
  loadRichContent(target.content||"");lastSavedContent=editorHtml();
  $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
-async function showProject(){if(hasPendingDocumentChanges())await saveDocument();studioView="project";rememberLocation(activeProject?.project_id,activeDocument?.document_id||null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();updateContextualReviewTarget();status("PROJECT VIEW");}
+async function showProject(){if(hasPendingDocumentChanges())await saveDocument();await loadProjectInvitations();studioView="project";rememberLocation(activeProject?.project_id,activeDocument?.document_id||null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();updateContextualReviewTarget();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
 function saveDocument(){
  const documentId=activeDocument?.document_id;if(!documentId)return Promise.resolve();
@@ -723,7 +780,7 @@ async function saveDocumentNow(expectedDocumentId){
  if(content===lastSavedContent&&title===documentRef.title&&$("wsDocumentType").value===documentRef.document_type&&String($("wsChapterNumber").value||"")===String(documentRef.chapter_number??"")&&Number($("wsSequenceOrder").value||0)===Number(documentRef.sequence_order||0)&&!quizChanged)return;
  status("SAVING…");const previous=lastSavedContent;
  if(previous!==content&&previous.trim()){
-  const {error:versionError}=await db.from("writing_studio_document_versions").insert({document_id:expectedDocumentId,owner_user_id:user.id,title:documentRef.title,content:previous,word_count:countWords(htmlToPlainText(previous))});if(versionError)throw versionError;
+  const {error:versionError}=await db.from("writing_studio_document_versions").insert({document_id:expectedDocumentId,owner_user_id:documentRef.owner_user_id,title:documentRef.title,content:previous,word_count:countWords(htmlToPlainText(previous))});if(versionError)throw versionError;
  }
  const payload={title,document_type:$("wsDocumentType").value,chapter_number:$("wsChapterNumber").value?Number($("wsChapterNumber").value):null,sequence_order:Number($("wsSequenceOrder").value||0),content,word_count:countWords(plain),quiz_questions,updated_at:new Date().toISOString()};
  const {data,error}=await db.from("writing_studio_documents").update(payload).eq("document_id",expectedDocumentId).select().single();if(error)throw error;
