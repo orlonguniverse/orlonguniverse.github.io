@@ -32,7 +32,8 @@ values
 ('reading-room.discussions','reading-room','reading-room','Chapter comments & reactions','Reader discussion, reactions, reports and spoiler controls.',array[],true,14,false),
 ('reading-room.companion','reading-room','reading-room','Companion references','Inline character, place, terminology and lore references.',array[],true,15,false),
 ('reading-room.soundtrack','reading-room','reading-room','Reading soundtrack & audio','Shared soundtrack controls and reading audio features.',array[],true,16,false),
-('reading-room.achievements','reading-room','reading-room','Reader achievements & rewards','Reading milestones, quizzes, badges and chapter rewards.',array[],true,17,false),\n('reading-room.feedback','reading-room','reading-room','Reader feedback & interests','Reader content preferences and requests for future content.',array[],true,18,false),
+('reading-room.achievements','reading-room','reading-room','Reader achievements & rewards','Reading milestones, quizzes, badges and chapter rewards.',array[],true,17,false),
+('reading-room.feedback','reading-room','reading-room','Reader feedback & interests','Reader content preferences and requests for future content.',array[],true,18,false),
 ('home','home',null,'Home & welcome page','Public landing page, welcome content and front-page sections.',array['/','/index.html'],false,20,false),
 ('book-collection','book-collection',null,'Book Collection','Public catalogue of released books and series.',array['/book-collection/'],false,30,false),
 ('explore-eden','explore-eden',null,'Explore Eden','The collectible card and reader game destination.',array['/explore-eden/'],false,40,false),
@@ -48,7 +49,8 @@ values
 ('easter-eggs','easter-eggs',null,'Easter eggs & discoveries','Hidden interactions, reveal animations and secret rewards.',array[],false,80,false),
 ('cards.reveals','explore-eden','explore-eden','Card reveal animations','Shared card reveal overlays and discovery effects.',array[],true,48,false),
 ('soundtrack','soundtrack',null,'Site-wide soundtrack','Global music player and ambient audio controls.',array[],false,82,false),
-('site-extras','site-extras',null,'Website extras & interactive features','Optional public-facing extras not covered by another group.',array[],false,90,false),\n('site-extras.announcements','site-extras','site-extras','Site announcements & banners','Public announcement strips and managed content blocks.',array[],true,91,false),
+('site-extras','site-extras',null,'Website extras & interactive features','Optional public-facing extras not covered by another group.',array[],false,90,false),
+('site-extras.announcements','site-extras','site-extras','Site announcements & banners','Public announcement strips and managed content blocks.',array[],true,91,false),
 ('home.hero','home','home','Welcome hero','Front-page title, introduction and main calls to action.',array[],true,21,false),
 ('home.book-promo','home','home','Featured book section','The featured book and Reading Room promotion.',array[],true,22,false),
 ('home.first-visit','home','home','First visit guide','The three-step getting started guide.',array[],true,23,false),
@@ -81,6 +83,9 @@ set search_path = public
 as $$
 begin
   if not public.is_reader_moderator() then raise exception 'Moderator access required'; end if;
+  if exists(select 1 from public.orlong_site_features where feature_id=target_feature_id and is_core=true) and target_enabled=false then
+    raise exception 'The Reading Room is the core launch experience and cannot be switched off.';
+  end if;
   update public.orlong_site_features
   set enabled=target_enabled, updated_at=now()
   where feature_id=target_feature_id;
