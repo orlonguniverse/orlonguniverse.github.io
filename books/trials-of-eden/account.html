@@ -245,7 +245,7 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 <div class="mode-switch" id="authModeSwitch" role="group" aria-label="Choose an account action"><button type="button" class="active" data-mode="signup" aria-pressed="true">NEW READER · JOIN FREE</button><button type="button" data-mode="signin" aria-pressed="false">I ALREADY HAVE AN ACCOUNT</button></div>
 <form id="authForm" novalidate>
 <div id="nameField"><label for="displayName">What should we call you? <span class="auth-optional">(optional)</span></label><input id="displayName" maxlength="40" autocomplete="nickname" placeholder="Your display name"></div>
-<label for="email">Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com" inputmode="email">
+<label for="email" id="emailLabel">Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com" inputmode="email">
 <label for="password">Create a password</label><div class="auth-password-wrap"><input id="password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"><button type="button" id="togglePassword" class="auth-password-toggle" aria-label="Show password" aria-pressed="false">SHOW</button></div>
 <p class="auth-field-hint" id="passwordHint">Use at least 8 characters. Keep it somewhere safe so you can sign in again.</p>
 <button class="primary" id="authSubmit" type="submit">CREATE MY FREE ACCOUNT</button>
