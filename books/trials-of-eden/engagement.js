@@ -635,6 +635,8 @@ function setAccountMode(mode) {
   });
   const submit = byId("accountSubmitButton");
   if (submit) submit.textContent = accountMode === "signup" ? "CREATE FREE ACCOUNT" : "SIGN IN";
+  const resend = byId("resendConfirmationButton");
+  if (resend) resend.hidden = true;
   setMessage("accountMessage", accountMode === "signup"
     ? "Create a free account to save your reading milestones and join discussions."
     : "Welcome back. Enter your email address and password to continue.");
@@ -670,6 +672,10 @@ async function handleAuthState(session) {
   if (form) form.hidden = Boolean(engagementUser);
   if (engagementUser) {
     const message = "Signed in as " + displayName + ". Your participation is connected to this account.";
+    const accountDialog = byId("accountDialog");
+    if (accountDialog?.open) accountDialog.close();
+    const resend = byId("resendConfirmationButton");
+    if (resend) resend.hidden = true;
     setMessage("accountMessage",message);
     const navButton = byId("openAccountButton");
     if (navButton) navButton.textContent = displayName.toUpperCase();
@@ -686,7 +692,7 @@ async function handleAuthState(session) {
 
 async function submitAccountForm(event) {
   event.preventDefault();
-  const email = byId("readerEmail").value.trim();
+  const email = byId("readerEmail").value.trim().toLowerCase();
   const password = byId("readerPassword").value;
   if (accountMode === "signin") {
     const { data,error } = await engagementClient.auth.signInWithPassword({email,password});
@@ -703,7 +709,7 @@ async function submitAccountForm(event) {
   const { data,error } = await engagementClient.auth.signUp({
     email,password,options:{
       data:{display_name:displayName},
-      emailRedirectTo:window.location.origin + window.location.pathname + window.location.search
+      emailRedirectTo:new URL("/books/trials-of-eden/",window.location.origin).href
     }
   });
   if (error) { setMessage("accountMessage",error.message); return; }
@@ -711,7 +717,36 @@ async function submitAccountForm(event) {
     await handleAuthState(data.session);
     byId("accountDialog")?.close();
   } else {
-    setMessage("accountMessage","Account created! Check your email and confirm your address before signing in.");
+    const resend = byId("resendConfirmationButton");
+    if (resend) resend.hidden = false;
+    setMessage("accountMessage","Your account has been created. Check your inbox and confirm your email. Once you click the confirmation link, this page will sign you in automatically. If the link expires, enter the same email above and choose RESEND CONFIRMATION EMAIL.");
+  }
+}
+
+async function resendSignupConfirmation() {
+  const email = byId("readerEmail")?.value.trim().toLowerCase() || "";
+  const button = byId("resendConfirmationButton");
+  if (!email || !byId("readerEmail")?.checkValidity()) {
+    byId("readerEmail")?.reportValidity();
+    setMessage("accountMessage","Enter the email address you used to create your account, then resend the confirmation.");
+    return;
+  }
+  if (button) { button.disabled = true; button.textContent = "SENDING…"; }
+  try {
+    const { error } = await engagementClient.auth.resend({
+      type:"signup", email,
+      options:{ emailRedirectTo:new URL("/books/trials-of-eden/",window.location.origin).href }
+    });
+    if (error) throw error;
+    setMessage("accountMessage","A fresh confirmation email has been requested for " + email + ". Use the newest email only; older confirmation links may have expired. After confirmation, you'll be signed in automatically.");
+  } catch (error) {
+    console.error("Could not resend reader confirmation:",error);
+    const message = String(error?.message || "");
+    setMessage("accountMessage",/already confirmed|confirmed/i.test(message)
+      ? "This email appears to be confirmed already. Switch to SIGN IN and use your password, or reset it from the account page."
+      : (message || "We couldn't resend the confirmation email. Please wait a moment and try again."));
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "RESEND CONFIRMATION EMAIL"; }
   }
 }
 
@@ -727,6 +762,7 @@ function initialiseEngagement() {
     return;
   }
   byId("accountForm")?.addEventListener("submit",submitAccountForm);
+  byId("resendConfirmationButton")?.addEventListener("click",resendSignupConfirmation);
   document.querySelectorAll("[data-account-mode]").forEach(button => button.addEventListener("click",() => setAccountMode(button.dataset.accountMode)));
   byId("openAccountButton")?.addEventListener("click",openAccountDialog);
   byId("closeAccountDialog")?.addEventListener("click",() => byId("accountDialog")?.close());
@@ -737,6 +773,19 @@ function initialiseEngagement() {
   byId("closeAccountActions")?.addEventListener("click",() => byId("accountActionsDialog")?.close());
   byId("accountActionsDialog")?.addEventListener("click",event => { if(event.target === byId("accountActionsDialog")) byId("accountActionsDialog").close(); });
   setAccountMode("signin");
+  const authErrorParams = new URLSearchParams(window.location.hash.replace(/^#/,""));
+  if (authErrorParams.get("error") === "access_denied" || authErrorParams.has("error_code")) {
+    const errorCode = authErrorParams.get("error_code") || "";
+    const accountDialog = byId("accountDialog");
+    setAccountMode("signup");
+    const resend = byId("resendConfirmationButton");
+    if (resend) resend.hidden = false;
+    if (accountDialog && !accountDialog.open) accountDialog.showModal();
+    setMessage("accountMessage",errorCode === "otp_expired"
+      ? "That confirmation link has expired or has already been used. Enter the same email address you registered with, then choose RESEND CONFIRMATION EMAIL. The newest link will sign you in automatically after confirmation."
+      : "We couldn't verify that confirmation link. Enter your registration email and request a fresh confirmation link.");
+    window.history.replaceState(null,"",window.location.pathname + window.location.search);
+  }
   byId("completeChapterButton")?.addEventListener("click",markChapterComplete);
   byId("commentForm")?.addEventListener("submit",submitComment);
   discussionChapterOptions();
