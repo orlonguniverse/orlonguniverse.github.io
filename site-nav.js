@@ -1,4 +1,4 @@
-// Shared Orlong navigation behaviour across every page.
+// Shared Orlong navigation behaviour across every page.\nif(!location.pathname.startsWith("/moderator/")){\n document.body.style.visibility="hidden";\n window.__orlongFeatureGatePromise=new Promise(resolve=>{const gate=document.createElement("script");gate.src="/assets/js/site-features.js?v=9a-progressive-release-1";gate.onload=()=>Promise.resolve(window.orlongSiteFeaturesReady).then(resolve);gate.onerror=resolve;document.head.append(gate);});\n}else{window.__orlongFeatureGatePromise=Promise.resolve();}
 window.updateOrlongAccountLabel=function(user){
  const button=document.getElementById("openAccountButton");
  if(!button)return;
@@ -244,7 +244,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  const installSharedContentManager=()=>{if(!document.querySelector("script[data-orlong-site-content]")){const script=document.createElement("script");script.src="/assets/js/site-content.js?v=stage-8d5c";script.dataset.orlongSiteContent="true";document.body.appendChild(script);}};
  const installSharedSiteDesign=()=>{if(!document.querySelector("script[data-orlong-site-design],script[src*=\"/assets/js/site-design.js\"]")){const script=document.createElement("script");script.src="/assets/js/site-design.js?v=stage-8d11";script.dataset.orlongSiteDesign="true";document.body.appendChild(script);}};
  const installSharedEasterEggs=()=>{if(!document.querySelector("script[data-orlong-easter-eggs]")){const script=document.createElement("script");script.src="/assets/js/easter-eggs.js?v=stage-8h5";script.dataset.orlongEasterEggs="true";document.body.appendChild(script);}};
- const initialiseSharedFeatures=()=>{initialiseSharedAccountLabel();installCardRevealSystem();installSharedAudio();installSharedContentManager();installSharedSiteDesign();installSharedEasterEggs();window.applyOrlongManagedNavigation?.();};
+ const initialiseSharedFeatures=()=>{Promise.resolve(window.__orlongFeatureGatePromise).then(()=>{initialiseSharedAccountLabel();if(window.orlongFeatureEnabled?.("card-reveals"))installCardRevealSystem();if(window.orlongFeatureEnabled?.("soundtrack")||window.orlongFeatureEnabled?.("reading-room.soundtrack"))installSharedAudio();if(window.orlongFeatureEnabled?.("easter-eggs"))installSharedEasterEggs();installSharedContentManager();installSharedSiteDesign();window.applyOrlongManagedNavigation?.();});};
  if(window.supabase?.createClient)initialiseSharedFeatures();
  else{
   if(!window.__orlongSupabaseLoad){
