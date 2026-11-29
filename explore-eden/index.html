@@ -19,7 +19,7 @@
 </div></nav>
 <header class="eden-hero"><p class="eyebrow">AN OPTIONAL EXTRA FOR READERS</p><h1>EXPLORE EDEN</h1><p>Collectible cards, trading and discoveries from the world of The Trials of Eden. You do not need to use this area to enjoy the book.</p><div class="eden-hero-actions"><a href="../books/trials-of-eden/">← BACK TO THE READING ROOM</a><span>YOUR STORY ALWAYS COMES FIRST</span></div></header>
 <main class="eden-shell">
-<div class="eden-welcome"><div><span class="eyebrow">YOUR COLLECTOR'S JOURNEY</span><h2>THE ARCHIVE</h2><p id="sessionMessage" role="status">Sign in to view your collection and connect with other readers.</p></div><div class="eden-welcome-actions"><button class="notification-bell" id="notificationBell" type="button" aria-expanded="false" aria-controls="notificationPanel"><span aria-hidden="true">🔔</span> NOTIFICATIONS <span class="notification-count" id="notificationCount">0</span></button><a class="eden-account-link" href="../books/trials-of-eden/account.html">MY ACCOUNT</a></div></div>
+<div class="eden-welcome"><div><span class="eyebrow">YOUR COLLECTOR'S JOURNEY</span><h2>THE ARCHIVE</h2><p id="sessionMessage" role="status">Sign in to view your collection and connect with other readers.</p></div><div class="eden-welcome-actions"><button class="notification-bell" data-site-feature="cards.notifications" id="notificationBell" type="button" aria-expanded="false" aria-controls="notificationPanel"><span aria-hidden="true">🔔</span> NOTIFICATIONS <span class="notification-count" id="notificationCount">0</span></button><a class="eden-account-link" href="../books/trials-of-eden/account.html">MY ACCOUNT</a></div></div>
 <details class="eden-help-guide" open>
  <summary><span><strong>NEW TO THE ARCHIVE?</strong><small>Here's what each area does. You can close this guide whenever you like.</small></span><span class="help-toggle">HOW IT WORKS</span></summary>
  <div class="eden-help-grid">
@@ -31,14 +31,14 @@
  </div>
  <p class="eden-help-note">Everything here is optional. You can return to the book at any time using the Start Reading link above.</p>
 </details>
-<section class="notification-panel" id="notificationPanel" aria-label="Your notifications" hidden><div class="notification-panel-heading"><div><p class="eyebrow">YOUR READER INBOX</p><h3>NOTIFICATIONS</h3></div><div><button id="markAllNotificationsRead" type="button" class="notification-text-button">MARK ALL READ</button><button id="refreshNotifications" type="button" class="notification-text-button">REFRESH</button></div></div><div id="notificationList" class="notification-list"><div class="eden-empty">Sign in to view your notifications.</div></div></section>
+<section class="notification-panel" id="notificationPanel" data-site-feature="cards.notifications" aria-label="Your notifications" hidden><div class="notification-panel-heading"><div><p class="eyebrow">YOUR READER INBOX</p><h3>NOTIFICATIONS</h3></div><div><button id="markAllNotificationsRead" type="button" class="notification-text-button">MARK ALL READ</button><button id="refreshNotifications" type="button" class="notification-text-button">REFRESH</button></div></div><div id="notificationList" class="notification-list"><div class="eden-empty">Sign in to view your notifications.</div></div></section>
 <nav class="eden-tabs" aria-label="Explore Eden sections" role="tablist">
-<button class="eden-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="collectionPanel" id="collectionTab" data-panel="collectionPanel">MY COLLECTION</button>
-<button class="eden-tab" type="button" role="tab" aria-selected="false" aria-controls="progressPanel" id="progressTab" data-panel="progressPanel">COLLECTION PROGRESS</button>
-<button class="eden-tab" type="button" role="tab" aria-selected="false" aria-controls="tradingPanel" id="tradingTab" data-panel="tradingPanel">TRADING POST</button>
-<button class="eden-tab" type="button" role="tab" aria-selected="false" aria-controls="marketplacePanel" id="marketplaceTab" data-panel="marketplacePanel">MARKETPLACE</button>
+<button class="eden-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="collectionPanel" id="collectionTab" data-site-feature="cards.collection" data-panel="collectionPanel">MY COLLECTION</button>
+<button class="eden-tab" type="button" role="tab" aria-selected="false" aria-controls="progressPanel" id="progressTab" data-site-feature="cards.progress" data-panel="progressPanel">COLLECTION PROGRESS</button>
+<button class="eden-tab" type="button" role="tab" aria-selected="false" aria-controls="tradingPanel" id="tradingTab" data-site-feature="cards.trading" data-panel="tradingPanel">TRADING POST</button>
+<button class="eden-tab" type="button" role="tab" aria-selected="false" aria-controls="marketplacePanel" id="marketplaceTab" data-site-feature="cards.marketplace" data-panel="marketplacePanel">MARKETPLACE</button>
 </nav>
-<section class="eden-panel is-active" id="collectionPanel" role="tabpanel" aria-labelledby="collectionTab">
+<section class="eden-panel is-active" id="collectionPanel" data-site-feature="cards.collection" role="tabpanel" aria-labelledby="collectionTab">
 <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL BINDER</p><h2>MY COLLECTION</h2></div><p id="collectionSummary" class="section-stat">SIGN IN TO LOAD YOUR CARDS</p></div>
 <p class="section-intro">Every card you've earned belongs here, including special editions and cards unlocked outside the normal chapter sequence. Duplicate copies remain yours.</p>
 <section class="duplicate-sale-settings" aria-labelledby="duplicateSaleTitle">
@@ -55,7 +55,7 @@
 <div class="eden-filter-row" id="collectionFilters" aria-label="Filter your cards"></div>
 <div class="eden-card-grid" id="collectionGrid"><div class="eden-empty">Sign in to see your collection.</div></div>
 </section>
-<section class="eden-panel" id="progressPanel" role="tabpanel" aria-labelledby="progressTab" hidden>
+<section class="eden-panel" id="progressPanel" data-site-feature="cards.progress" role="tabpanel" aria-labelledby="progressTab" hidden>
 <div class="section-heading"><div><p class="eyebrow">YOUR UNDISCOVERED ARCHIVE</p><h2>COLLECTION PROGRESS</h2></div><p id="progressSummary" class="section-stat">SIGN IN TO LOAD YOUR PROGRESS</p></div>
 <p class="section-intro">Every active card has a place in the archive. Track your discoveries by category, spot the gaps in your collection and reveal each card only when you earn it. Unfound cards remain anonymous. Their rarity is revealed, along with the chapter they come from when that information is available.</p>
 <div class="progress-overview" id="progressOverview" aria-live="polite">
@@ -66,7 +66,7 @@
 <div class="progress-toolbar"><div><p class="eyebrow">THE ARCHIVE INDEX</p><h3>DISCOVERY BY CATEGORY</h3></div><div class="progress-filter" role="group" aria-label="Filter card slots"><button type="button" class="is-active" data-progress-filter="all" aria-pressed="true">ALL SLOTS</button><button type="button" data-progress-filter="undiscovered" aria-pressed="false">STILL SEALED</button><button type="button" data-progress-filter="discovered" aria-pressed="false">DISCOVERED</button></div></div>
 <div id="cardProgressGrid" class="progress-category-list"><div class="eden-empty">Sign in to view your collection progress.</div></div>
 </section>
-<section class="eden-panel" id="tradingPanel" role="tabpanel" aria-labelledby="tradingTab" hidden>
+<section class="eden-panel" id="tradingPanel" data-site-feature="cards.trading" role="tabpanel" aria-labelledby="tradingTab" hidden>
 <div class="section-heading"><div><p class="eyebrow">THE XANTHEON EXCHANGE</p><h2>TRADING POST</h2></div><p class="section-stat">READER-TO-READER</p></div>
 <p class="section-intro">Buy cards, list your own for sale, negotiate multi-card exchanges and make offers using Xanth. All transactions are confirmed by both readers.</p>
 <div class="market-visibility-control"><div><strong>YOUR PUBLIC BINDER</strong><p id="marketVisibilityStatus">Loading your collection visibility…</p></div><button id="marketVisibilityToggle" type="button" class="reader-open" disabled>LOADING…</button></div>
@@ -99,7 +99,7 @@
  <div id="readerDirectory" class="reader-directory"><div class="eden-empty">Sign in to browse public collections.</div></div>
 </section>
 </section>
-<section class="eden-panel" id="marketplacePanel" role="tabpanel" aria-labelledby="marketplaceTab" hidden>
+<section class="eden-panel" id="marketplacePanel" data-site-feature="cards.marketplace" role="tabpanel" aria-labelledby="marketplaceTab" hidden>
 <div class="section-heading"><div><p class="eyebrow">THE CARD EXCHANGE</p><h2>MARKETPLACE</h2></div><p class="section-stat">CATALOGUE PREVIEW</p></div>
 <p class="section-intro">Welcome to the Xantheon Exchange. Featured cards rotate every day at midnight Brisbane time. Every released, active card in the catalogue can be selected, regardless of how it is normally obtained.</p>
 <div class="xanth-wallet" id="xanthWallet"><div><span class="eyebrow">YOUR XANTH WALLET</span><strong id="xanthBalance">—</strong><small> XANTHEON XANTH · XTH</small></div><p>100 XTH = A$1.00<br><span>1 Xanth = 100 cents</span></p></div>
@@ -108,7 +108,7 @@
 <div class="eden-card-grid" id="dailyShopGrid"><div class="eden-empty">The daily exchange is loading…</div></div>
 <p id="shopPurchaseStatus" class="shop-purchase-status" role="status" aria-live="polite"></p>
 <details class="xanth-history"><summary class="xanth-history-summary"><span class="xanth-history-heading"><span class="eyebrow">YOUR ACCOUNT ACTIVITY</span><strong>XANTH TRANSACTION HISTORY</strong></span><span class="xanth-history-summary-side"><span class="section-stat">LATEST 30</span><span class="xanth-history-chevron" aria-hidden="true">⌄</span></span></summary><div id="xanthTransactions" class="xanth-transactions"><div class="eden-empty">Your transactions will appear here.</div></div></details>
-<section class="mystery-vault" aria-labelledby="mysteryVaultTitle">
+<section class="mystery-vault" data-site-feature="cards.mystery-packs" aria-labelledby="mysteryVaultTitle">
  <div class="vault-heading"><div><p class="eyebrow">SEALED DISCOVERIES · THE XANTHEON VAULT</p><h3 id="mysteryVaultTitle">MYSTERY PACKS</h3><p>Choose a sealed collection. Tear it open. Discover the cards waiting inside.</p></div><span class="vault-sigil" aria-hidden="true">✦</span></div>
  <div class="rarity-odds-guide" aria-label="Standard card rarity odds">
   <div class="rarity-odds-heading"><strong>STANDARD DISCOVERY ODDS</strong><span>RARITY ORDER · LOWEST TO HIGHEST</span></div>
