@@ -17,27 +17,29 @@ const setAuthMessage=message=>{
  }else if(authMessage){authMessage.textContent=message;}
 };
 function setMode(mode){
- accountMode=["signin","signup","recovery"].includes(mode)?mode:"signin";
- const creating=accountMode==="signup",recovering=accountMode==="recovery";
- accountById("nameField").hidden=!creating;
- accountById("password").autocomplete=creating||recovering?"new-password":"current-password";
- accountById("password").placeholder=creating?"At least 8 characters":recovering?"Enter your new password":"Your password";
- document.querySelector('label[for="password"]').childNodes[0].textContent=creating?"Create a password":recovering?"New password":"Your password";
- accountById("password").minLength=creating||recovering?8:1;
+ accountMode=["signin","signup","recovery","invite"].includes(mode)?mode:"signin";
+ const creating=accountMode==="signup",recovering=accountMode==="recovery",inviting=accountMode==="invite";
+ const settingPassword=creating||recovering||inviting;
+ accountById("nameField").hidden=!(creating||inviting);
+ accountById("password").autocomplete=settingPassword?"new-password":"current-password";
+ accountById("password").placeholder=settingPassword?"At least 8 characters":"Your password";
+ document.querySelector('label[for="password"]').childNodes[0].textContent=settingPassword?"Create a password":"Your password";
+ accountById("password").minLength=settingPassword?8:1;
  accountById("authMessage").dataset.state="";
- accountById("authMessage").textContent=creating?"No payment or subscription required. Your reading activity is private to your account.":recovering?"Choose a new password for your Reading Room account.":"Use the email address and password you registered with. If you cannot remember your password, use the password-reset link below.";
- accountById("authHeading").textContent=creating?"WELCOME TO THE READING ROOM":recovering?"RESET YOUR PASSWORD":"WELCOME BACK";
- accountById("authIntro").textContent=creating?"Create a free account to read, save your progress and join the community. It only takes a moment.":recovering?"You're nearly there. Choose a new password to regain access to your account.":"Good to see you again. Sign in with the email address and password you used when you joined.";
- accountById("authSubmit").textContent=creating?"CREATE MY FREE ACCOUNT":recovering?"SAVE NEW PASSWORD":"SIGN IN TO MY ACCOUNT";
- accountById("passwordHint").textContent=creating||recovering?"Use at least 8 characters. Choose a password you haven't used elsewhere.":"Enter the password for your existing account.";
- document.querySelectorAll("[data-mode]").forEach(button=>{button.classList.toggle("active",button.dataset.mode===accountMode);button.setAttribute("aria-pressed",String(button.dataset.mode===accountMode));});
- const switcher=accountById("authModeSwitch");if(switcher)switcher.hidden=recovering;
- const emailLabel=accountById("emailLabel");if(emailLabel)emailLabel.hidden=recovering;
- accountById("email").hidden=recovering;
- const resetButton=accountById("forgotPasswordButton");if(resetButton)resetButton.hidden=creating||recovering;
- const resendButton=accountById("resendConfirmationButton");if(resendButton)resendButton.hidden=recovering;
+ accountById("authMessage").textContent=creating?"No payment or subscription required. Your reading activity is private to your account.":recovering?"Choose a new password for your Reading Room account.":inviting?"Your invitation has been verified. Create a password to finish setting up your reader account.":"Use the email address and password you registered with. If you cannot remember your password, use the password-reset link below.";
+ accountById("authHeading").textContent=creating?"WELCOME TO THE READING ROOM":recovering?"RESET YOUR PASSWORD":inviting?"ACCEPT YOUR INVITATION":"WELCOME BACK";
+ accountById("authIntro").textContent=creating?"Create a free account to read, save your progress and join the community. It only takes a moment.":recovering?"You're nearly there. Choose a new password to regain access to your account.":inviting?"You're nearly there. Choose a password to activate your Orlong reader account.":"Good to see you again. Sign in with the email address and password you used when you joined.";
+ accountById("authSubmit").textContent=creating?"CREATE MY FREE ACCOUNT":recovering?"SAVE NEW PASSWORD":inviting?"SET PASSWORD & ACCEPT INVITATION":"SIGN IN TO MY ACCOUNT";
+ accountById("passwordHint").textContent=settingPassword?"Use at least 8 characters. Choose a password you haven't used elsewhere.":"Enter the password for your existing account.";
+ document.querySelectorAll("[data-mode]").forEach(button=>{button.classList.toggle("active",!inviting&&button.dataset.mode===accountMode);button.setAttribute("aria-pressed",String(!inviting&&button.dataset.mode===accountMode));});
+ const switcher=accountById("authModeSwitch");if(switcher)switcher.hidden=recovering||inviting;
+ const emailLabel=accountById("emailLabel");if(emailLabel)emailLabel.hidden=recovering||inviting;
+ accountById("email").hidden=recovering||inviting;
+ accountById("email").required=!inviting;
+ const resetButton=accountById("forgotPasswordButton");if(resetButton)resetButton.hidden=creating||recovering||inviting;
+ const resendButton=accountById("resendConfirmationButton");if(resendButton)resendButton.hidden=recovering||inviting;
  const cancelRecovery=accountById("cancelRecoveryButton");if(cancelRecovery)cancelRecovery.hidden=!recovering;
- accountById("authStepOne").classList.toggle("active",!recovering);accountById("authStepTwo").classList.toggle("active",recovering);
+ accountById("authStepOne").classList.toggle("active",!recovering&&!inviting);accountById("authStepTwo").classList.toggle("active",recovering||inviting);
 }
 function addActivity(containerId,rows,emptyMessage,renderRow){
  const container=accountById(containerId);container.replaceChildren();
@@ -787,16 +789,29 @@ async function resendConfirmationEmail(){
 async function submitAccount(event){
  event.preventDefault();
  const email=accountById("email").value.trim().toLowerCase(),password=accountById("password").value,button=accountById("authSubmit");
- if(accountMode!=="recovery"&&(!email||!accountById("email").checkValidity())){accountById("email").reportValidity();return;}
+ if(accountMode!=="recovery"&&accountMode!=="invite"&&(!email||!accountById("email").checkValidity())){accountById("email").reportValidity();return;}
  if(!password){accountById("password").focus();setAuthMessage("Please enter a password to continue.");return;}
- if((accountMode==="signup"||accountMode==="recovery")&&password.length<8){accountById("password").focus();setAuthMessage("Choose a password with at least 8 characters.");return;}
- const submittingMode=accountMode;button.disabled=true;button.textContent=submittingMode==="signup"?"CREATING YOUR ACCOUNT…":submittingMode==="recovery"?"SAVING YOUR NEW PASSWORD…":"SIGNING YOU IN…";accountById("authMessage").dataset.state="";
+ if((accountMode==="signup"||accountMode==="recovery"||accountMode==="invite")&&password.length<8){accountById("password").focus();setAuthMessage("Choose a password with at least 8 characters.");return;}
+ const submittingMode=accountMode;button.disabled=true;button.textContent=submittingMode==="signup"?"CREATING YOUR ACCOUNT…":submittingMode==="recovery"?"SAVING YOUR NEW PASSWORD…":submittingMode==="invite"?"SETTING YOUR PASSWORD…":"SIGNING YOU IN…";accountById("authMessage").dataset.state="";
  try{
   if(submittingMode==="recovery"){
    const {error}=await accountClient.auth.updateUser({password});if(error)throw error;
    accountById("authMessage").dataset.state="success";setAuthMessage("Your password has been updated. You're now signed in.");
    const {data}=await accountClient.auth.getSession();await showSession(data.session);return;
   }
+  if(submittingMode==="invite"){
+   const displayName=accountById("displayName").value.trim();
+   const update={password};if(displayName)update.data={display_name:displayName};
+   const {error}=await accountClient.auth.updateUser(update);if(error)throw error;
+   invitationSetupPending=false;
+   history.replaceState(null,"",window.location.pathname+window.location.search);
+   const {data}=await accountClient.auth.getSession();
+   accountById("authMessage").dataset.state="success";
+   await showSession(data.session);
+   setAuthMessage("Your invitation has been accepted and your password is set. Welcome to Orlong Universe!");
+   return;
+  }
+
   if(submittingMode==="signin"){
    const {data,error}=await accountClient.auth.signInWithPassword({email,password});if(error)throw error;
    accountById("authStepTwo").classList.add("active");await showSession(data.session);return;
@@ -819,7 +834,7 @@ async function submitAccount(event){
   }
   setAuthMessage(friendlyAuthError(error,submittingMode));
  }
- finally{button.disabled=false;button.textContent=accountMode==="signup"?"CREATE MY FREE ACCOUNT":accountMode==="recovery"?"SAVE NEW PASSWORD":"SIGN IN TO MY ACCOUNT";}
+ finally{button.disabled=false;button.textContent=accountMode==="signup"?"CREATE MY FREE ACCOUNT":accountMode==="recovery"?"SAVE NEW PASSWORD":accountMode==="invite"?"SET PASSWORD & ACCEPT INVITATION":"SIGN IN TO MY ACCOUNT";}
 }
 async function signOutAccount(){const {error}=await accountClient.auth.signOut();if(error){setAuthMessage("We couldn't sign you out. Please try again.");return;}window.updateOrlongAccountLabel?.(null);lastDashboardUserId=null;accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;setMode("signin");setAuthMessage("You have signed out.");}
 document.addEventListener("DOMContentLoaded",async()=>{
@@ -844,21 +859,27 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const cropCanvas=accountById("avatarCropCanvas");
  cropCanvas?.addEventListener("pointerdown",event=>{if(!avatarCropImage)return;avatarCropPointer={x:event.clientX,y:event.clientY};cropCanvas.setPointerCapture(event.pointerId);});
  cropCanvas?.addEventListener("pointermove",event=>{if(!avatarCropPointer||!avatarCropImage)return;const rect=cropCanvas.getBoundingClientRect(),cropSize=Math.min(avatarCropImage.naturalWidth,avatarCropImage.naturalHeight)/avatarCropZoom;avatarCropCenterX-=(event.clientX-avatarCropPointer.x)*cropSize/rect.width;avatarCropCenterY-=(event.clientY-avatarCropPointer.y)*cropSize/rect.height;avatarCropPointer={x:event.clientX,y:event.clientY};renderAvatarCrop();});
- ["pointerup","pointercancel","lostpointercapture"].forEach(name=>cropCanvas?.addEventListener(name,()=>{avatarCropPointer=null;}));accountById("foundingReaderOptIn")?.addEventListener("click",()=>setFoundingReaderListing(true));accountById("foundingReaderOptOut")?.addEventListener("click",()=>setFoundingReaderListing(false));accountById("redeemAccessCodeButton")?.addEventListener("click",redeemReaderAccessCode);accountById("redeemWritingStudioInviteButton")?.addEventListener("click",redeemWritingStudioInvitation);accountById("createAccessCodeButton")?.addEventListener("click",createReaderAccessCode);accountById("copyCreatedAccessCode")?.addEventListener("click",async()=>{const code=accountById("createdAccessCode")?.textContent||"";try{await navigator.clipboard.writeText(code);accountById("createAccessCodeMessage").textContent="Access code copied. Keep it somewhere safe."; }catch(error){accountById("createAccessCodeMessage").textContent="Select and copy the code shown above.";}});accountById("accessCodeInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();redeemReaderAccessCode();}});setMode("signup");
- let passwordRecoveryPending=false;
+ ["pointerup","pointercancel","lostpointercapture"].forEach(name=>cropCanvas?.addEventListener(name,()=>{avatarCropPointer=null;}));accountById("foundingReaderOptIn")?.addEventListener("click",()=>setFoundingReaderListing(true));accountById("foundingReaderOptOut")?.addEventListener("click",()=>setFoundingReaderListing(false));accountById("redeemAccessCodeButton")?.addEventListener("click",redeemReaderAccessCode);accountById("redeemWritingStudioInviteButton")?.addEventListener("click",redeemWritingStudioInvitation);accountById("createAccessCodeButton")?.addEventListener("click",createReaderAccessCode);accountById("copyCreatedAccessCode")?.addEventListener("click",async()=>{const code=accountById("createdAccessCode")?.textContent||"";try{await navigator.clipboard.writeText(code);accountById("createAccessCodeMessage").textContent="Access code copied. Keep it somewhere safe."; }catch(error){accountById("createAccessCodeMessage").textContent="Select and copy the code shown above.";}});accountById("accessCodeInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();redeemReaderAccessCode();}});const initialHashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
+ const initialQueryParams=new URLSearchParams(window.location.search);
+ let passwordRecoveryPending=initialHashParams.get("type")==="recovery"||initialQueryParams.get("type")==="recovery";
+ let invitationSetupPending=initialHashParams.get("type")==="invite"||initialQueryParams.get("type")==="invite";
+ setMode("signup");
  accountClient.auth.onAuthStateChange((event,session)=>{
   if(event==="PASSWORD_RECOVERY"){
-   passwordRecoveryPending=true;setMode("recovery");accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;
+   passwordRecoveryPending=true;invitationSetupPending=false;setMode("recovery");accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;
    setAuthMessage("Password reset link verified. Enter your new password below.");
   }else if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="TOKEN_REFRESHED"){
-   window.setTimeout(()=>{if(!passwordRecoveryPending)showSession(session);},0);
+   window.setTimeout(()=>{if(!passwordRecoveryPending&&!invitationSetupPending)showSession(session);},0);
   }
  });
  if(window.EDEN_STRUCTURE_READY) await window.EDEN_STRUCTURE_READY;
  const {data}=await accountClient.auth.getSession();
  const hashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
- if(hashParams.get("type")==="recovery")passwordRecoveryPending=true;
- const authError=hashParams.get("error_code")||hashParams.get("error");
+ const queryParams=new URLSearchParams(window.location.search);
+ if(hashParams.get("type")==="recovery"||queryParams.get("type")==="recovery")passwordRecoveryPending=true;
+ if(hashParams.get("type")==="invite"||queryParams.get("type")==="invite")invitationSetupPending=true;
+ const authError=hashParams.get("error_code")||hashParams.get("error")||queryParams.get("error_code")||queryParams.get("error");
+
  if(authError){
   const description=hashParams.get("error_description")||"";
   setMode("signin");
@@ -873,5 +894,18 @@ document.addEventListener("DOMContentLoaded",async()=>{
   history.replaceState(null,"",window.location.pathname+window.location.search);
  }
  if(passwordRecoveryPending){setMode("recovery");accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;setAuthMessage("Password reset link verified. Enter your new password below.");}
+ else if(invitationSetupPending){
+  if(data.session?.user){
+   setMode("invite");accountById("email").value=data.session.user.email||"";
+   accountById("displayName").value=data.session.user.user_metadata?.display_name||"";
+   accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;
+   setAuthMessage("Your invitation is verified. Choose a password to finish creating your reader account.");
+  }else{
+   invitationSetupPending=false;setMode("signin");accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;
+   accountById("authMessage").dataset.state="error";
+   setAuthMessage("We couldn't verify this invitation. It may have expired or already been used. Please ask the person who invited you to send a fresh invitation.");
+   history.replaceState(null,"",window.location.pathname+window.location.search);
+  }
+ }
  else{await showSession(data.session);}
 });
