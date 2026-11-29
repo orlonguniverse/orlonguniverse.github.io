@@ -280,7 +280,7 @@ const INTEL_FIELDS={
  characters:[["name","Character name"],["role","Role / story function"],["motivation","Motivation"],["conflict","Fear / conflict"],["development","Character development"],["voice","Dialogue / narration voice"],["aliases","Other names or spellings (comma separated)"],["appearance","Physical details that must stay consistent"],["relationships","Important relationships / relationship changes"],["knowledge","Knowledge or secrets they must not know yet"],["knowledgeEvidence","Phrase marking when they learn it (optional)"]],
  canon:[["fact","Established fact or rule"],["evidence","Distinctive wording in manuscript (optional)"]],
  timeline:[["order","Order"],["event","Event"],["evidence","Distinctive wording in manuscript"]],
- threads:[["thread","Mystery / plot thread"],["begins","Where it begins"],["payoff","Intended payoff / current status"],["evidence","Distinctive wording in manuscript (optional)"]]
+ threads:[["thread","Mystery / plot thread"],["begins","Where it begins"],["payoff","Intended payoff / current status"],["evidence","Distinctive wording in manuscript (optional)"],["setupEvidence","Distinctive wording from the setup (optional)"],["payoffEvidence","Distinctive wording from the payoff (optional)"]]
 };
 function renderIntelEntries(kind,rows=[]){
  const host=$("wsIntel"+kind[0].toUpperCase()+kind.slice(1));host.replaceChildren();
@@ -437,7 +437,7 @@ function runManuscriptIntelligence(){
  const developmentSection=section("PLOT SETUP & PAYOFF","Checks whether recorded setup and payoff anchors can be found, and highlights gaps that may need clearer setup or deliberate explanation.");
  threads.forEach(row=>{
   const title=row[0];if(!title)return;
-  const start=String(row[1]||"").trim(),payoff=String(row[2]||"").trim();
+  const start=String(row[4]||"").trim(),payoff=String(row[5]||"").trim();
   const starts=start?bodies.filter(x=>x.lower.includes(start.toLocaleLowerCase())):[],ends=payoff?bodies.filter(x=>x.lower.includes(payoff.toLocaleLowerCase())):[];
   if(start&&!starts.length){review++;developmentSection.append(intelCard(title+" · setup anchor","SETUP NOT LOCATED","Could not find “"+start+"”. Possible fix: use a phrase from the chapter where the thread begins, or confirm the setup is intentionally implicit.","review"));}
   if(payoff&&!ends.length){review++;developmentSection.append(intelCard(title+" · payoff anchor","PAYOFF NOT LOCATED","Could not find “"+payoff+"”. This does not mean the thread is unresolved. Possible fix: update the anchor or confirm the intended status in the Plot Threads guide.","review"));}
@@ -604,7 +604,7 @@ async function loadLocalAiModel(){
  const button=$("wsAiLoadModel"),generate=$("wsAiGenerate");button.disabled=true;button.textContent="LOADING MODEL…";$("wsAiStatus").textContent="PREPARING BACKGROUND CPU MODEL";$("wsAiScopeHint").textContent="Loading the free model in a separate background thread so the rest of the website remains responsive.";
  localAiLoadPromise=(async()=>{
   if(!("Worker" in window))throw new Error("This browser does not support background workers, which are needed to keep the website responsive during local AI generation.");
-  localAiWorker=new Worker("/writing-studio/local-ai-worker.js?v=stage-8i7-stream4",{type:"module"});
+  localAiWorker=new Worker("/writing-studio/local-ai-worker.js?v=local-worker-2",{type:"module"});
   localAiWorker.addEventListener("message",handleLocalAiWorkerMessage);
   localAiWorker.addEventListener("error",event=>{const error=new Error("The background AI worker stopped unexpectedly. "+(event.message||"Check that the browser can load the model files."));localAiWorkerRequests.forEach(request=>{if(request.timer)clearTimeout(request.timer);request.reject(error);});localAiWorkerRequests.clear();localAiGenerator=null;localAiRuntime="";$("wsAiGenerate").disabled=true;$("wsAiLoadModel").disabled=false;$("wsAiLoadModel").textContent="↓ LOAD FREE LOCAL MODEL";$("wsAiStatus").textContent="LOCAL EDITOR ERROR";$("wsAiScopeHint").textContent=error.message;});
   const loaded=await localAiWorkerRequest("load");
