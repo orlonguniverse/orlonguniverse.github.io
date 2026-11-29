@@ -576,7 +576,7 @@ function populateArcCharacterOptions(){
 }
 function arcEvidenceForCharacter(body,aliases){
  const paragraphs=String(body||"").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
- const escaped=aliases.filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\\\x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\function isAcademicProject(project)")"));
+ const escaped=aliases.filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,character=>"\\"+character));
  if(!escaped.length)return [];
  const pattern=new RegExp("(^|[^\\p{L}\\p{N}_])(?:"+escaped.join("|")+")(?![\\p{L}\\p{N}_])","iu");
  const matches=[];
