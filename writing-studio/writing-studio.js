@@ -429,6 +429,7 @@ async function loadProjects(){
   else if(resume.view==="project"){await showProjectsHome();$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsWelcome").hidden=true;studioView="project";}
  }
  if(!activeProject)renderDocuments();
+ loadAdvancedManuscriptTools().catch(showError);
  updateHomeRecent();
  if(!activeProject&&projects.length===0){$("wsWelcomeNewProject").textContent="CREATE YOUR FIRST PROJECT";}
  if(resume.view==="planning")await showPlanningView();
@@ -514,8 +515,9 @@ async function selectProject(id){
  const nextProject=projects.find(p=>p.project_id===id);if(!nextProject)return;
  if(activeProject?.project_id===id&&studioView==="project")return;
  status("OPENING PROJECT…");
+ const roleResult=await db.rpc("writing_studio_project_role",{p_project_id:id,p_document_id:null});if(roleResult.error)throw roleResult.error;
  const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;
- activeProject=nextProject;activeDocument=null;const roleResult=await db.rpc("writing_studio_project_role",{p_project_id:id,p_document_id:null});if(roleResult.error)throw roleResult.error;activeProjectRole=roleResult.data||null;documents=data||[];
+ activeProject=nextProject;activeDocument=null;activeProjectRole=roleResult.data||null;documents=data||[];
  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";await applyProjectPermissions();await loadProjectInvitations();
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();populateIntelChapterOptions();
