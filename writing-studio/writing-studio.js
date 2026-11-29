@@ -7,7 +7,7 @@ function quizValues(){return [1,2,3].map(n=>({question:$("wsQuizQ"+n).value.trim
 function renderQuiz(items){const a=Array.isArray(items)?items:[];[1,2,3].forEach((n,i)=>{const q=a[i]||{};$("wsQuizQ"+n).value=q.question||"";let opts=Array.isArray(q.options)?q.options:[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];for(let k=1;k<=4;k++){const o=opts[k-1]||{};$("wsQuizQ"+n+"O"+k).value=o.text||o.label||"";$("wsQuizQ"+n+"C"+k).checked=!!(o.correct??o.is_correct);}});$("wsQuizStatus").textContent="Quiz is saved with this chapter.";}
 function quizForExport(items){return (Array.isArray(items)?items:[]).map(q=>{if(Array.isArray(q.options))return q;const opts=[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];while(opts.length<4)opts.push({text:"",correct:false});return {question:q.question||"",options:opts};});}
 
-const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve(),studioEntryPromise=null,studioEntryUserId=null,studioReadyUserId=null,activeProjectRole="owner",activeDocumentRole="owner",suggestionSelectionStart=null;activeProjectRole="owner";activeDocumentRole="owner";
+const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve(),studioEntryPromise=null,studioEntryUserId=null,studioReadyUserId=null,activeProjectRole="owner",activeDocumentRole="owner",suggestionSelectionStart=null,suggestionSelectedText=null;activeProjectRole="owner";activeDocumentRole="owner";
 const status=message=>{$("wsSaveState").textContent=message;const focusState=$("wsFocusSaveState");if(focusState)focusState.textContent=message;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const words=s=>(String(s||"").match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[]);
@@ -99,6 +99,7 @@ function bind(){
  $("wsCommentForm").addEventListener("submit",postDocumentComment);
  $("wsSuggestionForm").addEventListener("submit",submitDocumentSuggestion);
  $("wsSuggestionOriginal").addEventListener("input",()=>{suggestionSelectionStart=null;});
+ $("wsUseSelection").addEventListener("mousedown",()=>{const range=quill?.getSelection();if(range&&range.length){suggestionSelectionStart=range.index;suggestionSelectedText=quill.getText(range.index,range.length).trim();}});
  $("wsUseSelection").addEventListener("click",useSelectedTextForSuggestion);
 
  [1,2,3].flatMap(n=>["wsQuizQ"+n,...[1,2,3,4].flatMap(k=>["wsQuizQ"+n+"O"+k,"wsQuizQ"+n+"C"+k])]).forEach(id=>$(id).addEventListener("input",()=>{$("wsQuizStatus").textContent="Unsaved quiz changes…";scheduleSave();}));
@@ -179,11 +180,11 @@ async function postDocumentComment(event){
  finally{button.disabled=false;}
 }
 function useSelectedTextForSuggestion(){
- let selected="";
- if(quill){const range=quill.getSelection();if(range&&range.length)selected=quill.getText(range.index,range.length).trim();}
+ let selected=suggestionSelectedText||"";
+ if(!selected&&quill){const range=quill.getSelection();if(range&&range.length){selected=quill.getText(range.index,range.length).trim();suggestionSelectionStart=range.index;}}
  if(!selected){const s=window.getSelection?.();selected=String(s||"").trim();}
  if(!selected){$("wsSuggestionStatus").textContent="Select some text in the document first.";return;}
- $("wsSuggestionOriginal").value=selected;suggestionSelectionStart=quill?.getSelection()?.index??null;$("wsSuggestionStatus").textContent="Selected text added with its exact document position. Write the replacement below.";
+ $("wsSuggestionOriginal").value=selected;suggestionSelectedText=null;$("wsSuggestionStatus").textContent="Selected text added with its exact document position. Write the replacement below.";
 }
 async function submitDocumentSuggestion(event){
  event.preventDefault();if(!activeDocument)return;
