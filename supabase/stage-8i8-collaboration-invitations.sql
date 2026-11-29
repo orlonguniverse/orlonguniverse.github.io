@@ -465,7 +465,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_suggestion public.writing_studio_document_suggestions%rowtype;
   v_document public.writing_studio_documents%rowtype;
@@ -521,7 +521,7 @@ begin
 
   return jsonb_build_object('success',true,'status','accepted','updated_at',v_now);
 end;
-$;
+$$;
 
 grant select,insert,update,delete on public.writing_studio_document_comments to authenticated;
 grant select,insert,delete on public.writing_studio_document_suggestions to authenticated;
