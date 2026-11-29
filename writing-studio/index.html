@@ -45,22 +45,30 @@
 </div>
 <div id="wsProjectView" hidden><div class="project-header"><div><p class="eyebrow" id="wsProjectTypeLabel">FICTION PROJECT</p><h2 id="wsProjectTitle">Project</h2><p id="wsProjectDescription" class="muted"></p></div><button id="wsEditProject" class="secondary" type="button">PROJECT SETTINGS</button></div>
 <details class="ws-accordion ws-collaboration" id="wsCollaborationPanel" hidden>
- <summary><span><strong>COLLABORATION & PRIVATE INVITATIONS</strong><small>Invite a trusted writer or reviewer to this project or a single document</small></span><span class="accordion-action">MANAGE ACCESS</span></summary>
+ <summary><span><strong>COLLABORATION</strong><small>People, permissions, invitations and shared activity</small></span><span class="accordion-action">COLLABORATION HUB</span></summary>
  <div class="ws-accordion-content">
-  <div class="ws-collab-intro"><p>Create a code and send it privately to the person you want to invite. They must sign in and redeem it. The code only grants the role and scope selected here.</p></div>
-  <form id="wsInviteForm" class="ws-invite-form">
-   <label>INVITATION LABEL<input id="wsInviteLabel" maxlength="100" value="Private invitation" required></label>
-   <label>SHARING SCOPE<select id="wsInviteScope"><option value="project">Entire project</option><option value="document">One document only</option></select></label>
-   <label id="wsInviteDocumentWrap" hidden>DOCUMENT<select id="wsInviteDocument"><option value="">Choose a document…</option></select></label>
-   <label>PERMISSION<select id="wsInviteRole"><option value="reviewer">Reviewer — read-only access</option><option value="editor">Editor — can edit documents</option></select></label>
-   <label>MAXIMUM REDEMPTIONS<input id="wsInviteUses" type="number" min="1" max="500" value="1" required></label>
-   <label>EXPIRY (OPTIONAL)<input id="wsInviteExpiry" type="datetime-local"></label>
-   <button id="wsCreateInviteButton" class="primary" type="submit">GENERATE INVITATION CODE</button>
-   <p id="wsInviteStatus" class="status" role="status"></p>
-  </form>
-  <div id="wsInviteGenerated" class="ws-invite-generated" hidden aria-live="polite"><strong>YOUR NEW INVITATION CODE</strong><p>This code is shown only once. Copy it now and send it privately to the intended collaborator.</p><div class="ws-invite-code-row"><code id="wsInviteCodeValue"></code><button id="wsCopyInviteCode" class="secondary" type="button">COPY CODE</button></div></div>
-  <div class="ws-invite-list-heading"><strong>EXISTING INVITATIONS</strong><span>Revoking a code immediately removes access granted by it.</span></div>
-  <div id="wsInviteList" class="ws-invite-list"><p class="muted">Loading invitations…</p></div>
+  <section class="ws-collab-overview" id="wsCollabActivitySection">
+   <div class="ws-collab-section-heading"><div><h3>PROJECT ACTIVITY</h3><p>Recent comments, suggestions and access changes.</p></div><div class="ws-collab-activity-tools"><span id="wsActivityUnread" class="ws-activity-unread" hidden>0 UNREAD</span><button id="wsMarkActivityRead" class="quiet" type="button">MARK AS READ</button></div></div>
+   <div id="wsActivityList" class="ws-activity-list" aria-live="polite"><p class="muted">Loading project activity…</p></div><p id="wsActivityStatus" class="status" role="status"></p>
+  </section>
+  <section class="ws-collab-overview" id="wsCollabMembersSection" hidden>
+   <div class="ws-collab-section-heading"><div><h3>COLLABORATORS & PERMISSIONS</h3><p>Manage access for each person without changing anyone else’s invitation.</p></div><span id="wsCollaboratorCount" class="ws-collab-count">0 PEOPLE</span></div>
+   <div id="wsCollaboratorsList" class="ws-collaborators-list"><p class="muted">Loading collaborators…</p></div><p id="wsCollaboratorStatus" class="status" role="status"></p>
+  </section>
+  <div id="wsInviteManagement">
+   <div class="ws-collab-subheading"><h3>PRIVATE INVITATIONS</h3><p>Create a code and send it privately. The recipient must sign in and redeem it.</p></div>
+   <form id="wsInviteForm" class="ws-invite-form">
+    <label>INVITATION LABEL<input id="wsInviteLabel" maxlength="100" value="Private invitation" required></label>
+    <label>SHARING SCOPE<select id="wsInviteScope"><option value="project">Entire project</option><option value="document">One document only</option></select></label>
+    <label id="wsInviteDocumentWrap" hidden>DOCUMENT<select id="wsInviteDocument"><option value="">Choose a document…</option></select></label>
+    <label>PERMISSION<select id="wsInviteRole"><option value="reviewer">Reviewer — can comment and suggest</option><option value="editor">Editor — can edit documents</option></select></label>
+    <label>MAXIMUM REDEMPTIONS<input id="wsInviteUses" type="number" min="1" max="500" value="1" required></label>
+    <label>EXPIRY (OPTIONAL)<input id="wsInviteExpiry" type="datetime-local"></label>
+    <button id="wsCreateInviteButton" class="primary" type="submit">GENERATE INVITATION CODE</button><p id="wsInviteStatus" class="status" role="status"></p>
+   </form>
+   <div id="wsInviteGenerated" class="ws-invite-generated" hidden aria-live="polite"><strong>YOUR NEW INVITATION CODE</strong><p>This code is shown only once. Copy it now and send it privately to the intended collaborator.</p><div class="ws-invite-code-row"><code id="wsInviteCodeValue"></code><button id="wsCopyInviteCode" class="secondary" type="button">COPY CODE</button></div></div>
+   <div class="ws-invite-list-heading"><strong>INVITATION CODES</strong><span>Revoke a code to remove access granted by that invitation.</span></div><div id="wsInviteList" class="ws-invite-list"><p class="muted">Loading invitations…</p></div>
+  </div>
  </div>
 </details>
 <details class="project-context ws-accordion"><summary><span><strong>PROJECT GUIDANCE</strong><small>Editorial brief and continuity watchlist · optional but useful</small></span><span class="accordion-action">OPEN GUIDANCE</span></summary><div class="ws-accordion-content"><label>EDITORIAL BRIEF <span>Set style preferences, point of view, tone, reading level, genre conventions and anything the editor should preserve.</span><textarea id="wsEditorialBrief" rows="2" placeholder="e.g. Third-person past tense; preserve a distinctive character voice; favour vivid but controlled description; avoid over-explaining the world."></textarea></label><label>CONTINUITY WATCHLIST <span>One consistency group per line. Separate accepted variants with |. Example: Maya Garcia | Maya García</span><textarea id="wsContinuityNotes" rows="2" placeholder="Maya Garcia | Maya García&#10;Aquanox | Aquanox City"></textarea></label><div class="context-actions"><span id="wsContextStatus" class="muted">Saved with this project; advanced analysis will use it.</span><button id="wsSaveContext" class="secondary" type="button">SAVE PROJECT GUIDANCE</button></div></div></details>
