@@ -377,9 +377,10 @@ async function loadLocalAiModel(){
     $("wsAiScopeHint").textContent="Preparing "+(info.file||"a model file")+"…";
    }
   };
-  let runtime=navigator.gpu?"WEBGPU":"WASM / CPU";
+  const useGpu=Boolean(navigator.gpu),preferredDtype=useGpu?"q4f16":"q4";
+  let runtime=useGpu?"WEBGPU":"WASM / CPU";
   try{
-   localAiGenerator=await pipeline("text-generation",modelId,{dtype:"q4",device:navigator.gpu?"webgpu":"wasm",progress_callback});
+   localAiGenerator=await pipeline("text-generation",modelId,{dtype:preferredDtype,device:useGpu?"webgpu":"wasm",progress_callback});
   }catch(webgpuError){
    if(!navigator.gpu)throw webgpuError;
    console.warn("WebGPU model load failed; retrying with WASM.",webgpuError);
