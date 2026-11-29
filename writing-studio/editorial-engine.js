@@ -26,11 +26,10 @@ function analyse(text,options={}){
  [/\bthey're\s+(?:book|car|house|idea|mother|father|friend|name|eyes|hands|voice)\b/gi,"their","Their / there / they're","Before a noun showing ownership, 'their' may be intended."],
  [/\byour\s+(?:welcome|right|wrong|the best|the one)\b/gi,"you're","Your / you're","This context may need 'you are' (you're), not the possessive 'your'."],
  [/\bthen\s+(?:more|less|better|worse|greater|faster|stronger|rather)\b/gi,"than","Then / than","A comparison may require 'than', rather than the time word 'then'."],
- [/\b(and|but)\s+however\b/gi,"","Conjunction + however","This can be redundant. Keep the conjunction or use 'however'."]
+
  ];
  for(const [re,fix,type,detail] of confusions)while((m=re.exec(text))){const rest=m[0].replace(/^\S+\s*/,"");const replacement=fix+" "+rest;add(type,"review",detail,m[0],m.index,m[0].length,replacement,"usage");}
- const fillers=/\b(?:very|really|quite|rather|just|actually|basically|literally|simply|obviously|clearly|somewhat|perhaps|maybe)\b/gi;
- while((m=fillers.exec(text)))add("Possible filler word","review","Check whether this word adds meaning, emphasis or character voice. Remove it only if the sentence is stronger without it.",m[0],m.index,m[0].length,"","style");
+ // Broad filler-word flags are omitted: words such as "just", "really" and "perhaps" can carry deliberate meaning, emphasis or voice. No context-free deletion is recommended.
  const directVerbs={walk:"walked",run:"ran",speak:"spoke",cry:"cried",laugh:"laughed",smile:"smiled",turn:"turned",look:"looked",nod:"nodded",shout:"shouted",whisper:"whispered",open:"opened",close:"closed",move:"moved",step:"stepped",reach:"reached",rise:"rose",stand:"stood",sit:"sat",fall:"fell",jump:"jumped",pause:"paused",stop:"stopped"};
  const weak=/\b(?:began|started) to ([a-z][a-z'-]*)/gi;
  while((m=weak.exec(text))){const direct=directVerbs[m[1].toLowerCase()];if(direct){const replacement=/^[A-Z]/.test(m[1])?direct.charAt(0).toUpperCase()+direct.slice(1):direct;add("Indirect verb construction","suggestion","The sentence uses a two-word onset phrase for an action with a clear direct past-tense verb. The proposed edit preserves the action while tightening the sentence.",m[0],m.index,m[0].length,replacement,"style");}}
@@ -40,7 +39,7 @@ function analyse(text,options={}){
  // Repeated sentence openings and nearby word echoes are intentionally not auto-flagged. Without semantic context they often identify names, titles, motifs, deliberate emphasis or ordinary narrative vocabulary.
  for(const s of sentenceMatches){const raw=s[0].trim(),offset=s.index+s[0].indexOf(raw),n=words(raw).length;if(n>42){const p=raw.search(/,\s+(?:and|but|so|yet)\s+[A-Z0-9“"']/i);if(p>25){const tail=raw.slice(p).replace(/^,\s*(?:and|but|so|yet)\s+/i,"");const rewritten=raw.slice(0,p).replace(/[,\s]+$/,"")+". "+tail.charAt(0).toUpperCase()+tail.slice(1);add("Very long / multi-clause sentence","review","This sentence exceeds 42 words and contains a coordinating clause boundary. The proposed split preserves both clauses while giving each a clearer focus.",raw,offset,raw.length,rewritten,"clarity");}}
  }
- const passive=/\b((?:(?:the|a|an|this|that|these|those|my|his|her|their|our|your)\s+)?[A-Za-z][\p{L}\p{N}'’\-]*)\s+(was|were)\s+([\p{L}]+ed)\s+by\s+([A-Za-z][\p{L}\p{N}'’\-]*)\b/giu;
+ const passive=/\b((?:(?:the|a|an|this|that|these|those|my|his|her|their|our|your)\s+)?[A-Za-z][\p{L}\p{N}'’\-]*)\s+(was|were)\s+([\p{L}]+ed)\s+by\s+((?:(?:the|a|an|this|that|these|those|my|his|her|their|our|your)\s+)?[A-Za-z][\p{L}\p{N}'’\-]*)\b/giu;
  while((m=passive.exec(text))){const sentence=sentenceMatches.find(s=>m.index>=s.index&&m.index<s.index+s[0].length);if(!sentence)continue;const raw=sentence[0].trim(),offset=sentence.index+sentence[0].indexOf(raw),actor=m[4],participle=m[3],subject=m[1],loweredSubject=subject.charAt(0).toLowerCase()+subject.slice(1),active=raw.replace(m[0],actor+" "+participle+" "+loweredSubject);add("Passive construction with named actor","suggestion","The sentence names the person performing the action. Putting that actor first makes the action more direct; retain the passive form if you deliberately want to foreground the receiver.",raw,offset,raw.length,active,"style");}
  const splice=/,\s+([A-Z][\p{L}'’\-]+)\s+(?:he|she|they|we|I|it|the|this|that|there)\b/gu;
  while((m=splice.exec(text)))add("Possible comma splice","review","Two independent clauses may be joined with only a comma. Consider a full stop, semicolon or coordinating conjunction.",m[0],m.index,m[0].length,null,"punctuation");
