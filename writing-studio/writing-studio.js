@@ -470,7 +470,7 @@ function renderReadabilityCoach(data){
  $("wsReadabilitySentence").textContent="Average sentence: "+data.avgSentence+" words";
  $("wsReadabilityComplex").textContent="Specific edits available: "+data.actions.length;
  host.replaceChildren();
- if(!data.actions.length){const p=document.createElement("p");p.className="ws-readability-clear";p.textContent="No high-confidence automatic readability edits were found. Nothing needs changing solely to raise this score. Contextual sentence-level coaching will be expanded in the AI editorial assistant.";host.append(p);return;}
+ if(!data.actions.length){const p=document.createElement("p");p.className="ws-readability-clear";p.textContent="No high-confidence automatic readability edits were found. Nothing needs changing solely to raise this score. Use the AI Editorial Assistant above for contextual sentence-level alternatives and apply only the revision you prefer.";host.append(p);return;}
  data.actions.forEach((item,index)=>{
   const card=document.createElement("article");card.className="ws-readability-action";
   const title=document.createElement("strong");title.textContent=(index+1)+". "+item.title;
