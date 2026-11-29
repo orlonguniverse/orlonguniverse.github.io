@@ -420,6 +420,9 @@ function runAnalysis(show=true){
  const emph=/[!?]{3,}|\.{4,}/g;while((m=emph.exec(text))){const fix=m[0].includes("?")?"?":m[0].includes("!")?"!":"…";issues.push(issue("Punctuation emphasis","suggestion","This punctuation cluster may overstate the pause or emphasis. The proposed edit reduces it to one clear mark.",m[0],m.index,m[0].length,fix,"style"));}
  const advanced=window.OrlongEditorialEngine?.analyse(text,{protectedTerms});if(advanced?.issues?.length)issues.push(...advanced.issues);
  const actionable=issues.filter(it=>{const p=buildSpecificProposal(it,text);return !!p?.preview&&!/No safe, context-independent replacement|Review the listed examples|Try splitting after the first complete action|Name the person or thing doing the action|more precise verb or noun that describes/i.test(p.preview);});issues.splice(0,issues.length,...actionable);issues.forEach(it=>{it.improvement=improvementForIssue(it);});
+ const priority={warning:0,review:1,suggestion:2,info:3};
+ issues.sort((a,b)=>(priority[a.severity]??2)-(priority[b.severity]??2)||(a.start??Number.MAX_SAFE_INTEGER)-(b.start??Number.MAX_SAFE_INTEGER));
+
  const readabilityData=readabilityAnalysis(text),readability=readabilityData.score;
  $("wsMetricWords").textContent=allWords.length.toLocaleString();$("wsMetricSentences").textContent=sentences.length.toLocaleString();renderReadabilityCoach(readabilityData);
  $("wsAnalysisEmpty").hidden=true;$("wsAnalysisResults").hidden=false;
@@ -606,7 +609,7 @@ function runContinuity(show=true){
  if(!findings.length)add("clear","No continuity findings","No watchlist variants, repeated full sentences or chapter-number conflicts were detected. This focused check cannot verify every plot fact or character detail.",[],"success");
  const host=$("wsContinuityResults");
  if(host){host.replaceChildren();findings.forEach(item=>{const card=document.createElement("article");card.className="ws-continuity-item level-"+item.level;const heading=document.createElement("strong");heading.textContent=item.title;const p=document.createElement("p");p.textContent=item.detail;card.append(heading,p);const ids=[...new Set(item.docIds)].filter(Boolean);if(ids.length){const actions=document.createElement("div");actions.className="ws-continuity-docs";ids.slice(0,6).forEach(id=>{const d=docs.find(x=>x.document_id===id);if(!d)return;const b=document.createElement("button");b.type="button";b.textContent="OPEN · "+d.title;b.addEventListener("click",()=>openDocument(id).catch(showError));actions.append(b);});card.append(actions);}host.append(card);});}
- $("wsCrossChapterText").textContent=findings.length+" manuscript intelligence result"+(findings.length===1?"":"s")+" · "+docs.length+" documents checked.";
+ $("wsCrossChapterText").textContent=docs.length+" documents checked · "+findings.length+" findings · checked "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";
  if(show)status("MANUSCRIPT INTELLIGENCE CHECK COMPLETE");return findings;
 }
 async function loadVersions(){
