@@ -114,7 +114,7 @@ async function loadProjects(){
  if(activeProject){
   const {data:docs,error:docError}=await db.from("writing_studio_documents").select("*").eq("project_id",activeProject.project_id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});
   if(docError)throw docError;documents=docs||[];renderDocuments();renderProjects();
-  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=activeProject.description||"";$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";
+  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";
   $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";$("wsEmptyProject").hidden=documents.length>0;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
   if(resume.documentId&&documents.some(d=>d.document_id===resume.documentId)){await openDocument(resume.documentId);}
   else if(resume.view==="project"){await showProjectsHome();$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsWelcome").hidden=true;studioView="project";}
@@ -138,6 +138,7 @@ function initRichEditor(){
  if(!window.Quill){$("wsRichEditor").hidden=true;$("wsEditorText").classList.remove("ws-legacy-buffer");$("wsEditorText").placeholder="Rich-text engine unavailable. You can still edit plain text; try refreshing to restore formatting tools.";return;}
  quill=new Quill("#wsRichEditor",{theme:"snow",placeholder:"Import or paste an existing draft here to begin revising. Your changes save automatically.",formats:["bold","italic","underline","strike","header","blockquote","list","link","align","indent","background"],modules:{toolbar:false,history:{delay:1000,maxStack:150,userOnly:true}}});
  const editable=$("wsRichEditor").querySelector(".ql-editor");if(editable){editable.setAttribute("role","textbox");editable.setAttribute("aria-label","Manuscript text");editable.setAttribute("aria-multiline","true");editable.setAttribute("spellcheck","true");editable.setAttribute("autocapitalize","sentences");}
+ quill.root.addEventListener("click",()=>{window.setTimeout(()=>showIssuePopoverAtSelection(),0);});
  quill.root.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){e.preventDefault();$("wsFindPanel").hidden=false;$("wsFindText").focus();}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();saveDocument().catch(showError);}
@@ -185,7 +186,7 @@ function formatRichText(kind,button){
 function renderProjectCards(){
  const host=$("wsProjectCards");host.replaceChildren();
  if(!projects.length){const empty=document.createElement("div");empty.className="ws-projects-empty";empty.innerHTML="<h3>YOUR WORKSPACE IS READY</h3><p>You haven't created a project yet. Start with a manuscript, academic or research project. Then add chapters and documents to revise.</p><button type='button' class='primary' id='wsProjectsEmptyNew'>＋ CREATE YOUR FIRST PROJECT</button>";host.append(empty);$("wsProjectsEmptyNew").addEventListener("click",()=>openProjectDialog());return;}
- projects.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="ws-project-card";b.innerHTML="<span class='project-card-type'>"+esc(p.project_type||"fiction").toUpperCase()+" PROJECT</span><strong>"+esc(p.title)+"</strong><small>"+esc(p.description||"Open this project to review its chapters, essays and research.")+"</small><small>Open project to view its documents</small><span class='workflow-cta'>OPEN PROJECT →</span>";b.addEventListener("click",()=>selectProject(p.project_id).catch(showError));host.append(b);});
+ projects.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="ws-project-card";b.innerHTML="<span class='project-card-type'>"+esc(p.project_type||"fiction").toUpperCase()+" PROJECT</span><strong>"+esc(p.title)+"</strong><small>"+esc(projectProfileText(p)||"Set up this project’s reader, purpose and writing profile in Project Settings.")+"</small><small>Open project to view its documents</small><span class='workflow-cta'>OPEN PROJECT →</span>";b.addEventListener("click",()=>selectProject(p.project_id).catch(showError));host.append(b);});
 }
 function renderPlanningProjects(){const s=$("wsPlanningProjectSelect"),old=s.value;s.replaceChildren();const first=document.createElement("option");first.value="";first.textContent="Choose a project…";s.append(first);projects.forEach(p=>{const o=document.createElement("option");o.value=p.project_id;o.textContent=p.title;s.append(o);});s.value=activeProject?.project_id||old||"";}
 async function savePlanningDocument(){
@@ -206,7 +207,7 @@ async function selectProject(id){
  status("OPENING PROJECT…");
  const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;
  activeProject=nextProject;activeDocument=null;documents=data||[];
- $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=activeProject.description||"";$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
+ $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();
  $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
@@ -224,12 +225,19 @@ function renderDocuments(){
   row.append(open,del);$("wsDocumentList").append(row);
  });
 }
+const PROFILE_PREFIX="ORLONG_PROFILE_V1:";
+const PROFILE_FIELDS=["subject","genre","audience","age","purpose","tone","narrative"];
+function projectProfile(project){const raw=String(project?.description||"");if(raw.startsWith(PROFILE_PREFIX)){try{return JSON.parse(raw.slice(PROFILE_PREFIX.length))||{};}catch{}}return {legacy:raw};}
+function projectProfileText(project){const p=projectProfile(project);return PROFILE_FIELDS.map(k=>p[k]).filter(Boolean).join(" · ")||p.legacy||"";}
+function profileSelect(id,value){const el=$(id);if(el)el.value=value||"";}
 function openProjectDialog(project=null){
- $("wsProjectId").value=project?.project_id||"";$("wsProjectName").value=project?.title||"";$("wsProjectKind").value=project?.project_type||"fiction";$("wsProjectDesc").value=project?.description||"";
+ const profile=projectProfile(project);
+ $("wsProjectId").value=project?.project_id||"";$("wsProjectName").value=project?.title||"";$("wsProjectKind").value=project?.project_type||"fiction";
+ PROFILE_FIELDS.forEach(k=>profileSelect("wsProfile"+k.charAt(0).toUpperCase()+k.slice(1),profile[k]||""));
  $("wsProjectDialogTitle").textContent=project?"PROJECT SETTINGS":"CREATE A PROJECT";$("wsProjectMessage").textContent="";$("wsProjectDialog").showModal();
 }
 async function saveProject(e){
- e.preventDefault();const id=$("wsProjectId").value;const payload={owner_user_id:user.id,title:$("wsProjectName").value.trim(),project_type:$("wsProjectKind").value,description:$("wsProjectDesc").value.trim(),updated_at:new Date().toISOString()};
+ e.preventDefault();const id=$("wsProjectId").value;const profile=Object.fromEntries(PROFILE_FIELDS.map(k=>[k,$("wsProfile"+k.charAt(0).toUpperCase()+k.slice(1)).value]));const payload={owner_user_id:user.id,title:$("wsProjectName").value.trim(),project_type:$("wsProjectKind").value,description:PROFILE_PREFIX+JSON.stringify(profile),updated_at:new Date().toISOString()};
  if(!payload.title){$("wsProjectMessage").textContent="Give your project a name.";return;}
  const button=$("wsSaveProject");button.disabled=true;
  try{let q;if(id)q=await db.from("writing_studio_projects").update(payload).eq("project_id",id).select().single();else q=await db.from("writing_studio_projects").insert(payload).select().single();if(q.error)throw q.error;
@@ -319,7 +327,7 @@ function loadDismissedIssues(){dismissedIssueKeys.clear();try{const saved=JSON.p
 function saveDismissedIssues(){try{localStorage.setItem(dismissedStorageKey(),JSON.stringify([...dismissedIssueKeys]));}catch{}}
 
 function readerGuidanceForIssue(it){
- const profile=[String(activeProject?.description||""),String(activeProject?.editorial_brief||""),String(activeProject?.project_type||"")].join(" ").toLowerCase();
+ const profile=[projectProfileText(activeProject),String(activeProject?.editorial_brief||""),String(activeProject?.project_type||"")].join(" ").toLowerCase();
  if(/academic|thesis|dissertation|scholarly|research/.test(profile))return "For an academic reader, make the claim-evidence-reasoning link explicit and prefer precise, supportable wording over emphasis.";
  if(/children|middle grade|middle-grade|ages? (?:[6-9]|1[0-2])|young readers/.test(profile))return "For younger readers, keep the action and emotional stakes vivid while making references, sentence relationships and unfamiliar terms easy to follow.";
  if(/young adult|\bya\b|teen|adolescent|ages? 13|ages? 14|ages? 15|ages? 16|ages? 17|ages? 18/.test(profile))return "For a YA audience, balance clear momentum and emotional immediacy with complexity; do not flatten the characters or over-explain the world.";
@@ -352,7 +360,7 @@ function issue(type,severity,detail,excerpt,start,length,replacement,category){
  item.improvement=improvementForIssue(item);return item;
 }
 function runAnalysis(show=true){
- if(!activeDocument)return;
+ closeIssuePopover();if(!activeDocument)return;
  const text=editorText(),allWords=words(text),sentences=[...text.matchAll(/[^.!?]+[.!?]+(?:["'”’)]*)|[^.!?]+$/g)].filter(x=>x[0].trim()),issues=[];let m;
  const repeated=/\b([\p{L}]+)\s+\1\b/giu;
  while((m=repeated.exec(text)))issues.push(issue("Repeated word","warning","The same word appears twice in succession. Keep one instance if the repetition is accidental.",m[0],m.index,m[0].length,m[1],"grammar"));
@@ -397,19 +405,48 @@ function runAnalysis(show=true){
  applyEditorialHighlights(filtered,text);
  if(show)status("ANALYSIS COMPLETE · "+visible.length+" SUGGESTIONS");return {issues,wordCount:allWords.length,sentences:sentences.length,readability};
 }
-let editorialHighlightRanges=[];
+let editorialHighlightRanges=[],issuePopover=null;
+function closeIssuePopover(){if(issuePopover){issuePopover.remove();issuePopover=null;}}
+function showIssuePopoverAtSelection(){
+ if(!quill)return;const selection=quill.getSelection();if(!selection)return;
+ const hits=editorialHighlightRanges.filter(r=>selection.index>=r.start&&selection.index<r.start+r.length);
+ if(!hits.length){closeIssuePopover();return;}
+ const unique=[...new Map(hits.map(r=>[issueKey(r.issue),r.issue])).values()];
+ showIssuePopover(unique,selection.index);
+}
+function showIssuePopover(issues,index){
+ closeIssuePopover();const bounds=quill.getBounds(index),root=quill.root.getBoundingClientRect();
+ const pop=document.createElement("section");pop.className="ws-highlight-popover";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Editorial suggestion");
+ const top=document.createElement("div");top.className="ws-highlight-popover-top";const title=document.createElement("strong");title.textContent="EDITORIAL SUGGESTION";const close=document.createElement("button");close.type="button";close.setAttribute("aria-label","Close suggestion");close.textContent="×";close.addEventListener("click",closeIssuePopover);top.append(title,close);pop.append(top);
+ issues.forEach(it=>{
+  const item=document.createElement("article");item.className="ws-highlight-popover-item";
+  const heading=document.createElement("h4");heading.textContent=it.type+" · "+String(it.category||"style").toUpperCase();item.append(heading);
+  const detail=document.createElement("p");detail.textContent=it.detail||it.improvement||"Review this highlighted passage.";item.append(detail);
+  const improvement=document.createElement("p");improvement.className="ws-highlight-popover-fix";improvement.textContent="HOW TO IMPROVE IT: "+(it.improvement||improvementForIssue(it));item.append(improvement);
+  const lens=document.createElement("p");lens.className="ws-highlight-popover-lens";lens.textContent="FOR YOUR PROJECT: "+readerGuidanceForIssue(it);item.append(lens);
+  const proposal=buildSpecificProposal(it,editorText());const proposed=document.createElement("div");proposed.className="ws-highlight-popover-proposal";const label=document.createElement("strong");label.textContent="POSSIBLE CHANGE";const value=document.createElement("p");value.textContent=proposal.preview;proposed.append(label,value);item.append(proposed);
+  if(proposal.replacement!==null){const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS CHANGE";apply.addEventListener("click",()=>{closeIssuePopover();applyIssueSuggestion({...it,start:proposal.start??it.start,length:proposal.length??it.length,replacement:proposal.replacement},document.querySelector('.issue-item[data-issue-key="'+CSS.escape(issueKey(it))+'"]'));});item.append(apply);}
+  pop.append(item);
+ });
+ const analysis=document.createElement("button");analysis.type="button";analysis.className="ws-highlight-open-analysis";analysis.textContent="VIEW IN WRITING ANALYSIS";analysis.addEventListener("click",()=>{closeIssuePopover();const row=document.querySelector('.issue-item[data-issue-key="'+CSS.escape(issueKey(issues[0]))+'"]');row?.scrollIntoView({behavior:"smooth",block:"center"});row?.classList.add("is-active");});pop.append(analysis);
+ document.body.append(pop);issuePopover=pop;
+ const width=Math.min(390,window.innerWidth-28),left=Math.max(14,Math.min(window.innerWidth-width-14,root.left+bounds.left));
+ const topPosition=root.top+bounds.top+bounds.height+10;pop.style.left=left+"px";pop.style.top=Math.max(12,Math.min(window.innerHeight-pop.offsetHeight-12,topPosition))+"px";
+}
+document.addEventListener("pointerdown",e=>{if(issuePopover&&!issuePopover.contains(e.target)&&!quill?.root.contains(e.target))closeIssuePopover();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeIssuePopover();});
 function clearEditorialHighlights(){if(!quill)return;quill.formatText(0,Math.max(0,quill.getLength()-1),"background",false,"silent");editorialHighlightRanges=[];}
 function applyEditorialHighlights(issues,sourceText=editorText()){
  if(!quill)return;clearEditorialHighlights();
  const palette={grammar:"#ffd5d5",usage:"#d8f3df",punctuation:"#ffedc2",formatting:"#d3f3f6",clarity:"#d8e8ff",style:"#eadfff",fiction:"#ffe2ca",diction:"#f9dcec",structure:"#d5f1e9"};
  const max=quill.getLength()-1,ranges=[];
  issues.forEach(it=>{
-  if(/adverb density/i.test(it.type)){for(const m of sourceText.matchAll(/\b[\p{L}]{5,}ly\b/giu))ranges.push({start:m.index,length:m[0].length,category:it.category||"style"});return;}
-  if(Number.isInteger(it.start)&&it.start>=0&&it.length>0){ranges.push({start:it.start,length:it.length,category:it.category||"style"});return;}
-  if(/short paragraphs/i.test(it.type)){for(const m of sourceText.matchAll(/[^\n]+/g)){const value=m[0].trim();if(value&&words(value).length<4)ranges.push({start:m.index+m[0].indexOf(value),length:value.length,category:it.category||"structure"});}return;}
+  if(/adverb density/i.test(it.type)){for(const m of sourceText.matchAll(/\b[\p{L}]{5,}ly\b/giu))ranges.push({start:m.index,length:m[0].length,category:it.category||"style",issue:it});return;}
+  if(Number.isInteger(it.start)&&it.start>=0&&it.length>0){ranges.push({start:it.start,length:it.length,category:it.category||"style",issue:it});return;}
+  if(/short paragraphs/i.test(it.type)){for(const m of sourceText.matchAll(/[^\n]+/g)){const value=m[0].trim();if(value&&words(value).length<4)ranges.push({start:m.index+m[0].indexOf(value),length:value.length,category:it.category||"structure",issue:it});}return;}
   /* Fallback: if an issue has no offsets, locate its exact excerpt in the editor text. */
   const excerpt=String(it.excerpt||"").trim();
-  if(excerpt.length>=2){let from=0,at;while((at=sourceText.indexOf(excerpt,from))!==-1){ranges.push({start:at,length:excerpt.length,category:it.category||"style"});from=at+excerpt.length;}}
+  if(excerpt.length>=2){let from=0,at;while((at=sourceText.indexOf(excerpt,from))!==-1){ranges.push({start:at,length:excerpt.length,category:it.category||"style",issue:it});from=at+excerpt.length;}}
  });
  ranges.sort((a,b)=>a.start-b.start||a.length-b.length);
  ranges.forEach(r=>{const start=Math.max(0,Math.min(r.start,max)),length=Math.min(r.length,max-start);if(!length)return;quill.formatText(start,length,"background",palette[r.category]||palette.style,"silent");editorialHighlightRanges.push({...r,start,length});});
