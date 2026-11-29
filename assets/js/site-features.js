@@ -13,11 +13,19 @@ const fallback=[
  {feature_id:"reading-room.discussions",parent_id:"reading-room",enabled:true,route_prefixes:[]},
  {feature_id:"reading-room.companion",parent_id:"reading-room",enabled:true,route_prefixes:[]},
  {feature_id:"reading-room.soundtrack",parent_id:"reading-room",enabled:true,route_prefixes:[]},
- {feature_id:"reading-room.achievements",parent_id:"reading-room",enabled:true,route_prefixes:[]}
+ {feature_id:"reading-room.achievements",parent_id:"reading-room",enabled:true,route_prefixes:[]},
+ {feature_id:"reading-room.feedback",parent_id:"reading-room",enabled:true,route_prefixes:[]},
+ {feature_id:"home",parent_id:null,enabled:false,route_prefixes:["/","/index.html"]},
+ {feature_id:"book-collection",parent_id:null,enabled:false,route_prefixes:["/book-collection/"]},
+ {feature_id:"explore-eden",parent_id:null,enabled:false,route_prefixes:["/explore-eden/"]},
+ {feature_id:"eden-archive",parent_id:"explore-eden",enabled:true,route_prefixes:["/eden-archive/"]},
+ {feature_id:"events",parent_id:null,enabled:false,route_prefixes:["/events.html","/event/"]},
+ {feature_id:"community",parent_id:null,enabled:false,route_prefixes:["/community/"]}
 ];
 function ownEnabled(id){return byId.get(id)?.enabled===true;}
 function enabled(id){let item=byId.get(id),guard=0;if(!item)return false;while(item&&guard++<20){if(item.enabled!==true)return false;item=item.parent_id?byId.get(item.parent_id):null;}return true;}
-window.orlongFeatureEnabled=enabled;\nwindow.orlongFeatureForPath=targetPath=>{const matches=records.filter(item=>(item.route_prefixes||[]).some(route=>route==="/"?(targetPath==="/"||targetPath==="/index.html"):targetPath===route||targetPath.startsWith(route))).sort((a,b)=>Math.max(...(b.route_prefixes||[]).map(x=>x.length),0)-Math.max(...(a.route_prefixes||[]).map(x=>x.length),0));return matches[0]?.feature_id||null;};
+window.orlongFeatureEnabled=enabled;
+window.orlongFeatureForPath=targetPath=>{const matches=records.filter(item=>(item.route_prefixes||[]).some(route=>route==="/"?(targetPath==="/"||targetPath==="/index.html"):targetPath===route||targetPath.startsWith(route))).sort((a,b)=>Math.max(...(b.route_prefixes||[]).map(x=>x.length),0)-Math.max(...(a.route_prefixes||[]).map(x=>x.length),0));return matches[0]?.feature_id||null;};
 function routeFeature(){
  let matches=records.filter(item=>(item.route_prefixes||[]).some(route=>route==="/" ? path==="/"||path==="/index.html" : path===route||path.startsWith(route))).sort((a,b)=>Math.max(...(b.route_prefixes||[]).map(x=>x.length),0)-Math.max(...(a.route_prefixes||[]).map(x=>x.length),0));
  return matches[0]||null;
