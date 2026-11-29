@@ -24,6 +24,7 @@ function bind(){
  $("wsLoginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("wsLoginButton");b.disabled=true;b.textContent="SIGNING IN…";$("wsAuthMessage").textContent="";try{const {error}=await db.auth.signInWithPassword({email:$("wsEmail").value.trim(),password:$("wsPassword").value});if(error)throw error;}catch(err){$("wsAuthMessage").textContent=err.message||"Sign-in failed.";}finally{b.disabled=false;b.textContent="SIGN IN TO THE STUDIO";}});
  $("wsSignOut").addEventListener("click",()=>db.auth.signOut());
  $("wsHomeButton").addEventListener("click",()=>showStudioHome().catch(showError));
+ const studioLogo=document.querySelector(".topbar .logo");if(studioLogo)studioLogo.addEventListener("click",e=>{e.preventDefault();showStudioHome().catch(showError);});
  $("wsChooseRevise").addEventListener("click",()=>showProjectsHome());
  $("wsChoosePlan").addEventListener("click",()=>showPlanningView());
  $("wsPlanningHome").addEventListener("click",()=>showStudioHome().catch(showError));
