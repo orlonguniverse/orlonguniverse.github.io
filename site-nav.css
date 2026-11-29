@@ -162,3 +162,9 @@ body.book-only-mode .nav-book-only-entry{display:none!important}
 .topbar .nav-writing-studio-icon svg{display:block;width:19px;height:19px}
 .topbar .nav-writing-studio-icon:hover{color:var(--orlong-on-accent,#fff)!important;background:var(--orlong-accent,#398cff)!important;border-color:var(--orlong-ice,#b8d8ff)!important}
 .topbar .nav-writing-studio-icon:focus-visible{outline:2px solid var(--orlong-ice,#8bbdff);outline-offset:3px}
+
+/* 8J.1 — moderator-only Orlong Arcade shortcut, ordered before Writing Studio. */
+.topbar .nav-arcade-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;min-width:36px;height:36px;min-height:36px;padding:8px!important;color:var(--orlong-ice,#b8d8ff)!important;border:1px solid color-mix(in srgb,var(--orlong-accent,#398cff) 48%,transparent)!important;border-radius:5px!important;background:color-mix(in srgb,var(--orlong-accent,#398cff) 12%,transparent)!important;text-decoration:none!important}
+.topbar .nav-arcade-icon svg{display:block;width:19px;height:19px}
+.topbar .nav-arcade-icon:hover{color:var(--orlong-on-accent,#fff)!important;background:var(--orlong-accent,#398cff)!important;border-color:var(--orlong-ice,#b8d8ff)!important}
+.topbar .nav-arcade-icon:focus-visible{outline:2px solid var(--orlong-ice,#8bbdff);outline-offset:3px}
