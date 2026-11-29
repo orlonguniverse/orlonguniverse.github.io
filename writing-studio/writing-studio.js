@@ -374,17 +374,17 @@ function runAnalysis(show=true){
   const head=document.createElement("div");head.className="issue-item-heading";
   const title=document.createElement("strong");title.textContent=it.type;
   const tag=document.createElement("span");tag.className="issue-category";tag.textContent=(it.category||"style").toUpperCase();head.append(title,tag);
-  const detail=document.createElement("p");detail.className="issue-detail";detail.textContent=it.detail;row.append(head,detail);
-  if(it.excerpt){const ex=document.createElement("small");ex.className="issue-excerpt";ex.textContent="IN YOUR TEXT: "+it.excerpt;row.append(ex);}
+  const context=getIssueContext(editorText(),it);
+  if(context){const ex=document.createElement("div");ex.className="issue-context";const cap=document.createElement("strong");cap.textContent="FULL SENTENCE IN YOUR MANUSCRIPT";const line=document.createElement("p");line.append(document.createTextNode(context.before));if(context.target){const mark=document.createElement("mark");mark.className="issue-context-mark";mark.textContent=context.target;line.append(mark);}line.append(document.createTextNode(context.after));ex.append(cap,line);row.append(ex);}
   const coach=document.createElement("div");coach.className="issue-coaching";
-  const ct=document.createElement("strong");ct.textContent="HOW TO IMPROVE IT";
+  const ct=document.createElement("strong");ct.textContent="SPECIFIC WAY TO IMPROVE IT";
   const cp=document.createElement("p");cp.textContent=it.improvement||improvementForIssue(it);coach.append(ct,cp);const lens=document.createElement("p");lens.className="issue-reader-lens";lens.textContent="AUDIENCE-SPECIFIC CHECK: "+readerGuidanceForIssue(it);coach.append(lens);
-  if(it.replacement!==null){const proposal=document.createElement("div");proposal.className="issue-proposed";const label=document.createElement("strong");label.textContent="POSSIBLE REWRITE";const value=document.createElement("span");value.textContent=it.replacement||"(Remove this wording)";proposal.append(label,value);coach.append(proposal);}
-  else {const note=document.createElement("p");note.className="issue-example-note";note.textContent="No automatic rewrite is offered here because the best wording depends on your intended meaning and voice. Use the guidance above to shape a revision.";coach.append(note);}
+  const proposalText=buildSpecificProposal(it,editorText());
+  const proposal=document.createElement("div");proposal.className="issue-proposed";const label=document.createElement("strong");label.textContent="POSSIBLE CHANGE";const value=document.createElement("span");value.textContent=proposalText.preview;proposal.append(label,value);coach.append(proposal);
   row.append(coach);
   const actions=document.createElement("div");actions.className="issue-actions";
-  if(it.start!==null){const review=document.createElement("button");review.type="button";review.className="issue-review";review.textContent="FIND IN MANUSCRIPT";review.addEventListener("click",()=>reviewIssue(it,row));actions.append(review);}
-  if(it.replacement!==null){const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY CHANGE";apply.addEventListener("click",()=>applyIssueSuggestion(it,row));actions.append(apply);}
+  if(it.start!==null){const review=document.createElement("button");review.type="button";review.className="issue-review";review.textContent="SHOW FULL SENTENCE";review.addEventListener("click",()=>reviewIssue(it,row));actions.append(review);}
+  if(proposalText.replacement!==null){const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS CHANGE";apply.addEventListener("click",()=>applyIssueSuggestion({...it,replacement:proposalText.replacement},row));actions.append(apply);}
   const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="issue-dismiss";dismiss.textContent="DISMISS";dismiss.addEventListener("click",()=>{dismissedIssueKeys.add(key);saveDismissedIssues();runAnalysis(false);status("SUGGESTION DISMISSED");});actions.append(dismiss);
   row.append(actions);list.append(row);
  });
@@ -402,9 +402,62 @@ function applyEditorialHighlights(issues){
  const max=quill.getLength()-1;
  issues.filter(x=>x.start!==null&&x.length>0).forEach(it=>{const start=Math.max(0,Math.min(it.start,max)),length=Math.min(it.length,max-start);if(!length)return;quill.formatText(start,length,"background",palette[it.category]||palette.style,"silent");editorialHighlightRanges.push({start,length,category:it.category});});
 }
+function getIssueContext(text,it){
+ if(it.start===null||it.start<0||it.start>text.length)return null;
+ const start=it.start,end=Math.min(text.length,start+Math.max(1,it.length));
+ const left=text.slice(0,start),right=text.slice(end);
+ const leftBoundary=Math.max(left.lastIndexOf("."),left.lastIndexOf("!"),left.lastIndexOf("?"),left.lastIndexOf("\n"));
+ const candidates=[".","!","?","\n"].map(ch=>right.indexOf(ch)).filter(n=>n>=0);
+ const rightBoundary=candidates.length?Math.min(...candidates):-1;
+ const contextStart=leftBoundary+1,contextEnd=rightBoundary>=0?end+rightBoundary+1:text.length;
+ const sentence=text.slice(contextStart,contextEnd).trim();
+ const trimOffset=text.slice(contextStart,contextEnd).indexOf(sentence);
+ const actualStart=contextStart+Math.max(0,trimOffset),actualEnd=actualStart+sentence.length;
+ const targetStart=Math.max(0,start-actualStart),targetEnd=Math.min(sentence.length,end-actualStart);
+ return {start:actualStart,length:Math.max(1,actualEnd-actualStart),before:sentence.slice(0,targetStart),target:sentence.slice(targetStart,targetEnd),after:sentence.slice(targetEnd)};
+}
+function buildSpecificProposal(it,text){
+ if(it.replacement!==null){
+  const current=text.slice(it.start,it.start+it.length);
+  return {replacement:it.replacement,preview:it.replacement===""?"Remove “"+current+"” from this sentence.": "Replace “"+current+"” with “"+it.replacement+"”."};
+ }
+ const current=text.slice(it.start??0,(it.start??0)+(it.length||0)),type=(it.type||"").toLowerCase(),context=getIssueContext(text,it);
+ if(/comma splice/.test(type))return {replacement:";",preview:"Replace the comma joining these clauses with a semicolon; alternatively, split them into two sentences."};
+ if(/cliché|familiar phrase/.test(type)){
+  const alternatives={"time stood still":"The seconds stretched thin.","at the end of the day":"When everything else fell away","once in a blue moon":"Only on the rarest nights","a heart of gold":"a kindness that never asked to be noticed","the calm before the storm":"the uneasy quiet before everything changed","light at the end of the tunnel":"a thin line of light ahead","needless to say":"(remove this phrase)"};
+  const fix=alternatives[current.toLowerCase()]||"a concrete image specific to this moment";
+  return {replacement:fix==="(remove this phrase)"?"":fix,preview:fix==="(remove this phrase)"?"Remove “"+current+"”; the sentence already carries the meaning.":"Replace “"+current+"” with “"+fix+"”."};
+ }
+ if(/very long|long sentence|multi-clause/.test(type)&&context){
+  const sentence=text.slice(context.start,context.start+context.length),match=sentence.match(/,\s+(and|but|so|yet|which|while|because|although)\s+/i);
+  if(match){const at=match.index;const before=sentence.slice(0,at).replace(/[\s,]+$/,"");const after=sentence.slice(at+match[0].length);const replacement=before+". "+after.charAt(0).toUpperCase()+after.slice(1);return {replacement,preview:"Split this at the clause break: “"+replacement+"”"};}
+  return {replacement:null,preview:"Try splitting after the first complete action or idea. Keep the second clause as a new sentence, beginning with its subject."};
+ }
+ if(/passive voice/.test(type)){
+  const sentence=context?text.slice(context.start,context.start+context.length):current;
+  const m=sentence.match(/\b([A-Z][\w'-]*)\s+(was|were|is|are)\s+([\w'-]+ed)\s+by\s+([A-Z][\w'-]*)\b/);
+  if(m){const replacement=sentence.replace(m[0],m[4]+" "+m[3].replace(/ed$/,"")+" "+m[1]);return {replacement,preview:"Try the active version: “"+replacement+"”"};}
+  return {replacement:null,preview:"Name the person or thing doing the action, then put that actor first. Example: “The gate was opened by Maya” → “Maya opened the gate.”"};
+ }
+ if(/filter|telling verb/.test(type)){
+  const replacement=current.replace(/^(I|he|she|they|we)\s+(saw|see|heard|hear|noticed|notice|realized|realised|felt|feel)\s+/i,"");
+  if(replacement!==current&&replacement)return {replacement,preview:"Try removing the filter phrase: “"+replacement+"”"};
+  return {replacement:"",preview:"Remove “"+current+"” and rewrite the sentence so the action or sensation is experienced directly."};
+ }
+ if(/dialogue tag/.test(type))return {replacement:current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly)\b/i,""),preview:"Remove the explanatory adverb from this dialogue tag; let the dialogue or a physical action carry the emotion."};
+ if(/repeated sentence opening/.test(type))return {replacement:null,preview:"Change the opening of this sentence. Try starting with the character, action or setting instead of repeating the previous sentence's first word."};
+ if(/nearby word echo/.test(type)){
+  const synonyms={looked:"glanced",walked:"moved",said:"replied",quickly:"swiftly",dark:"shadowed",bright:"brilliant",small:"little",large:"vast",turned:"twisted",smiled:"grinned"};
+  const fix=synonyms[current.toLowerCase()];return {replacement:fix||null,preview:fix?"Replace “"+current+"” with “"+fix+"” if the meaning fits.":"Replace the second “"+current+"” with a more precise verb or noun that describes the action in this specific moment."};
+ }
+ if(/adverbial dialogue tag/.test(type))return {replacement:null,preview:"Replace the adverbial tag with a physical beat that reveals the emotion, e.g. “she said nervously” → “she twisted the ring around her finger.”"};
+ if(/comma|punctuation/.test(type))return {replacement:";",preview:"Try a semicolon here to connect the two closely related clauses."};
+ if(/repeated word/.test(type))return {replacement:"",preview:"Remove the second occurrence of “"+current+"”."};
+ return {replacement:"",preview:"Try removing “"+current+"” and rereading the complete sentence. Keep it only if it adds a clear meaning, voice or emphasis."};
+}
 function reviewIssue(it,row){
- if(!quill||it.start===null)return;const length=Math.min(it.length,Math.max(0,quill.getLength()-1-it.start));
- quill.focus();quill.setSelection(it.start,length,"silent");if(typeof quill.scrollSelectionIntoView==="function")quill.scrollSelectionIntoView();
+ if(!quill||it.start===null)return;const context=getIssueContext(editorText(),it);if(!context)return;
+ quill.focus();quill.setSelection(context.start,context.length,"silent");if(typeof quill.scrollSelectionIntoView==="function")quill.scrollSelectionIntoView();
  document.querySelectorAll(".issue-item.is-active").forEach(x=>x.classList.remove("is-active"));row?.classList.add("is-active");
 }
 function applyIssueSuggestion(it,row){
