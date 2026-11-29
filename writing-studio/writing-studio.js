@@ -24,7 +24,11 @@ function bind(){
  $("wsLoginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("wsLoginButton");b.disabled=true;b.textContent="SIGNING IN…";$("wsAuthMessage").textContent="";try{const {error}=await db.auth.signInWithPassword({email:$("wsEmail").value.trim(),password:$("wsPassword").value});if(error)throw error;}catch(err){$("wsAuthMessage").textContent=err.message||"Sign-in failed.";}finally{b.disabled=false;b.textContent="SIGN IN TO THE STUDIO";}});
  $("wsSignOut").addEventListener("click",()=>db.auth.signOut());$("wsSignOutDenied").addEventListener("click",()=>db.auth.signOut());
  ["wsNewProject","wsWelcomeNewProject"].forEach(id=>$(id).addEventListener("click",()=>openProjectDialog()));
- $("wsNewDocument").addEventListener("click",()=>createDocument().catch(showError));$("wsFirstDocument").addEventListener("click",()=>createDocument().catch(showError));
+ $("wsNewDocument").addEventListener("click",()=>createDocument());$("wsFirstDocument").addEventListener("click",()=>createDocument());
+ $("wsCancelNewDocument").addEventListener("click",()=>$("wsCreateDocumentDialog").close());
+ $("wsNewDocumentType").addEventListener("change",()=>{$("wsNewChapterNumberLabel").hidden=$("wsNewDocumentType").value!=="chapter";});
+ $("wsCreateDocumentForm").addEventListener("submit",e=>{e.preventDefault();createDocumentNow().catch(showError);});
+ document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>insertWritingPrompt(b.dataset.prompt)));
  $("wsCancelProject").addEventListener("click",()=>$("wsProjectDialog").close());
  $("wsProjectForm").addEventListener("submit",saveProject);
  $("wsEditProject").addEventListener("click",()=>openProjectDialog(activeProject));
@@ -102,11 +106,28 @@ async function saveProjectContext(){
  if(!activeProject)return;const b=$("wsSaveContext");b.disabled=true;
  try{const {error}=await db.from("writing_studio_projects").update({editorial_brief:$("wsEditorialBrief").value,continuity_notes:$("wsContinuityNotes").value,updated_at:new Date().toISOString()}).eq("project_id",activeProject.project_id);if(error)throw error;activeProject.editorial_brief=$("wsEditorialBrief").value;activeProject.continuity_notes=$("wsContinuityNotes").value;$("wsContextStatus").textContent="Saved · applied to project analysis";status("PROJECT GUIDANCE SAVED");runContinuity(false);}finally{b.disabled=false;}
 }
-async function createDocument(){
- if(!activeProject)return;const title=prompt(activeProject.project_type==="academic"?"Name this essay or research document:":"Name this chapter or document:",activeProject.project_type==="academic"?"New essay":"New chapter");if(title===null)return;
- const type=activeProject.project_type==="academic"?"essay":"chapter";const chapter=type==="chapter"?Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1:null;
- const {data,error}=await db.from("writing_studio_documents").insert({project_id:activeProject.project_id,owner_user_id:user.id,title:title.trim()||"Untitled document",document_type:type,chapter_number:chapter,sequence_order:documents.length+1,content:"",word_count:0}).select().single();if(error)throw error;
- await selectProject(activeProject.project_id);await openDocument(data.document_id);$("wsEditorText").focus();
+function createDocument(){
+ if(!activeProject)return;
+ const academic=activeProject.project_type==="academic";
+ $("wsNewDocumentTitle").value=academic?"New essay":"Chapter "+(Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1);
+ $("wsNewDocumentType").value=academic?"essay":"chapter";
+ $("wsNewChapterNumber").value=academic?"":String(Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1);
+ $("wsNewChapterNumberLabel").hidden=academic;
+ $("wsNewDocumentMessage").textContent="";
+ $("wsCreateDocumentDialog").showModal();
+ $("wsNewDocumentTitle").focus();$("wsNewDocumentTitle").select();
+}
+async function createDocumentNow(){
+ if(!activeProject)return;
+ const title=$("wsNewDocumentTitle").value.trim();if(!title){$("wsNewDocumentMessage").textContent="Enter a title to continue.";return;}
+ const type=$("wsNewDocumentType").value;
+ const chapter=type==="chapter"?Number($("wsNewChapterNumber").value)||Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1:null;
+ const button=$("wsConfirmNewDocument");button.disabled=true;button.textContent="CREATING…";
+ try{
+  const {data,error}=await db.from("writing_studio_documents").insert({project_id:activeProject.project_id,owner_user_id:user.id,title,document_type:type,chapter_number:chapter,sequence_order:documents.length+1,content:"",word_count:0}).select().single();if(error)throw error;
+  $("wsCreateDocumentDialog").close();await selectProject(activeProject.project_id);await openDocument(data.document_id);$("wsEditorText").focus();
+ }catch(err){$("wsNewDocumentMessage").textContent=err.message;throw err;}
+ finally{button.disabled=false;button.textContent="CREATE & OPEN DOCUMENT";}
 }
 async function openDocument(id){
  if(hasPendingDocumentChanges())await saveDocument();
@@ -176,6 +197,21 @@ async function restoreVersion(v){
 }
 function exportText(){if(!activeDocument)return;const blob=new Blob([$("wsEditorText").value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(($("wsDocumentTitle").value||"document").replace(/[^a-z0-9-_ ]/gi,"").trim()||"document")+".txt";a.click();URL.revokeObjectURL(url);}
 
+function insertWritingPrompt(kind){
+ const prompts={
+  scene:"[SCENE PURPOSE]\nWhat changes by the end of this scene?\n\n[POINT OF VIEW]\nWhat does the viewpoint character want right now?\n\n[CONFLICT]\nWhat stands in the way, and what makes the moment difficult?\n\n[TURNING POINT]\nWhat new information, choice or consequence changes the direction?\n\n[AFTERMATH]\nWhat is different when the scene ends?\n",
+  character:"[CHARACTER OBJECTIVE]\nWhat does this character want, and why now?\n\n[HIDDEN NEED]\nWhat do they need but refuse to admit?\n\n[CONTRADICTION]\nWhich belief or behaviour conflicts with their actions?\n\n[CHANGE]\nWhat pressure could force them to change?\n",
+  dialogue:"[WHO IS SPEAKING?]\nWhat does each speaker want from this exchange?\n\n[SUBTEXT]\nWhat are they avoiding saying directly?\n\n[VOICE]\nHow do their word choices, rhythm and silences distinguish them?\n\n[SHIFT]\nWhat changes during the conversation?\n",
+  description:"[SENSORY ANCHOR]\nChoose two or three sensory details that make this place distinctive.\n\n[ATMOSPHERE]\nHow does the setting influence the mood?\n\n[CHARACTER FILTER]\nWhat would this viewpoint character notice or overlook?\n\n[STORY FUNCTION]\nHow does the setting affect the action or reveal something?\n",
+  academic:"[CENTRAL CLAIM]\nState the precise argument this section will establish.\n\n[EVIDENCE]\nWhat source, data or example supports the claim?\n\n[ANALYSIS]\nExplain how the evidence supports the argument; do not simply repeat it.\n\n[QUALIFICATION]\nWhat limitation, alternative explanation or counterargument must be addressed?\n",
+  revision:"[PURPOSE]\nWhat must this section accomplish for the reader?\n\n[CLARITY]\nCan every sentence be understood on the first reading?\n\n[PACE & STRUCTURE]\nDoes each paragraph move the scene or argument forward?\n\n[VOICE & CONSISTENCY]\nDoes the language fit the intended voice and remain consistent with the wider work?\n"
+ };
+ const text=prompts[kind];if(!text)return;
+ const el=$("wsEditorText"),start=el.selectionStart,end=el.selectionEnd;
+ el.setRangeText((start>0&&el.value[start-1]!=="\n"?"\n\n":"")+text,start,end,"end");
+ el.focus();scheduleSave();updateEditorMetrics();scheduleAnalysis();
+ $("wsPromptDrawer").open=false;status("PROMPT INSERTED · EDIT IT INTO YOUR OWN WORDS");
+}
 function wrapSelection(before,after=before){
  const el=$("wsEditorText"),start=el.selectionStart,end=el.selectionEnd,value=el.value,selected=value.slice(start,end);
  const replacement=before+selected+after;el.setRangeText(replacement,start,end,"select");el.focus();scheduleSave();updateEditorMetrics();scheduleAnalysis();
