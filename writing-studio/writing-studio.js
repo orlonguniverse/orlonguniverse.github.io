@@ -328,7 +328,7 @@ function updateManuscriptIntelCounts(){
 function loadManuscriptIntelligence(){
  const data=projectProfile(activeProject).intelligence||{};
  Object.keys(INTEL_FIELDS).forEach(kind=>renderIntelEntries(kind,intelRows(data[kind]||"")));
- $("wsIntelReport").hidden=true;$("wsIntelReport").replaceChildren();$("wsIntelStatus").textContent="Your reference guide is saved with this project.";
+ $("wsIntelReport").hidden=true;$("wsIntelReport").replaceChildren();$("wsIntelArcReport").hidden=true;$("wsIntelArcReport").replaceChildren();$("wsIntelArcStatus").textContent="Select a character and load the free local model in a chapter editor.";$("wsIntelStatus").textContent="Your reference guide is saved with this project.";
  populateArcCharacterOptions();
  updateContextualReviewTarget();
  setManuscriptIntelTab("characters");
@@ -351,6 +351,7 @@ async function saveManuscriptIntelligence(){
   const {error}=await db.from("writing_studio_projects").update({description:PROFILE_PREFIX+JSON.stringify(profile),updated_at:new Date().toISOString()}).eq("project_id",activeProject.project_id);
   if(error)throw error;
   activeProject.description=PROFILE_PREFIX+JSON.stringify(profile);
+  populateArcCharacterOptions();updateContextualReviewTarget();
   $("wsIntelStatus").textContent="Saved privately with this project.";
   status("MANUSCRIPT REFERENCE GUIDE SAVED");
  }finally{button.disabled=false;}
