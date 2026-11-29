@@ -1,49 +1,31 @@
-# Writing Studio AI · Stage 8I.7
+# Writing Studio · Stage 8I.7 — Free local editorial model
 
-The Writing Studio browser code calls the Supabase Edge Function `writing-studio-ai`. Provider credentials are kept in Supabase secrets and are never placed in the website JavaScript.
+The Writing Studio no longer calls the `writing-studio-ai` Supabase Edge Function. The optional 8I.7 editor uses Transformers.js and the open-weight `onnx-community/Qwen2.5-0.5B-Instruct` model directly in the user's browser.
 
-## Deploy once
+## Cost and privacy
 
-From the repository root, with the Supabase CLI installed and authenticated:
+- No OpenAI API key is required.
+- No paid AI API, hosted inference endpoint, API credits, or Supabase AI function is used.
+- Model files are downloaded from the public Hugging Face model repository and cached by the browser.
+- Text generation runs on the user's device using WebGPU when available, with a WASM/CPU fallback.
+- Manuscript passages supplied to the local editor are not sent to Hugging Face, OpenAI, or a model inference server. The browser does need internet access to download the library and model files on first use.
+- Browser cache deletion may require the model to be downloaded again.
+- The compact model is less capable than large hosted models and may make mistakes. Users must review every suggestion.
+- Existing Supabase storage for Writing Studio projects and documents is unchanged.
 
-```bash
-supabase login
-supabase link --project-ref kqfwtzrfqsfampqfzoal
-supabase functions deploy writing-studio-ai
-```
+## Setup
 
-## Configure the provider
+No Supabase Edge Function deployment, API secret, SQL migration, or billing setup is needed for 8I.7.
 
-Create an API key with your chosen provider. For the default OpenAI connection, add the key as a Supabase secret:
+The `writing-studio-ai` Edge Function has been retired. Do not set `OPENAI_API_KEY`, `WRITING_STUDIO_AI_MODEL`, or `WRITING_STUDIO_AI_BASE_URL` for this feature.
 
-```bash
-supabase secrets set OPENAI_API_KEY=YOUR_API_KEY
-```
+## Model
 
-Optional settings:
+- Runtime: Transformers.js 3.8.1
+- Model: `onnx-community/Qwen2.5-0.5B-Instruct`
+- Quantization: 4-bit (`q4`)
+- Execution: WebGPU where supported; WASM/CPU fallback
 
-```bash
-supabase secrets set WRITING_STUDIO_AI_MODEL=gpt-4.1-mini
-supabase secrets set WRITING_STUDIO_AI_BASE_URL=https://api.openai.com/v1
-```
-
-The endpoint setting supports providers that implement the OpenAI Chat Completions-compatible API. For a different hosted compatible provider, set its API token as `OPENAI_API_KEY`, its model name as `WRITING_STUDIO_AI_MODEL`, and its compatible API root as `WRITING_STUDIO_AI_BASE_URL`.
-
-After changing secrets, redeploy the function:
-
-```bash
-supabase functions deploy writing-studio-ai
-```
-
-## Security and privacy
-
-- The function verifies the signed-in user's Supabase session and calls the existing `has_writing_studio_access()` access check before processing a request.
-- The provider key stays server-side in Supabase secrets; it is never sent to the browser.
-- Manuscript text is sent to the configured AI provider only when the user presses **Generate AI Edits**. Local proofreading remains local.
-- Review the provider's data-retention and privacy terms before sending unpublished manuscript material.
-- Provider usage may incur separate API charges. A ChatGPT subscription does not include API usage.
-- No SQL migration is required.
-
-## Current limits
-
-Each request accepts up to 18,000 characters and returns up to three complete replacement proposals. The current UI applies a chosen proposal to the exact text range used to generate it, and refuses to apply it if the manuscript has changed in the meantime. Readability is recalculated locally after applying an edit.
+Model and runtime documentation:
+- https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct
+- https://huggingface.co/docs/transformers.js
