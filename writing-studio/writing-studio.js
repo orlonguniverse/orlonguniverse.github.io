@@ -387,7 +387,7 @@ function handleLocalAiWorkerMessage(event){
  const data=event.data||{},pending=localAiWorkerRequests.get(data.id);
  if(data.type==="progress"){if(data.progress!==undefined){$("wsAiStatus").textContent="DOWNLOADING MODEL · "+data.progress+"%";$("wsAiScopeHint").textContent="Downloading model files in the background. You can continue using the rest of the website.";}else $("wsAiScopeHint").textContent=data.status||"Preparing the local model…";return;}
  if(data.type==="generation-start"){$("wsAiStatus").textContent="READING PASSAGE · PREPARING EDIT";$("wsAiScopeHint").textContent="The model is reading your instructions and passage. The first generated words may take a little longer.";return;}
- if(data.type==="generation-progress"){$("wsAiStatus").textContent="GENERATING · "+data.tokens+" TOKENS";$("wsAiScopeHint").textContent="The model is actively generating your edit ("+data.tokens+" tokens, "+data.elapsedSeconds+" seconds).";return;}
+ if(data.type==="generation-progress"){$("wsAiStatus").textContent="GENERATING · "+data.updates+" TEXT UPDATES";$("wsAiScopeHint").textContent="The model is actively generating your edit ("+data.updates+" text updates, "+data.elapsedSeconds+" seconds).";return;}
  if(!pending)return;localAiWorkerRequests.delete(data.id);if(pending.timer)clearTimeout(pending.timer);
  if(data.type==="ready")pending.resolve(data);else if(data.type==="result")pending.resolve(data);else pending.reject(new Error(data.message||"The background AI worker failed."));
 }
