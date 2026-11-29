@@ -152,7 +152,7 @@ function initRichEditor(){
 }
 function editorHtml(){
  if(!quill)return plainTextToHtml($("wsEditorText").value);
- return quill.getSemanticHTML().replace(/background-color:\\s*(?:rgb\\([^)]*\\)|#[\\da-f]{3,8})\\s*;?/gi,"");
+ return quill.getSemanticHTML().replace(/background-color:\s*(?:rgb\([^)]*\)|#[\da-f]{3,8})\s*;?/gi,"");
 }
 function editorText(){return quill?quill.getText().replace(/\n$/,""):$("wsEditorText").value;}
 function syncEditorBuffer(){$("wsEditorText").value=editorText();}
