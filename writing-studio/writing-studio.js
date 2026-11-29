@@ -228,16 +228,16 @@ function renderDocuments(){
 const PROFILE_PREFIX="ORLONG_PROFILE_V1:";
 const PROFILE_FIELDS=["subject","genre","audience","age","purpose","tone","narrative"];
 function projectProfile(project){const raw=String(project?.description||"");if(raw.startsWith(PROFILE_PREFIX)){try{return JSON.parse(raw.slice(PROFILE_PREFIX.length))||{};}catch{}}return {legacy:raw};}
-function projectProfileText(project){const p=projectProfile(project);return PROFILE_FIELDS.map(k=>p[k]).filter(Boolean).join(" · ")||p.legacy||"";}
+function projectProfileText(project){const p=projectProfile(project);return [...PROFILE_FIELDS.map(k=>p[k]).filter(Boolean),p.legacy].filter(Boolean).join(" · ");}
 function profileSelect(id,value){const el=$(id);if(el)el.value=value||"";}
 function openProjectDialog(project=null){
  const profile=projectProfile(project);
  $("wsProjectId").value=project?.project_id||"";$("wsProjectName").value=project?.title||"";$("wsProjectKind").value=project?.project_type||"fiction";
- PROFILE_FIELDS.forEach(k=>profileSelect("wsProfile"+k.charAt(0).toUpperCase()+k.slice(1),profile[k]||""));
+ PROFILE_FIELDS.forEach(k=>profileSelect("wsProfile"+k.charAt(0).toUpperCase()+k.slice(1),profile[k]||""));$("wsProfileLegacy").value=profile.legacy||"";
  $("wsProjectDialogTitle").textContent=project?"PROJECT SETTINGS":"CREATE A PROJECT";$("wsProjectMessage").textContent="";$("wsProjectDialog").showModal();
 }
 async function saveProject(e){
- e.preventDefault();const id=$("wsProjectId").value;const profile=Object.fromEntries(PROFILE_FIELDS.map(k=>[k,$("wsProfile"+k.charAt(0).toUpperCase()+k.slice(1)).value]));const payload={owner_user_id:user.id,title:$("wsProjectName").value.trim(),project_type:$("wsProjectKind").value,description:PROFILE_PREFIX+JSON.stringify(profile),updated_at:new Date().toISOString()};
+ e.preventDefault();const id=$("wsProjectId").value;const profile=Object.fromEntries(PROFILE_FIELDS.map(k=>[k,$("wsProfile"+k.charAt(0).toUpperCase()+k.slice(1)).value]));profile.legacy=$("wsProfileLegacy").value||"";const payload={owner_user_id:user.id,title:$("wsProjectName").value.trim(),project_type:$("wsProjectKind").value,description:PROFILE_PREFIX+JSON.stringify(profile),updated_at:new Date().toISOString()};
  if(!payload.title){$("wsProjectMessage").textContent="Give your project a name.";return;}
  const button=$("wsSaveProject");button.disabled=true;
  try{let q;if(id)q=await db.from("writing_studio_projects").update(payload).eq("project_id",id).select().single();else q=await db.from("writing_studio_projects").insert(payload).select().single();if(q.error)throw q.error;
