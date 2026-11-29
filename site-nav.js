@@ -44,8 +44,10 @@ window.updateOrlongModeratorLink=async function(user,client){
   }
  }else{studio?.remove();}
  const instagram=nav.querySelector(".nav-social-link");
- if(moderator?.isConnected){if(instagram)nav.insertBefore(moderator,instagram);else if(!moderator.parentElement)nav.append(moderator);}
- if(studio?.isConnected){if(instagram)nav.insertBefore(studio,instagram);else if(!studio.parentElement)nav.append(studio);}
+ // Newly-created links are detached until we append them. Do not gate insertion
+ // on isConnected: that made every first-time icon silently disappear.
+ if(moderator){if(instagram)nav.insertBefore(moderator,instagram);else if(moderator.parentElement!==nav)nav.append(moderator);}
+ if(studio){if(instagram)nav.insertBefore(studio,instagram);else if(studio.parentElement!==nav)nav.append(studio);}
 };
 window.enterBookOnlyMode=function(){
  try{localStorage.setItem("orlongBookOnlyMode","true");localStorage.setItem("edenBookOnlyMode","true");}catch(error){}
@@ -151,7 +153,12 @@ document.addEventListener("DOMContentLoaded",()=>{
     const navClient=window.orlongNavigationClient||window.supabase?.createClient?.("https://kqfwtzrfqsfampqfzoal.supabase.co","sb_publishable_grlK63Et17pEcH5MtwazYA_awTbcfes");
     if(!navClient)return;
     const {data,error}=await navClient.rpc("get_public_orlong_navigation");
-    if(error||!data||!Array.isArray(data.links))return;
+    if(error||!data||!Array.isArray(data.links)){
+     // Managed navigation is optional. Access icons must still be restored.
+     const sessionResult=await navClient.auth.getSession();
+     await window.updateOrlongModeratorLink?.(sessionResult.data?.session?.user||null,navClient);
+     return;
+    }
     const items=data.links.filter(item=>item.enabled!==false).sort((a,b)=>(a.group||"").localeCompare(b.group||"")||(a.order??0)-(b.order??0));
     const makeManagedLink=item=>{const a=makeLink(item.label,item.href,location.pathname===item.href||location.pathname===item.href.replace(/index\\.html$/,""));a.dataset.navigationId=item.id;return a;};
     const primary=[makeManagedLink({id:"book-collection",label:"BOOK COLLECTION",href:"/book-collection/"}),...items.filter(item=>item.group==="primary"&&item.href!=="/book-collection/").map(makeManagedLink)];
@@ -183,8 +190,10 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(accountButton)orderedElements.push(accountButton);
     orderedElements.push(instagram);
     navLinks.replaceChildren(...orderedElements);
-    navClient.auth.getSession().then(({data})=>window.updateOrlongModeratorLink?.(data?.session?.user||null,navClient)).catch(()=>{});
-    navClient.auth.getSession().then(({data})=>window.updateOrlongModeratorLink?.(data?.session?.user||null,navClient)).catch(()=>{});
+    // Re-check access after replaceChildren(), which removes any icons that
+    // were inserted during the initial page load.
+    const sessionResult=await navClient.auth.getSession();
+    await window.updateOrlongModeratorLink?.(sessionResult.data?.session?.user||null,navClient);
    }catch(error){console.warn("Managed Orlong navigation could not load:",error);}
   };
   window.applyOrlongManagedNavigation=loadManagedNavigation;
