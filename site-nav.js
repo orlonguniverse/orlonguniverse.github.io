@@ -79,8 +79,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.body.classList.toggle("light",saved==="light");
   document.body.classList.toggle("dark",saved==="dark");
  }
- // Build the same navigation on every page from one shared template.
- const navLinks=document.querySelector(".topbar-right, .top-actions, .rr-links");
+ // Build the same navigation on standard site headers. The compact Reading Room header keeps its layout, but its account button is wired below.
+ const navLinks=document.querySelector(".topbar-right, .top-actions");
  if(navLinks&&!navLinks.dataset.orlongGrouped){
   const accountButton=navLinks.querySelector("#openAccountButton, #mainAccountButton, .nav-account-button");
   const statsLink=[...navLinks.querySelectorAll("a")].find(a=>/MY STATISTICS/i.test(a.textContent)||/account\.html(?:#dashboard|\?)/i.test(a.getAttribute("href")||""))||document.createElement("a");
