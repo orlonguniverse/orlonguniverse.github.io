@@ -18,7 +18,7 @@ async function init(){
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  const {data,error}=await db.auth.getSession();if(error)throw error;
  if(data.session){user=data.session.user;await enterStudio();}else{$("wsAccess").hidden=false;}
- db.auth.onAuthStateChange((_event,session)=>{setTimeout(async()=>{if(session?.user){user=session.user;await enterStudio().catch(showError);}else{user=null;$("wsApp").hidden=true;$("wsDenied").hidden=true;$("wsAccess").hidden=false;studioReadyUserId=null;}},0);});
+ db.auth.onAuthStateChange((_event,session)=>{setTimeout(async()=>{if(session?.user){user=session.user;await enterStudio().catch(showError);}else{user=null;$("wsApp").hidden=true;$("wsBootScreen").hidden=true;$("wsDenied").hidden=true;$("wsAccess").hidden=false;studioReadyUserId=null;}},0);});
  bind();
 }
 function bind(){
@@ -76,10 +76,10 @@ async function enterStudio(){
  if(studioEntryPromise&&studioEntryUserId===uid)return studioEntryPromise;
  studioEntryUserId=uid;
  studioEntryPromise=(async()=>{
-  $("wsAccess").hidden=true;$("wsDenied").hidden=true;$("wsApp").hidden=true;status("LOADING YOUR WORKSPACE…");
+  $("wsAccess").hidden=true;$("wsDenied").hidden=true;$("wsBootScreen").hidden=false;$("wsApp").hidden=true;status("LOADING YOUR WORKSPACE…");
   const {data:allowed,error}=await db.rpc("has_writing_studio_access");if(error)throw error;
-  if(!allowed){$("wsDenied").hidden=false;$("wsApp").hidden=true;studioReadyUserId=null;return;}
-  await loadProjects();$("wsApp").hidden=false;studioReadyUserId=uid;status("PRIVATE WORKSPACE · CONNECTED");
+  if(!allowed){$("wsBootScreen").hidden=true;$("wsDenied").hidden=false;$("wsApp").hidden=true;studioReadyUserId=null;return;}
+  await loadProjects();$("wsBootScreen").hidden=true;$("wsApp").hidden=false;studioReadyUserId=uid;status("PRIVATE WORKSPACE · CONNECTED");
  })();
  try{return await studioEntryPromise;}finally{studioEntryPromise=null;studioEntryUserId=null;}
 }
@@ -117,6 +117,7 @@ function insertPlanningPrompt(kind){const p=planningPrompt(kind),el=$("wsPlannin
 function initRichEditor(){
  if(!window.Quill){$("wsRichEditor").hidden=true;$("wsEditorText").classList.remove("ws-legacy-buffer");$("wsEditorText").placeholder="Rich-text engine unavailable. You can still edit plain text; try refreshing to restore formatting tools.";return;}
  quill=new Quill("#wsRichEditor",{theme:"snow",placeholder:"Import or paste an existing draft here to begin revising. Your changes save automatically.",formats:["bold","italic","underline","strike","header","blockquote","list","link","align","indent"],modules:{toolbar:false,history:{delay:1000,maxStack:150,userOnly:true}}});
+ const editable=$("wsRichEditor").querySelector(".ql-editor");if(editable){editable.setAttribute("role","textbox");editable.setAttribute("aria-label","Manuscript text");editable.setAttribute("aria-multiline","true");editable.setAttribute("spellcheck","true");editable.setAttribute("autocapitalize","sentences");}
  quill.on("text-change",()=>{syncEditorBuffer();if(activeDocument){updateEditorMetrics();scheduleSave();scheduleAnalysis();}});
 }
 function editorHtml(){return quill?quill.getSemanticHTML():plainTextToHtml($("wsEditorText").value);}
