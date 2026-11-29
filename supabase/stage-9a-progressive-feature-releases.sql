@@ -61,6 +61,7 @@ values
 
 ('events','events',null,'Events & announcements','Public event pages, announcements, activities and rewards.',array['/events.html','/event/'],false,60,false),
 ('community','community',null,'Community hub','Public community pages and reader participation spaces.',array['/community/'],false,70,false),
+('early-access','early-access',null,'Early Access Programme','The private invited-reader area, founding-reader missions and testing experience.',array['/early-access/'],false,75,false),
 ('easter-eggs','easter-eggs',null,'Easter eggs & discoveries','Hidden interactions, reveal animations and secret rewards.',array[]::text[],false,80,false),
 ('soundtrack','soundtrack',null,'Site-wide soundtrack','Global music player and ambient audio controls.',array[]::text[],false,82,false),
 ('site-extras','site-extras',null,'Website extras & interactive features','Optional public-facing extras not covered by another group.',array[]::text[],false,90,false),
