@@ -88,6 +88,7 @@ security definer
 set search_path = public, pg_temp
 as $$
   select coalesce(public.is_reader_moderator(),false)
+    or exists (select 1 from public.writing_studio_projects p where p.owner_user_id=auth.uid())
     or exists (
       select 1
       from public.writing_studio_memberships m
