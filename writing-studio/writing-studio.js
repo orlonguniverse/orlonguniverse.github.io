@@ -287,14 +287,14 @@ function renderIntelEntries(kind,rows=[]){
  rows.forEach(values=>{
   const card=document.createElement("div");card.className="ws-intel-entry";
   const top=document.createElement("div");top.className="ws-intel-entry-top";
-  const title=document.createElement("strong");title.textContent=values[0]||"New entry";
+  const title=document.createElement("strong");const titleIndex=kind==="timeline"?1:0;title.textContent=values[titleIndex]||"New entry";
   const remove=document.createElement("button");remove.type="button";remove.className="ws-intel-remove";remove.textContent="REMOVE";remove.addEventListener("click",()=>{card.remove();updateManuscriptIntelCounts();});
   top.append(title,remove);card.append(top);
   const fields=document.createElement("div");fields.className="ws-intel-entry-fields";
   INTEL_FIELDS[kind].forEach(([key,placeholder],index)=>{
    const input=document.createElement("input");input.type="text";input.dataset.intelField=key;input.placeholder=placeholder;input.value=values[index]||"";
-   if(index===0)input.classList.add("primary-field");
-   input.addEventListener("input",()=>{if(index===0)title.textContent=input.value||"New entry";updateManuscriptIntelCounts();});
+   if(index===titleIndex)input.classList.add("primary-field");
+   input.addEventListener("input",()=>{if(index===titleIndex)title.textContent=input.value||"New entry";updateManuscriptIntelCounts();});
    fields.append(input);
   });
   card.append(fields);host.append(card);
