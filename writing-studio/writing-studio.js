@@ -401,7 +401,7 @@ function runAnalysis(show=true){
   row.append(actions);list.append(row);
  });
  const restore=$("wsRestoreDismissed");if(restore){restore.hidden=!dismissed.length;restore.textContent=dismissed.length?"RESTORE "+dismissed.length+" DISMISSED":"";}
- const context=$("wsAnalysisContext");if(context){const subject=String(activeProject?.description||"").trim(),brief=String(activeProject?.editorial_brief||"").trim();context.hidden=!(subject||brief);context.replaceChildren();if(subject||brief){const label=document.createElement("strong");label.textContent="YOUR READER & PURPOSE PROFILE";const copy=document.createElement("p");copy.textContent=[subject,brief].filter(Boolean).join(" · ");context.append(label,copy);}}
+ const context=$("wsAnalysisContext");if(context){const subject=String(projectProfileText(activeProject)||"").trim(),brief=String(activeProject?.editorial_brief||"").trim();context.hidden=!(subject||brief);context.replaceChildren();if(subject||brief){const label=document.createElement("strong");label.textContent="YOUR READER & PURPOSE PROFILE";const copy=document.createElement("p");copy.textContent=[subject,brief].filter(Boolean).join(" · ");context.append(label,copy);}}
  applyEditorialHighlights(filtered,text);
  if(show)status("ANALYSIS COMPLETE · "+visible.length+" SUGGESTIONS");return {issues,wordCount:allWords.length,sentences:sentences.length,readability};
 }
