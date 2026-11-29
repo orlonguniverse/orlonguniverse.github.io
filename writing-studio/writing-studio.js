@@ -7,7 +7,7 @@ function quizValues(){return [1,2,3].map(n=>({question:$("wsQuizQ"+n).value.trim
 function renderQuiz(items){const a=Array.isArray(items)?items:[];[1,2,3].forEach((n,i)=>{const q=a[i]||{};$("wsQuizQ"+n).value=q.question||"";let opts=Array.isArray(q.options)?q.options:[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];for(let k=1;k<=4;k++){const o=opts[k-1]||{};$("wsQuizQ"+n+"O"+k).value=o.text||o.label||"";$("wsQuizQ"+n+"C"+k).checked=!!(o.correct??o.is_correct);}});$("wsQuizStatus").textContent="Quiz is saved with this chapter.";}
 function quizForExport(items){return (Array.isArray(items)?items:[]).map(q=>{if(Array.isArray(q.options))return q;const opts=[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];while(opts.length<4)opts.push({text:"",correct:false});return {question:q.question||"",options:opts};});}
 
-const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve(),studioEntryPromise=null,studioEntryUserId=null,studioReadyUserId=null,activeProjectRole="owner",activeDocumentRole="owner",suggestionSelectionStart=null,suggestionSelectedText=null;activeProjectRole="owner";activeDocumentRole="owner";
+const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve(),studioEntryPromise=null,studioEntryUserId=null,studioReadyUserId=null,activeProjectRole="owner",activeDocumentRole="owner",suggestionSelectionStart=null,suggestionSelectedText=null;
 const status=message=>{$("wsSaveState").textContent=message;const focusState=$("wsFocusSaveState");if(focusState)focusState.textContent=message;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const words=s=>(String(s||"").match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[]);
@@ -98,7 +98,7 @@ function bind(){
  $("wsSaveQuiz").addEventListener("click",()=>saveDocument().then(()=>$("wsQuizStatus").textContent="Quiz saved with this chapter.").catch(showError));
  $("wsCommentForm").addEventListener("submit",postDocumentComment);
  $("wsSuggestionForm").addEventListener("submit",submitDocumentSuggestion);
- $("wsSuggestionOriginal").addEventListener("input",()=>{suggestionSelectionStart=null;});
+ $("wsSuggestionOriginal").addEventListener("input",()=>{suggestionSelectionStart=null;suggestionSelectedText=null;});
  $("wsUseSelection").addEventListener("mousedown",()=>{const range=quill?.getSelection();if(range&&range.length){suggestionSelectionStart=range.index;suggestionSelectedText=quill.getText(range.index,range.length).trim();}});
  $("wsUseSelection").addEventListener("click",useSelectedTextForSuggestion);
 
@@ -191,7 +191,7 @@ async function submitDocumentSuggestion(event){
  const original=$("wsSuggestionOriginal").value.trim(),replacement=$("wsSuggestionReplacement").value,rationale=$("wsSuggestionRationale").value.trim();
  if(!original||!replacement.trim()){$("wsSuggestionStatus").textContent="Add both the existing text and its proposed replacement.";return;}
  const button=$("wsSuggestionForm").querySelector('button[type="submit"]');button.disabled=true;
- try{const {error}=await db.from("writing_studio_document_suggestions").insert({project_id:activeProject.project_id,document_id:activeDocument.document_id,author_id:user.id,original_text:original,original_start:suggestionSelectionStart,suggested_text:replacement,rationale});if(error)throw error;$("wsSuggestionForm").reset();suggestionSelectionStart=null;$("wsSuggestionStatus").textContent="Suggestion submitted for review.";await loadDocumentCollaboration();}
+ try{const {error}=await db.from("writing_studio_document_suggestions").insert({project_id:activeProject.project_id,document_id:activeDocument.document_id,author_id:user.id,original_text:original,original_start:suggestionSelectionStart,suggested_text:replacement,rationale});if(error)throw error;$("wsSuggestionForm").reset();suggestionSelectionStart=null;suggestionSelectedText=null;$("wsSuggestionStatus").textContent="Suggestion submitted for review.";await loadDocumentCollaboration();}
  catch(err){$("wsSuggestionStatus").textContent=err.message||"Unable to submit suggestion.";}
  finally{button.disabled=false;}
 }
