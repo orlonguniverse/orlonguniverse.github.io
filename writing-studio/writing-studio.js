@@ -96,6 +96,10 @@ function bind(){
  $("wsExportText").addEventListener("click",exportText);
  $("wsExportScrivener").addEventListener("click",()=>exportScrivenerRtf().catch(showError));$("wsExportChapterHtml").addEventListener("click",exportChapterHtml);$("wsExportProjectScrivener").addEventListener("click",()=>exportProjectScrivener().catch(showError));$("wsExportProjectHtml").addEventListener("click",()=>exportProjectHtml().catch(showError));
  $("wsSaveQuiz").addEventListener("click",()=>saveDocument().then(()=>$("wsQuizStatus").textContent="Quiz saved with this chapter.").catch(showError));
+ $("wsCommentForm").addEventListener("submit",postDocumentComment);
+ $("wsSuggestionForm").addEventListener("submit",submitDocumentSuggestion);
+ $("wsUseSelection").addEventListener("click",useSelectedTextForSuggestion);
+
  [1,2,3].flatMap(n=>["wsQuizQ"+n,...[1,2,3,4].flatMap(k=>["wsQuizQ"+n+"O"+k,"wsQuizQ"+n+"C"+k])]).forEach(id=>$(id).addEventListener("input",()=>{$("wsQuizStatus").textContent="Unsaved quiz changes…";scheduleSave();}));
 
  document.querySelectorAll("[data-format]").forEach(b=>{b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",()=>formatRichText(b.dataset.format,b));});
@@ -128,6 +132,88 @@ async function enterStudio(){
  try{return await studioEntryPromise;}finally{studioEntryPromise=null;studioEntryUserId=null;}
 }
 
+
+
+async function loadDocumentCollaboration(){
+ if(!activeDocument)return;
+ const [comments,suggestions]=await Promise.all([
+  db.from("writing_studio_document_comments").select("*").eq("document_id",activeDocument.document_id).order("created_at",{ascending:true}),
+  db.from("writing_studio_document_suggestions").select("*").eq("document_id",activeDocument.document_id).order("created_at",{ascending:false})
+ ]);
+ if(comments.error)throw comments.error;if(suggestions.error)throw suggestions.error;
+ renderDocumentComments(comments.data||[]);renderDocumentSuggestions(suggestions.data||[]);
+}
+function renderDocumentComments(items){
+ const host=$("wsCommentsList");host.replaceChildren();
+ if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="No comments yet. Start the discussion.";host.append(p);return;}
+ items.forEach(item=>{const card=document.createElement("article");card.className="ws-shared-comment";const head=document.createElement("div");head.className="ws-shared-comment-head";const who=document.createElement("strong");who.textContent=item.user_id===user.id?"YOU":"COLLABORATOR";const when=document.createElement("span");when.textContent=formatDate(item.created_at);const body=document.createElement("p");body.textContent=item.body;head.append(who,when);card.append(head,body);host.append(card);});
+}
+function renderDocumentSuggestions(items){
+ const host=$("wsSuggestionsList");host.replaceChildren();
+ if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="No tracked suggestions yet.";host.append(p);return;}
+ items.forEach(item=>{
+  const card=document.createElement("article");card.className="ws-shared-suggestion";
+  const head=document.createElement("div");head.className="ws-shared-suggestion-head";
+  const who=document.createElement("strong");who.textContent=item.author_id===user.id?"YOUR SUGGESTION":"COLLABORATOR SUGGESTION";
+  const state=document.createElement("span");state.className="ws-suggestion-status "+item.status;state.textContent=String(item.status).toUpperCase();head.append(who,state);
+  const compare=document.createElement("div");compare.className="ws-suggestion-compare";
+  const old=document.createElement("div"),oldLabel=document.createElement("small"),oldText=document.createElement("p");oldLabel.textContent="EXISTING TEXT";oldText.textContent=item.original_text;old.append(oldLabel,oldText);
+  const next=document.createElement("div"),nextLabel=document.createElement("small"),nextText=document.createElement("p");nextLabel.textContent="PROPOSED REPLACEMENT";nextText.textContent=item.suggested_text;next.append(nextLabel,nextText);compare.append(old,next);card.append(head,compare);
+  if(item.rationale){const rationale=document.createElement("p");rationale.textContent="Reason: "+item.rationale;card.append(rationale);}
+  if(item.status==="pending"&&(activeDocumentRole==="owner"||activeDocumentRole==="editor")){
+   const actions=document.createElement("div");actions.className="ws-suggestion-actions";
+   const accept=document.createElement("button");accept.type="button";accept.className="primary";accept.textContent="ACCEPT & APPLY";accept.addEventListener("click",()=>resolveDocumentSuggestion(item,"accepted",accept));
+   const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="REJECT";reject.addEventListener("click",()=>resolveDocumentSuggestion(item,"rejected",reject));
+   actions.append(accept,reject);card.append(actions);
+  }
+  host.append(card);
+ });
+}
+async function postDocumentComment(event){
+ event.preventDefault();if(!activeDocument)return;
+ const body=$("wsCommentBody").value.trim();if(!body)return;
+ const button=$("wsCommentForm").querySelector("button[type=submit]");button.disabled=true;
+ try{const {error}=await db.from("writing_studio_document_comments").insert({project_id:activeProject.project_id,document_id:activeDocument.document_id,user_id:user.id,body});if(error)throw error;$("wsCommentBody").value="";$("wsCommentStatus").textContent="Comment posted.";await loadDocumentCollaboration();}
+ catch(err){$("wsCommentStatus").textContent=err.message||"Unable to post comment.";}
+ finally{button.disabled=false;}
+}
+function useSelectedTextForSuggestion(){
+ let selected="";
+ if(quill){const range=quill.getSelection();if(range&&range.length)selected=quill.getText(range.index,range.length).trim();}
+ if(!selected){const s=window.getSelection?.();selected=String(s||"").trim();}
+ if(!selected){$("wsSuggestionStatus").textContent="Select some text in the document first.";return;}
+ $("wsSuggestionOriginal").value=selected;$("wsSuggestionStatus").textContent="Selected text added. Write the replacement below.";
+}
+async function submitDocumentSuggestion(event){
+ event.preventDefault();if(!activeDocument)return;
+ const original=$("wsSuggestionOriginal").value.trim(),replacement=$("wsSuggestionReplacement").value,rationale=$("wsSuggestionRationale").value.trim();
+ if(!original||!replacement.trim()){$("wsSuggestionStatus").textContent="Add both the existing text and its proposed replacement.";return;}
+ const button=$("wsSuggestionForm").querySelector('button[type="submit"]');button.disabled=true;
+ try{const {error}=await db.from("writing_studio_document_suggestions").insert({project_id:activeProject.project_id,document_id:activeDocument.document_id,author_id:user.id,original_text:original,suggested_text:replacement,rationale});if(error)throw error;$("wsSuggestionForm").reset();$("wsSuggestionStatus").textContent="Suggestion submitted for review.";await loadDocumentCollaboration();}
+ catch(err){$("wsSuggestionStatus").textContent=err.message||"Unable to submit suggestion.";}
+ finally{button.disabled=false;}
+}
+async function resolveDocumentSuggestion(item,action,button){
+ if(action==="accepted"){
+  const currentText=quill?quill.getText():editorText(),first=currentText.indexOf(item.original_text);
+  if(first<0){$("wsSuggestionStatus").textContent="The original text could not be found in the current document. Refresh and check the latest version.";return;}
+  if(currentText.indexOf(item.original_text,first+item.original_text.length)>=0){$("wsSuggestionStatus").textContent="The original text appears more than once. Edit the passage manually so the intended location is unambiguous.";return;}
+  if(!quill){$("wsSuggestionStatus").textContent="Tracked replacement requires the rich-text editor to be available.";return;}
+  const previousHtml=editorHtml(),previousSaved=lastSavedContent;
+  quill.deleteText(first,item.original_text.length,"user");quill.insertText(first,item.suggested_text,"user");
+  const newHtml=editorHtml(),newCount=countWords(editorText());button.disabled=true;
+  try{
+   const {data,error}=await db.rpc("resolve_writing_studio_suggestion",{p_suggestion_id:item.suggestion_id,p_action:"accepted",p_new_content:newHtml,p_word_count:newCount,p_expected_updated_at:activeDocument.updated_at});
+   if(error)throw error;
+   activeDocument.content=newHtml;activeDocument.word_count=newCount;activeDocument.updated_at=data.updated_at;lastSavedContent=newHtml;documents=documents.map(d=>d.document_id===activeDocument.document_id?activeDocument:d);updateEditorMetrics();status("SUGGESTION ACCEPTED · DOCUMENT UPDATED");
+  }catch(err){loadRichContent(previousHtml);lastSavedContent=previousSaved;$("wsSuggestionStatus").textContent=err.message||"Unable to apply this suggestion.";button.disabled=false;return;}
+ }else{
+  button.disabled=true;
+  try{const {error}=await db.rpc("resolve_writing_studio_suggestion",{p_suggestion_id:item.suggestion_id,p_action:"rejected",p_new_content:null,p_word_count:null,p_expected_updated_at:null});if(error)throw error;}
+  catch(err){$("wsSuggestionStatus").textContent=err.message||"Unable to reject this suggestion.";button.disabled=false;return;}
+ }
+ await loadDocumentCollaboration();
+}
 
 async function applyProjectPermissions(){
  const owner=activeProject?.owner_user_id===user?.id;
@@ -792,7 +878,7 @@ async function openDocument(id){
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=target.title;$("wsDocumentType").value=target.document_type;$("wsChapterNumber").value=target.chapter_number??"";$("wsSequenceOrder").value=target.sequence_order??0;
  loadRichContent(target.content||"");lastSavedContent=editorHtml();
- $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);await applyDocumentPermissions();rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status(activeDocumentRole==="reviewer"?"REVIEWER ACCESS · READ ONLY":activeDocumentRole==="editor"?"EDITOR ACCESS · CHANGES SAVED":"DOCUMENT OPEN · SAVED");showInsight("analysis");
+ $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);await applyDocumentPermissions();await loadDocumentCollaboration();rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status(activeDocumentRole==="reviewer"?"REVIEWER ACCESS · READ ONLY":activeDocumentRole==="editor"?"EDITOR ACCESS · CHANGES SAVED":"DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
 async function showProject(){if(hasPendingDocumentChanges())await saveDocument();await loadProjectInvitations();studioView="project";rememberLocation(activeProject?.project_id,activeDocument?.document_id||null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();updateContextualReviewTarget();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
