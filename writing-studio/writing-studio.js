@@ -406,11 +406,13 @@ function renderAiProposals(request){
   const tag=document.createElement("span");tag.textContent=p.focus||"EDITORIAL EDIT";top.append(title,tag);
   const reason=document.createElement("p");reason.className="ws-ai-reason";reason.textContent=p.reason||"A possible alternative for this passage.";
   const before=document.createElement("div");before.className="ws-ai-version";const beforeLabel=document.createElement("strong");beforeLabel.textContent="ORIGINAL";const beforeText=document.createElement("p");beforeText.textContent=request.selected;before.append(beforeLabel,beforeText);
-  const after=document.createElement("div");after.className="ws-ai-version proposed";const afterLabel=document.createElement("strong");afterLabel.textContent="AI PROPOSAL";const afterText=document.createElement("p");afterText.textContent=String(p.text||"");after.append(afterLabel,afterText);
+  const after=document.createElement("div");after.className="ws-ai-version proposed";const afterLabel=document.createElement("strong");afterLabel.textContent="EDIT THIS PROPOSAL BEFORE APPLYING";const afterText=document.createElement("textarea");afterText.className="ws-ai-proposal-text";afterText.value=String(p.text||"");afterText.rows=Math.min(12,Math.max(4,afterText.value.split("\\n").length));after.append(afterLabel,afterText);
+  const score=document.createElement("p");score.className="ws-ai-projected-score";
+  const updateScore=()=>{p.text=afterText.value;const projected=readabilityAnalysis(request.whole.slice(0,request.start)+p.text+request.whole.slice(request.end)).score;const baseline=readabilityAnalysis(request.whole).score;score.textContent="PROJECTED DOCUMENT READABILITY · "+(projected===null?"—":projected+"/100")+(baseline===null?"":" · "+(projected-baseline>=0?"+":"")+(projected-baseline)+" POINTS")+(projected!==null&&projected>=Number($("wsAiTarget").value)?" · GOAL REACHED":"");apply.disabled=!p.text.trim();};
   const controls=document.createElement("div");controls.className="ws-ai-proposal-actions";
   const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS VERSION";apply.disabled=!p.text?.trim();apply.addEventListener("click",()=>applyAiProposal(request,p,apply));
   const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="COPY";copy.addEventListener("click",()=>navigator.clipboard?.writeText(p.text||"").then(()=>{$("wsAiScopeHint").textContent="Proposal copied."}).catch(()=>{$("wsAiScopeHint").textContent="Clipboard unavailable."}));
-  controls.append(apply,copy);card.append(top,reason,before,after,controls);host.append(card);
+  afterText.addEventListener("input",updateScore);controls.append(apply,copy);card.append(top,reason,before,after,score,controls);updateScore();host.append(card);
  });
 }
 function applyAiProposal(request,proposal,button){
