@@ -185,6 +185,36 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 .account-subsection>.panel{margin:0;border:0;border-top:1px solid #ffffff12;background:transparent}
 @media(max-width:560px){.account-subsection>summary{align-items:flex-start;flex-wrap:wrap}.account-subsection>summary small{flex-basis:calc(100% - 40px);order:3;margin-left:0}}
 
+
+/* Simple, guided reader account onboarding */
+.auth-panel{max-width:540px;padding:clamp(22px,4vw,38px);border-color:#398cff45;background:linear-gradient(155deg,#14243a,#0e1929 62%)}
+.auth-welcome-mark{display:inline-flex;padding:7px 10px;border:1px solid #398cff66;color:var(--blue-light);font-size:9px;letter-spacing:1.6px}
+.auth-panel h2{margin:18px 0 8px;font-size:clamp(19px,3vw,24px);letter-spacing:1.2px}
+.auth-intro{margin:0;color:var(--muted);font-size:12px;line-height:1.8}
+.auth-steps{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:23px 0 18px}
+.auth-step{display:flex;align-items:center;gap:10px;padding:12px;background:#0a1422;border:1px solid var(--border);opacity:.55}
+.auth-step.active{opacity:1;border-color:#398cff77;background:#142a43}
+.auth-step>b{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#223b59;color:var(--blue-light);font-size:11px}
+.auth-step span{display:grid;gap:3px}.auth-step strong{font-size:10px;font-weight:600}.auth-step small{font-size:9px;color:var(--muted)}
+.auth-panel .mode-switch{grid-template-columns:1fr 1fr;gap:5px;margin:0 0 19px;padding:4px;border:1px solid var(--border);background:#080f1b}
+.auth-panel .mode-switch button{min-height:44px;padding:9px 7px;font-size:9px;line-height:1.5;letter-spacing:.5px}
+.auth-panel .mode-switch button.active{border-color:var(--blue);background:#172b43;color:#fff}
+.auth-panel label{margin:16px 0 7px;color:#d5e5fa;font-size:11px}
+.auth-optional{color:var(--muted);font-size:9px;font-weight:400}
+.auth-panel input{min-height:46px;border-radius:3px;font-size:13px}
+.auth-panel input:focus{outline:2px solid #398cff88;outline-offset:1px;border-color:var(--blue)}
+.auth-password-wrap{position:relative;display:flex;align-items:center}
+.auth-password-wrap input{padding-right:72px}
+.auth-password-toggle{position:absolute;right:8px;min-width:54px;padding:8px;border:1px solid var(--border);background:#1b2b40;color:var(--blue-light);font-size:9px;letter-spacing:.8px;cursor:pointer}
+.auth-field-hint{margin:7px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.auth-panel .primary{min-height:48px;margin-top:21px;border-radius:3px;font-size:11px;font-weight:600;letter-spacing:1px}
+.auth-panel .primary:disabled{opacity:.65;cursor:wait}
+.auth-status{margin:16px 0 0;padding:12px 13px;border:1px solid var(--border);background:#091321;color:var(--muted);font-size:11px;line-height:1.7}
+.auth-status[data-state="success"]{border-color:#57b58c77;color:#a8e4c8;background:#10271f}
+.auth-status[data-state="error"]{border-color:#d8797977;color:#ffc1c1;background:#2a171b}
+.auth-privacy-note{margin:12px 0 0;color:var(--muted);font-size:10px;line-height:1.7}
+@media(max-width:480px){.auth-panel{padding:20px 16px}.auth-steps{gap:6px}.auth-step{padding:9px 7px;gap:7px}.auth-step small{font-size:8px}.auth-panel .mode-switch button{font-size:8px}}
+
 </style>
 <link rel="stylesheet" href="../../site-nav.css?v=stage-8i2"><style>.founding-reader-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.founding-reader-actions button{margin-top:0}.founding-reader-settings .status{margin:12px 0}@media(max-width:600px){.founding-reader-actions button{width:100%}}</style><link rel="stylesheet" href="../../site-nav.css?v=stage-8i2">
 </head><body>
@@ -207,9 +237,22 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 <p class="muted">Visiting the Early Access programme? You can open its private page here. You'll need to sign in and have an active invitation to enter.</p>
 <a class="secondary" href="../../early-access/">OPEN EARLY ACCESS PAGE →</a>
 </section>
-<section class="panel auth-panel" id="authPanel"><h2 id="authHeading">YOUR READER ACCOUNT</h2><p class="muted" id="authMessage" aria-live="polite">Sign in to see your personal reading statistics, or create a free account to start tracking your activity.</p>
-<div class="mode-switch" role="group" aria-label="Account action"><button type="button" class="active" data-mode="signin">SIGN IN</button><button type="button" data-mode="signup">CREATE ACCOUNT</button></div>
-<form id="authForm"><div id="nameField" hidden><label for="displayName">Display name (optional)</label><input id="displayName" maxlength="40" autocomplete="nickname" placeholder="How should we address you?"></div><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"><label for="password">Password</label><input id="password" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"><button class="primary" id="authSubmit" type="submit">SIGN IN</button></form><p class="muted">Your statistics are private to your account. Your email address is never shown publicly.</p></section>
+<section class="panel auth-panel" id="authPanel" aria-labelledby="authHeading">
+<div class="auth-welcome-mark" aria-hidden="true">ORLONG READER ACCOUNT</div>
+<h2 id="authHeading">WELCOME TO THE READING ROOM</h2>
+<p class="auth-intro" id="authIntro">Create a free account to read, save your progress and join the community. It only takes a moment.</p>
+<div class="auth-steps" aria-label="How to join"><span class="auth-step active" id="authStepOne"><b>1</b><span><strong>Your details</strong><small>Email and password</small></span></span><span class="auth-step" id="authStepTwo"><b>2</b><span><strong>You're in</strong><small>Open your reader account</small></span></span></div>
+<div class="mode-switch" role="group" aria-label="Choose an account action"><button type="button" class="active" data-mode="signup" aria-pressed="true">NEW READER · JOIN FREE</button><button type="button" data-mode="signin" aria-pressed="false">I ALREADY HAVE AN ACCOUNT</button></div>
+<form id="authForm" novalidate>
+<div id="nameField"><label for="displayName">What should we call you? <span class="auth-optional">(optional)</span></label><input id="displayName" maxlength="40" autocomplete="nickname" placeholder="Your display name"></div>
+<label for="email">Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com" inputmode="email">
+<label for="password">Create a password</label><div class="auth-password-wrap"><input id="password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"><button type="button" id="togglePassword" class="auth-password-toggle" aria-label="Show password" aria-pressed="false">SHOW</button></div>
+<p class="auth-field-hint" id="passwordHint">Use at least 8 characters. Keep it somewhere safe so you can sign in again.</p>
+<button class="primary" id="authSubmit" type="submit">CREATE MY FREE ACCOUNT</button>
+</form>
+<p class="auth-status" id="authMessage" role="status" aria-live="polite">No payment or subscription required. Your reading activity is private to your account.</p>
+<p class="auth-privacy-note">Your email address is never shown publicly. Already registered? Choose “I already have an account” above to sign in.</p>
+</section>
 <section id="dashboard" hidden>
 <p id="dashboardMessage" class="muted" role="status" aria-live="polite" hidden></p>
 <section class="panel dashboard-overview" id="overviewPanel" aria-labelledby="overviewHeading">
