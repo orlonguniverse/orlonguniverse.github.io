@@ -294,26 +294,24 @@ function insertLinePrefix(prefix){
 function editorUndo(){if(quill){quill.focus();quill.history.undo();}}
 function editorRedo(){if(quill){quill.focus();quill.history.redo();}}
 function findNext(){
- const el=$("wsEditorText"),needle=$("wsFindText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
- const value=el.value,from=el.selectionEnd;let at=value.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase(),from);
+ const needle=$("wsFindText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
+ const value=editorText(),range=quill.getSelection(),from=range?range.index+range.length:0;let at=value.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase(),from);
  if(at<0)at=value.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase(),0);
  if(at<0){$("wsFindStatus").textContent="No match found.";return;}
- el.focus();el.setSelectionRange(at,at+needle.length);$("wsFindStatus").textContent="Match selected · "+(at+1)+" of "+value.length+" characters";
+ quill.focus();quill.setSelection(at,needle.length,"user");$("wsFindStatus").textContent="Match selected · "+(at+1)+" of "+value.length+" characters";
 }
 function replaceOne(){
- const el=$("wsEditorText"),needle=$("wsFindText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
- if(el.selectionEnd>el.selectionStart&&el.value.slice(el.selectionStart,el.selectionEnd).toLocaleLowerCase()===needle.toLocaleLowerCase())el.setRangeText($("wsReplaceText").value,el.selectionStart,el.selectionEnd,"end");
- else{findNext();if(el.selectionEnd>el.selectionStart)el.setRangeText($("wsReplaceText").value,el.selectionStart,el.selectionEnd,"end");}
- scheduleSave();updateEditorMetrics();scheduleAnalysis();
+ const needle=$("wsFindText").value,replacement=$("wsReplaceText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
+ let range=quill.getSelection();if(!range||!range.length){findNext();range=quill.getSelection();}
+ if(range&&range.length){const fmt=quill.getFormat(range.index,range.length);quill.deleteText(range.index,range.length,"user");quill.insertText(range.index,replacement,fmt,"user");quill.setSelection(range.index+replacement.length,0,"silent");}
 }
 function replaceAll(){
- const el=$("wsEditorText"),needle=$("wsFindText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
- const escaped=needle.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),regex=new RegExp(escaped,"gi"),matches=el.value.match(regex)||[];
+ const needle=$("wsFindText").value,replacement=$("wsReplaceText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
+ const text=editorText(),escaped=needle.replace(/[.*+?^|()[\]\\]/g,"\\$&"),matches=[...text.matchAll(new RegExp(escaped,"gi"))];
  if(!matches.length){$("wsFindStatus").textContent="No matches found.";return;}
- el.value=el.value.replace(regex,$("wsReplaceText").value);$("wsFindStatus").textContent=matches.length+" replacement(s) made.";
- scheduleSave();updateEditorMetrics();scheduleAnalysis();
+ matches.reverse().forEach(m=>{const fmt=quill.getFormat(m.index,m[0].length);quill.deleteText(m.index,m[0].length,"user");quill.insertText(m.index,replacement,fmt,"user");});
+ $("wsFindStatus").textContent=matches.length+" replacement(s) made.";
 }
-
 function applyEditorPreferences(){
  const el=$("wsRichEditor .ql-editor");if(!el)return;
  el.style.fontFamily=$("wsFontFamily").value==="sans"?"Inter,Arial,sans-serif":$("wsFontFamily").value==="mono"?"ui-monospace,Consolas,monospace":'"Source Serif 4",Georgia,serif';
@@ -334,7 +332,7 @@ async function importDocument(file){
 async function exportDocx(){
  if(!activeDocument)return;if(!window.docx)throw new Error("The Word export component did not load. Check your connection and try again.");
  const {Document,Paragraph,TextRun,Packer,HeadingLevel}=window.docx;
- const lines=$("wsEditorText").value.split(/\r?\n/),children=lines.map(line=>{
+ const lines=editorText().split(/\r?\n/),children=lines.map(line=>{
   const heading=line.match(/^(#{1,3})\s+(.*)$/);
   if(heading)return new Paragraph({text:heading[2],heading:heading[1].length===1?HeadingLevel.HEADING_1:heading[1].length===2?HeadingLevel.HEADING_2:HeadingLevel.HEADING_3,spacing:{after:180}});
   if(/^>\s?/.test(line))return new Paragraph({text:line.replace(/^>\s?/,""),indent:{left:500},border:{left:{style:"single",size:12,color:"7CA8D8",space:8}}});
@@ -354,7 +352,7 @@ function exportChapterHtml(){if(!activeDocument)return;downloadBlob(new Blob([ma
 function expRtf(text){let out="";for(const ch of String(text||"")){const cp=ch.codePointAt(0);if(ch==="\\")out+="\\\\";else if(ch==="{"||ch==="}")out+="\\"+ch;else if(ch==="\n")out+="\\par\n";else if(cp>127){const units=ch.length===2?[ch.charCodeAt(0),ch.charCodeAt(1)]:[cp];for(const u of units)out+="\\u"+(u>32767?u-65536:u)+"?";}else out+=ch;}return "{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Georgia;}}\\viewkind4\\uc1\\f0\\fs24\\sa180 "+out+"}";}
 function richHtmlToRtf(html){const parsed=new DOMParser().parseFromString(cleanEditorHtml(storedContentToHtml(html)),"text/html");let out="";const walk=n=>{if(n.nodeType===Node.TEXT_NODE){out+=expRtf(n.nodeValue);return;}if(n.nodeType!==Node.ELEMENT_NODE)return;const t=n.tagName;if(t==="BR"){out+="\\line ";return;}if(t==="P"||/^H[1-3]$/.test(t)||t==="BLOCKQUOTE"||t==="LI")out+="\\par ";if(t==="BLOCKQUOTE")out+="\\li360 ";if(/^H[1-3]$/.test(t))out+="\\b\\fs"+(t==="H1"?32:t==="H2"?28:24)+" ";if(t==="LI")out+="\\bullet\\tab ";if(["B","STRONG"].includes(t))out+="\\b ";if(["I","EM"].includes(t))out+="\\i ";if(t==="U")out+="\\ul ";if(t==="S")out+="\\strike ";[...n.childNodes].forEach(walk);if(["B","STRONG"].includes(t))out+="\\b0 ";if(["I","EM"].includes(t))out+="\\i0 ";if(t==="U")out+="\\ul0 ";if(t==="S")out+="\\strike0 ";if(t==="BLOCKQUOTE")out+="\\li0 ";};[...parsed.body.childNodes].forEach(walk);return "{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Georgia;}}\\viewkind4\\uc1\\f0\\fs24\\sa180 "+out+"}";}
 function expDownloadRtf(doc){downloadBlob(new Blob([expRtf((doc.title||"Untitled")+"\n\n")+richHtmlToRtf(doc.content||"")],{type:"application/rtf"}),expName(doc.title)+".rtf");}
-async function exportScrivenerRtf(){if(!activeDocument)return;await saveDocument();expDownloadRtf({...activeDocument,title:$("wsDocumentTitle").value,content:$("wsEditorText").value});}
+async function exportScrivenerRtf(){if(!activeDocument)return;await saveDocument();expDownloadRtf({...activeDocument,title:$("wsDocumentTitle").value,content:editorHtml()});}
 async function exportProjectScrivener(){if(!activeProject||!window.JSZip)throw new Error("ZIP export library did not load. Check your connection.");if(activeDocument)await saveDocument();const zip=new JSZip(),root=zip.folder("Scrivener Import - "+expName(activeProject.title)),manuscript=root.folder("Manuscript"),research=root.folder("Research and Notes"),docs=[...documents].sort((a,b)=>(a.sequence_order||0)-(b.sequence_order||0)||(a.chapter_number||0)-(b.chapter_number||0));docs.forEach(d=>{const folder=["chapter","essay"].includes(d.document_type)?manuscript:research;const prefix=d.document_type==="chapter"&&d.chapter_number?"Chapter "+String(d.chapter_number).padStart(3,"0")+" - ":"";folder.file(prefix+expName(d.title)+".rtf",expRtf(d.title+"\n\n")+richHtmlToRtf(d.content||""));folder.file(prefix+expName(d.title)+".txt",docText(d));});root.file("Chapter Quizzes.json",JSON.stringify(docs.filter(d=>(d.quiz_questions||[]).some(q=>q.question?.trim())).map(d=>({chapter:d.chapter_number,title:d.title,questions:d.quiz_questions})),null,2));root.file("READ ME - Scrivener Import.txt","Import the RTF files into Scrivener using File > Import > Files, or drag the folders into the Binder. RTF files preserve Unicode text and paragraph breaks. TXT backups and quiz metadata are also included. This interchange pack is not a native .scriv project.\n\nProject: "+activeProject.title);downloadBlob(await zip.generateAsync({type:"blob"}),expName(activeProject.title)+"-Scrivener-Import.zip");}
 async function exportProjectHtml(){if(!activeProject||!window.JSZip)throw new Error("ZIP export library did not load. Check your connection.");if(activeDocument)await saveDocument();const zip=new JSZip(),root=zip.folder(expName(activeProject.title)+"-HTML-Chapters"),docs=[...documents].sort((a,b)=>(a.sequence_order||0)-(b.sequence_order||0)||(a.chapter_number||0)-(b.chapter_number||0));docs.forEach(d=>root.file((d.chapter_number?"Chapter-"+String(d.chapter_number).padStart(3,"0")+"-":"")+expName(d.title)+".html",makeChapterHtml(d)));root.file("README.txt","Self-contained Orlong chapter HTML files with embedded styling and any saved three-question quiz. Open a file in a browser or adapt the template for the Reading Room.");downloadBlob(await zip.generateAsync({type:"blob"}),expName(activeProject.title)+"-HTML-Chapters.zip");}
 
