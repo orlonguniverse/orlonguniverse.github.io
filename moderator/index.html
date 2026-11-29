@@ -249,6 +249,21 @@
 <div id="readerResetResults" class="reader-reset-results"><p class="hint">Search for a reader to see available reset actions.</p></div>
 <div class="reset-history"><div class="catalogue-heading"><div><p class="eyebrow">ADMINISTRATION AUDIT</p><h2>RECENT RESETS</h2></div><button type="button" class="secondary" id="refreshResetLog">REFRESH</button></div><div id="readerResetLog"><p class="hint">Reset history will appear here.</p></div></div>
 </section>
+<section class="mod-panel" id="featuresPanel">
+<div class="panel-heading"><div><p class="eyebrow">PROGRESSIVE PUBLIC RELEASES</p><h2>WEBSITE FEATURE TOGGLES</h2><p>Keep unreleased experiences hidden, then reveal them whenever you choose. A parent switch controls its entire group; child switches let you release individual pieces.</p></div></div>
+<div class="feature-release-summary"><div><strong>LAUNCH MODE</strong><span>Reading Room only</span></div><p>New features are created OFF by default. Turning a group off hides its pages and blocks direct visits. Reader data and feature content are preserved.</p></div>
+<div class="feature-release-toolbar"><div><strong>YOUR RELEASE SWITCHES</strong><span id="featureCount">Loading switches…</span></div><button class="secondary" type="button" id="refreshSiteFeatures">REFRESH</button></div>
+<p id="siteFeatureStatus" class="hint" role="status">Connecting to the feature registry…</p>
+<div id="siteFeatureGroups" class="feature-release-groups"></div>
+<div class="feature-create-panel"><p class="eyebrow">FUTURE-PROOF FEATURE REGISTRY</p><h3>ADD A NEW WEBSITE FEATURE</h3><p class="hint">When you invent something new, add its switch here. Use a parent to place it inside an existing chunk, or leave the parent blank to create a new group. Add route paths to protect whole pages, and add a <code>data-site-feature="your-feature-id"</code> marker to any individual section that should be hidden separately.</p>
+<form id="featureAddForm" class="feature-create-form">
+<label>FEATURE ID<input id="featureNewId" required maxlength="80" pattern="[a-z0-9][a-z0-9._-]{1,79}" placeholder="e.g. explore-eden.new-game"></label>
+<label>DISPLAY NAME<input id="featureNewLabel" required maxlength="100" placeholder="e.g. Creature Discovery"></label>
+<label>ADD INSIDE AN EXISTING GROUP<select id="featureNewParent"><option value="">Create a new top-level group</option></select><small id="featureNewGroupHint">This creates a new top-level release group.</small></label>
+<label>SHORT DESCRIPTION<input id="featureNewDescription" maxlength="300" placeholder="What will readers discover?"></label>
+<label>PROTECTED PAGE PATHS<input id="featureNewRoutes" placeholder="/new-feature/ , /new-feature/index.html"><small>Comma-separated paths. Use a full page path for direct-link protection.</small></label>
+<div class="form-actions"><button class="primary" type="submit">＋ ADD FEATURE SWITCH</button></div>
+</form></div><p id="featureSaveStatus" class="hint" role="status" aria-live="polite"></p></section>
 </main>
 <section id="accessDenied" class="denied" hidden><p class="eyebrow">RESTRICTED AREA</p><h1>MODERATOR ACCESS REQUIRED</h1><p>This workspace is only available to authorised Orlong moderators.</p><a href="../books/trials-of-eden/account.html">RETURN TO YOUR ACCOUNT</a></section>
 <dialog id="cropDialog" class="crop-dialog"><div class="crop-head"><div><p class="eyebrow">ARTWORK PREPARATION</p><h2>POSITION YOUR ARTWORK</h2></div><button type="button" id="closeCrop" class="secondary">CLOSE</button></div><p class="hint">Drag the image to reposition it. Use the zoom slider to frame the subject. The final card image is portrait 2:3.</p><div class="crop-stage" id="cropStage"><canvas id="cropCanvas" width="450" height="675"></canvas></div><label class="zoom-label">ZOOM <input id="cropZoom" type="range" min="1" max="3.5" step=".01" value="1"></label><div class="form-actions"><button type="button" class="primary" id="applyCrop">USE THIS ARTWORK</button></div></dialog>
