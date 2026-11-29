@@ -281,7 +281,15 @@ function renderProjectInvitations(items){
   detail.textContent=(item.scope==="project"?"Entire project":("Document: "+(doc?.title||"Selected document")))+" · "+String(item.access_role||"reviewer").toUpperCase()+" · "+item.redemption_count+"/"+item.max_uses+" used"+(item.expires_at?" · Expires "+formatDate(item.expires_at):" · No expiry");
   state.className="ws-invite-state"+(item.is_active?"":" revoked");state.textContent=item.is_active?"ACTIVE":"REVOKED";
   info.append(title,detail,state);row.append(info);
-  if(item.is_active){const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="REVOKE";revoke.addEventListener("click",async()=>{if(!confirm("Revoke this invitation? Anyone who redeemed it will immediately lose the access granted by this code."))return;revoke.disabled=true;try{const {error}=await db.rpc("revoke_writing_studio_invite",{p_invitation_id:item.invitation_id});if(error)throw error;await loadProjectInvitations();}catch(err){revoke.disabled=false;$("wsInviteStatus").textContent=err.message;}});row.append(revoke);}
+  if(item.is_active){
+   const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="REVOKE";
+   revoke.addEventListener("click",async()=>{if(!confirm("Revoke this invitation? Anyone who redeemed it will immediately lose the access granted by this code."))return;revoke.disabled=true;try{const {error}=await db.rpc("revoke_writing_studio_invite",{p_invitation_id:item.invitation_id});if(error)throw error;await loadProjectInvitations();}catch(err){revoke.disabled=false;$("wsInviteStatus").textContent=err.message;}});
+   row.append(revoke);
+  }else{
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary danger";remove.textContent="DELETE HISTORY";
+   remove.addEventListener("click",async()=>{if(!confirm("Permanently delete this revoked invitation and its old membership records? Access has already been removed. This cannot be undone."))return;remove.disabled=true;remove.textContent="DELETING…";try{const {data:result,error}=await db.rpc("delete_revoked_writing_studio_invite",{p_invitation_id:item.invitation_id});if(error)throw error;if(!result?.success)throw new Error(result?.message||"The invitation could not be deleted.");await loadProjectInvitations();}catch(err){remove.disabled=false;remove.textContent="DELETE HISTORY";$("wsInviteStatus").textContent=err.message||"Unable to delete this invitation."; }});
+   row.append(remove);
+  }
   host.append(row);
  });
 }
