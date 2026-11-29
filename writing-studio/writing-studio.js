@@ -219,6 +219,11 @@ async function resolveDocumentSuggestion(item,action,button){
 
 async function applyProjectPermissions(){
  const owner=activeProject?.owner_user_id===user?.id;
+ const projectWide=Boolean(activeProjectRole);
+ const guidance=document.querySelector("#wsProjectView > details.project-context");
+ if(guidance)guidance.hidden=!projectWide;
+ $("wsManuscriptIntelligence").hidden=!projectWide;
+ $("wsProjectDescription").hidden=!projectWide;
  $("wsEditProject").hidden=!owner;
  $("wsSaveContext").disabled=!owner;$("wsSaveIntelligence").disabled=!owner;
  $("wsEditorialBrief").readOnly=!owner;$("wsContinuityNotes").readOnly=!owner;
