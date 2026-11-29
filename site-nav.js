@@ -8,6 +8,12 @@ window.updateOrlongAccountLabel=function(user){
  button.setAttribute("aria-label",user?"Signed in as "+String(metadataName||emailName||"Reader"):"Sign in");
 };
 window.updateOrlongModeratorLink=async function(user,client){
+ window.orlongNavUser=user||null;window.orlongNavigationClient=client||window.orlongNavigationClient;
+ if(!window.orlongAccessRefreshBound){
+  window.orlongAccessRefreshBound=true;
+  window.addEventListener("focus",()=>{if(window.orlongNavUser&&window.orlongNavigationClient)window.updateOrlongModeratorLink(window.orlongNavUser,window.orlongNavigationClient);});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.orlongNavUser&&window.orlongNavigationClient)window.updateOrlongModeratorLink(window.orlongNavUser,window.orlongNavigationClient);});
+ }
  const nav=document.querySelector(".topbar-right, .top-actions");
  if(!nav)return;
  const remove=(selector)=>nav.querySelector(selector)?.remove();
@@ -38,8 +44,8 @@ window.updateOrlongModeratorLink=async function(user,client){
   }
  }else{studio?.remove();}
  const instagram=nav.querySelector(".nav-social-link");
- if(moderator?.isConnected&&instagram)nav.insertBefore(moderator,instagram);
- if(studio?.isConnected&&instagram)nav.insertBefore(studio,instagram);
+ if(moderator?.isConnected){if(instagram)nav.insertBefore(moderator,instagram);else if(!moderator.parentElement)nav.append(moderator);}
+ if(studio?.isConnected){if(instagram)nav.insertBefore(studio,instagram);else if(!studio.parentElement)nav.append(studio);}
 };
 window.enterBookOnlyMode=function(){
  try{localStorage.setItem("orlongBookOnlyMode","true");localStorage.setItem("edenBookOnlyMode","true");}catch(error){}
