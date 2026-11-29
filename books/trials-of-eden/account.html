@@ -217,7 +217,7 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 
 </style>
 <link rel="stylesheet" href="../../site-nav.css?v=stage-8i2"><style>.founding-reader-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.founding-reader-actions button{margin-top:0}.founding-reader-settings .status{margin:12px 0}@media(max-width:600px){.founding-reader-actions button{width:100%}}</style><link rel="stylesheet" href="../../site-nav.css?v=stage-8i2">
-</head><body>
+<style id="reader-auth-recovery-style">.auth-recovery-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}.auth-recovery-actions button{font-size:9px;letter-spacing:1px;padding:10px 14px}.auth-recovery-actions button[hidden]{display:none!important}</style></head><body>
 <nav class="topbar" aria-label="Main navigation">
   <a href="../../index.html" class="logo">ORLONG</a>
   <div class="topbar-right">
@@ -242,7 +242,7 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 <h2 id="authHeading">WELCOME TO THE READING ROOM</h2>
 <p class="auth-intro" id="authIntro">Create a free account to read, save your progress and join the community. It only takes a moment.</p>
 <div class="auth-steps" aria-label="How to join"><span class="auth-step active" id="authStepOne"><b>1</b><span><strong>Your details</strong><small>Email and password</small></span></span><span class="auth-step" id="authStepTwo"><b>2</b><span><strong>You're in</strong><small>Open your reader account</small></span></span></div>
-<div class="mode-switch" role="group" aria-label="Choose an account action"><button type="button" class="active" data-mode="signup" aria-pressed="true">NEW READER · JOIN FREE</button><button type="button" data-mode="signin" aria-pressed="false">I ALREADY HAVE AN ACCOUNT</button></div>
+<div class="mode-switch" id="authModeSwitch" role="group" aria-label="Choose an account action"><button type="button" class="active" data-mode="signup" aria-pressed="true">NEW READER · JOIN FREE</button><button type="button" data-mode="signin" aria-pressed="false">I ALREADY HAVE AN ACCOUNT</button></div>
 <form id="authForm" novalidate>
 <div id="nameField"><label for="displayName">What should we call you? <span class="auth-optional">(optional)</span></label><input id="displayName" maxlength="40" autocomplete="nickname" placeholder="Your display name"></div>
 <label for="email">Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com" inputmode="email">
@@ -250,6 +250,7 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 <p class="auth-field-hint" id="passwordHint">Use at least 8 characters. Keep it somewhere safe so you can sign in again.</p>
 <button class="primary" id="authSubmit" type="submit">CREATE MY FREE ACCOUNT</button>
 </form>
+<div class="auth-recovery-actions"><button type="button" class="secondary" id="forgotPasswordButton">FORGOT YOUR PASSWORD?</button><button type="button" class="secondary" id="cancelRecoveryButton" hidden>BACK TO SIGN IN</button></div>
 <p class="auth-status" id="authMessage" role="status" aria-live="polite">No payment or subscription required. Your reading activity is private to your account.</p>
 <p class="auth-privacy-note">Your email address is never shown publicly. Already registered? Choose “I already have an account” above to sign in.</p>
 </section>
@@ -382,5 +383,5 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 </div></details>
 </section></main>
 <footer>THE TRIALS OF EDEN · CREATED BY CALLUM MACANN<br><a href="contents.html">Return to book contents</a></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../site-nav.js?v=9a-progressive-release-5"></script><script src="chapters.js"></script><script src="book-structure.js?v=stage-8c1"></script><script src="account.js?v=studio-access-controls-3"></script><script src="../../early-access/early-access-tracker.js?v=stage-4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../site-nav.js?v=9a-progressive-release-5"></script><script src="chapters.js"></script><script src="book-structure.js?v=stage-8c1"></script><script src="account.js?v=reader-auth-recovery-1"></script><script src="../../early-access/early-access-tracker.js?v=stage-4"></script>
 </body></html>
