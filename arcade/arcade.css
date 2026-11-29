@@ -19,3 +19,5 @@
 .engine-help{margin:12px 0 0;color:#899bb9;font-size:8px;letter-spacing:1.2px;line-height:1.8}
 .engine-help span{color:#5ef4e8;padding:0 5px}
 @media(max-width:650px){.engine-test-heading{display:block}.engine-test-actions{margin:14px 0}.engine-hud{gap:12px}.engine-test{padding:16px}}
+
+.engine-guide-link{font-size:8px;letter-spacing:1px;color:#9feee9;text-decoration:underline;text-underline-offset:4px}
