@@ -63,14 +63,35 @@ function applyReaderSize(value) {
   localStorage.setItem("edenFontSize", String(size));
 }
 
-function toggleFocus() {
-  const active = document.body.classList.toggle("focus-mode");
+function setFocusMode(active) {
+  active = Boolean(active);
+  document.body.classList.toggle("focus-mode", active);
+
+  // Keep both controls in sync, including when the preference is restored.
   const button = document.getElementById("readingFocusButton");
-  if (button) button.textContent = active ? "EXIT FOCUS MODE" : "ENTER FOCUS MODE";
+  if (button) {
+    button.textContent = active ? "EXIT DISTRACTION-FREE READING" : "READ WITHOUT DISTRACTIONS";
+    button.setAttribute("aria-pressed", String(active));
+    button.setAttribute("aria-label", active ? "Exit distraction-free reading" : "Read without distractions");
+  }
   const exit = document.querySelector(".focus-exit");
-  if (exit) exit.setAttribute("aria-pressed", String(active));
-  localStorage.setItem("edenFocusMode", String(active));
+  if (exit) {
+    exit.hidden = !active;
+    exit.setAttribute("aria-pressed", String(active));
+  }
+
+  try { localStorage.setItem("edenFocusMode", String(active)); } catch (_) {}
+  if (active) {
+    document.getElementById("chapter")?.scrollIntoView({ behavior: "auto", block: "start" });
+  }
 }
+
+function toggleFocus() {
+  setFocusMode(!document.body.classList.contains("focus-mode"));
+}
+
+// Inline controls in the page call this function by name.
+window.toggleFocus = toggleFocus;
 function toggleBookOnlyMode(force) {
   const active = typeof force === "boolean" ? force : !document.body.classList.contains("book-only-mode");
   document.body.classList.toggle("book-only-mode", active);
@@ -752,7 +773,7 @@ setReadingWidgetState();
 const bookOnlyPreference = localStorage.getItem("orlongBookOnlyMode") === "true" || localStorage.getItem("edenBookOnlyMode") === "true";
 toggleBookOnlyMode(bookOnlyPreference);
 if (bookOnlyPreference) localStorage.setItem("orlongBookOnlyMode","true");
-if (localStorage.getItem("edenFocusMode") === "true") document.body.classList.add("focus-mode");
+setFocusMode(localStorage.getItem("edenFocusMode") === "true");
 
 const pinButton = document.getElementById("pinReadingWidget");
 const collapseButton = document.getElementById("collapseReadingWidget");
