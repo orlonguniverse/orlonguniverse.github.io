@@ -303,25 +303,59 @@ async function saveDocumentNow(expectedDocumentId){
 }
 function updateEditorMetrics(){const text=editorText(),n=countWords(text);$("wsWordCount").textContent=n.toLocaleString()+" words";$("wsReadingTime").textContent=Math.max(1,Math.ceil(n/220))+" min read";}
 function scheduleAnalysis(){clearTimeout(analysisTimer);analysisTimer=setTimeout(()=>runAnalysis(false),1200);}
-function issue(type,severity,detail,excerpt){return {type,severity,detail,excerpt};}
+function issue(type,severity,detail,excerpt,start,length,replacement,category){
+ return {type,severity,detail,excerpt,start:Number.isInteger(start)?start:null,length:Number.isInteger(length)?length:0,replacement:typeof replacement==="string"?replacement:null,category:category||"style"};
+}
 function runAnalysis(show=true){
- if(!activeDocument)return;const text=editorText(),allWords=words(text),sentences=text.split(/[.!?]+(?:["'”’)]*)\s+/).filter(x=>x.trim()),issues=[];let m;
- const repeated=/\b([\p{L}]+)\s+\1\b/giu;while((m=repeated.exec(text)))issues.push(issue("Repeated word","warning","The same word appears twice in succession.",m[0]));
- if(/ {2,}/.test(text))issues.push(issue("Double spacing","suggestion","Multiple spaces appear together. Check whether one is accidental.","Multiple consecutive spaces"));
- const punct=text.match(/([,;:!?])[^\s\n]/);if(punct)issues.push(issue("Punctuation spacing","warning","A punctuation mark may be missing a following space.",punct[0]));
- const emph=text.match(/[!?]{3,}|\.{4,}/);if(emph)issues.push(issue("Punctuation emphasis","suggestion","Repeated punctuation may be intentional, but check that it suits the tone.",emph[0]));
- sentences.filter(s=>words(s).length>35).slice(0,12).forEach(s=>issues.push(issue("Long sentence","review","This sentence contains "+words(s).length+" words. Consider whether it would be clearer split into shorter units.",s.trim().slice(0,180))));
- const adverbs=allWords.filter(w=>/ly$/i.test(w)&&w.length>4);if(adverbs.length>=5)issues.push(issue("Adverb density","review",adverbs.length+" possible -ly adverbs found. Check whether stronger verbs would make the prose more direct.",[...new Set(adverbs)].slice(0,8).join(", ")));
- const passive=[...text.matchAll(/\b(?:was|were|is|are|been|be)\s+\w{3,}ed\b/gi)];passive.slice(0,10).forEach(x=>issues.push(issue("Possible passive voice","review","This construction may be passive. Passive voice is valid when the receiver of the action should be emphasised.",x[0])));
- const paras=text.split(/\n\s*\n/).filter(p=>p.trim()),shortParas=paras.filter(p=>words(p).length<4);if(shortParas.length)issues.push(issue("Very short paragraphs","note",shortParas.length+" very short paragraph(s). Check whether these are deliberate dramatic beats or accidental breaks.",shortParas.slice(0,2).join(" / ").slice(0,130)));
+ if(!activeDocument)return;
+ const text=editorText(),allWords=words(text),sentences=[...text.matchAll(/[^.!?]+[.!?]+(?:["'”’)]*)|[^.!?]+$/g)].filter(x=>x[0].trim()),issues=[];let m;
+ const repeated=/\b([\p{L}]+)\s+\1\b/giu;
+ while((m=repeated.exec(text)))issues.push(issue("Repeated word","warning","The same word appears twice in succession. Keep one instance if the repetition is accidental.",m[0],m.index,m[0].length,m[1],"grammar"));
+ const doubleSpace=/ {2,}/g;while((m=doubleSpace.exec(text)))issues.push(issue("Double spacing","suggestion","Multiple spaces appear together. Replace them with a single space if this is not intentional formatting.",m[0],m.index,m[0].length," ","formatting"));
+ const punct=/([,;:!?])(?=\S)/g;while((m=punct.exec(text)))issues.push(issue("Punctuation spacing","warning","A space may be missing after this punctuation mark.",m[0]+text.slice(m.index+1,m.index+2),m.index,m[0].length,m[0]+" ","grammar"));
+ const emph=/[!?]{3,}|\.{4,}/g;while((m=emph.exec(text)))issues.push(issue("Punctuation emphasis","suggestion","Repeated punctuation may be intentional, but check whether it suits the tone.",m[0],m.index,m[0].length,null,"style"));
+ sentences.forEach(s=>{const sentence=s[0].trim(),offset=s.index+s[0].indexOf(sentence),n=words(sentence).length;if(n>35)issues.push(issue("Long sentence","review","This sentence contains "+n+" words. Consider whether splitting it would improve clarity or rhythm.",sentence.slice(0,220),offset,sentence.length,null,"clarity"));});
+ const adverbs=allWords.filter(w=>/ly$/i.test(w)&&w.length>4);if(adverbs.length>=5)issues.push(issue("Possible -ly adverb density","review",adverbs.length+" possible -ly adverbs found. Review them in context; some are essential and should remain.",[...new Set(adverbs)].slice(0,10).join(", "),null,0,null,"style"));
+ const passive=[...text.matchAll(/\b(?:was|were|is|are|been|be)\s+\w{3,}ed\b/gi)];passive.slice(0,12).forEach(x=>issues.push(issue("Possible passive voice","review","This construction may be passive. Passive voice is valid when the receiver of the action should be emphasised.",x[0],x.index,x[0].length,null,"style")));
+ const paras=text.split(/\n\s*\n/).filter(p=>p.trim()),shortParas=paras.filter(p=>words(p).length<4);if(shortParas.length)issues.push(issue("Very short paragraphs","note",shortParas.length+" very short paragraph(s). Check whether these are deliberate dramatic beats or accidental breaks.",shortParas.slice(0,2).join(" / ").slice(0,180),null,0,null,"structure"));
  const syllables=allWords.reduce((sum,w)=>sum+Math.max(1,(w.toLowerCase().match(/[aeiouy]+/g)||[]).length),0),readability=sentences.length&&allWords.length?Math.round(206.835-1.015*(allWords.length/sentences.length)-84.6*(syllables/allWords.length)):null;
  $("wsMetricWords").textContent=allWords.length.toLocaleString();$("wsMetricSentences").textContent=sentences.length.toLocaleString();$("wsMetricReadability").textContent=readability===null?"—":String(Math.max(0,Math.min(100,readability)));
  $("wsAnalysisEmpty").hidden=true;$("wsAnalysisResults").hidden=false;
- const counts={warning:issues.filter(x=>x.severity==="warning").length,review:issues.filter(x=>x.severity==="review").length,suggestion:issues.filter(x=>x.severity==="suggestion").length};
- $("wsIssueSummary").textContent=issues.length?issues.length+" review points · "+counts.warning+" checks · "+counts.review+" style reviews · "+counts.suggestion+" suggestions":"No issues detected by the current local checks.";
- const list=$("wsIssueList");list.replaceChildren();if(!issues.length){const p=document.createElement("p");p.className="muted";p.textContent="Nothing flagged by the current checks. This is not a guarantee that the document is error-free.";list.append(p);}
- issues.forEach(it=>{const row=document.createElement("article");row.className="issue-item";row.innerHTML="<strong>"+esc(it.type)+"</strong><p>"+esc(it.detail)+"</p>"+(it.excerpt?"<small>"+esc(it.excerpt)+"</small>":"");list.append(row);});
+ const counts={warning:issues.filter(x=>x.severity==="warning").length,review:issues.filter(x=>x.severity==="review").length,suggestion:issues.filter(x=>x.severity==="suggestion").length,note:issues.filter(x=>x.severity==="note").length};
+ $("wsIssueSummary").textContent=issues.length?issues.length+" review points · "+counts.warning+" checks · "+counts.review+" style reviews · "+counts.suggestion+" suggestions · "+counts.note+" notes":"No issues detected by the current local checks.";
+ const list=$("wsIssueList");list.replaceChildren();
+ if(!issues.length){const p=document.createElement("p");p.className="muted";p.textContent="Nothing flagged by the current checks. This is not a guarantee that the document is error-free.";list.append(p);}
+ issues.forEach((it,index)=>{
+  const row=document.createElement("article");row.className="issue-item";row.dataset.issueIndex=String(index);
+  const head=document.createElement("div");head.className="issue-item-heading";
+  const title=document.createElement("strong");title.textContent=it.type;
+  const tag=document.createElement("span");tag.className="issue-category";tag.textContent=it.category.toUpperCase();
+  head.append(title,tag);
+  const detail=document.createElement("p");detail.textContent=it.detail;row.append(head,detail);
+  if(it.excerpt){const excerpt=document.createElement("small");excerpt.className="issue-excerpt";excerpt.textContent=it.excerpt;row.append(excerpt);}
+  const actions=document.createElement("div");actions.className="issue-actions";
+  if(it.start!==null){const review=document.createElement("button");review.type="button";review.className="issue-review";review.textContent="REVIEW IN TEXT";review.addEventListener("click",()=>reviewIssue(it));actions.append(review);}
+  if(it.replacement!==null){const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY SUGGESTION";apply.addEventListener("click",()=>applyIssueSuggestion(it,row));actions.append(apply);}
+  row.append(actions);list.append(row);
+ });
  if(show)status("ANALYSIS COMPLETE · "+issues.length+" REVIEW POINTS");return {issues,wordCount:allWords.length,sentences:sentences.length,readability};
+}
+function reviewIssue(it){
+ if(!quill||it.start===null)return;
+ const length=Math.min(it.length,Math.max(0,quill.getLength()-1-it.start));
+ quill.focus();quill.setSelection(it.start,length,"user");
+ const bounds=quill.getBounds(it.start,Math.max(1,length));if(bounds)$( "wsRichEditor").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function applyIssueSuggestion(it,row){
+ if(!quill||it.start===null||it.replacement===null)return;
+ const current=quill.getText(it.start,it.length);
+ if(current!==editorText().slice(it.start,it.start+it.length)){status("TEXT CHANGED · RUN ANALYSIS AGAIN");return;}
+ const formats=it.length?quill.getFormat(it.start,it.length):{};
+ quill.deleteText(it.start,it.length,"user");
+ if(it.replacement)quill.insertText(it.start,it.replacement,formats,"user");
+ quill.setSelection(it.start+it.replacement.length,0,"silent");
+ updateEditorMetrics();scheduleSave();scheduleAnalysis();status("SUGGESTION APPLIED · REVIEW THE RESULT");
+ if(row){row.classList.add("issue-applied");const actions=row.querySelector(".issue-actions");if(actions){actions.replaceChildren();const done=document.createElement("span");done.className="issue-applied-label";done.textContent="APPLIED · CHECK THE TEXT";actions.append(done);}}
 }
 function normalise(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase();}
 function runContinuity(show=true){
