@@ -300,3 +300,27 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-dialog select:focus{border-color:var(--ws-blue);outline:none}
 .ws-profile-help{display:block;margin:3px 0 15px;color:var(--ws-muted);font-size:9px;line-height:1.6}
 @media(max-width:600px){.ws-profile-grid{grid-template-columns:1fr}.ws-highlight-popover{left:10px!important;width:calc(100vw - 20px)}}
+
+
+/* 8I.6 — readability coaching and manuscript intelligence */
+.ws-readability-coach{margin:12px 0 17px;padding:13px;background:#101e30;border:1px solid #6c9bd044;border-radius:4px}
+.ws-readability-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ws-readability-head h4{margin:0;color:#e9f1fc;font:500 13px Cinzel,serif}
+.ws-readability-band{padding:4px 6px;color:#a9d0ff;background:#1b3552;border-radius:3px;font:700 7px Inter,sans-serif;letter-spacing:.5px}
+.ws-readability-summary,.ws-readability-note{color:var(--ws-muted);font:9px/1.65 Inter,sans-serif}
+.ws-readability-stats{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.ws-readability-stats span{padding:5px 6px;color:#c7d5e6;background:#17263a;border-radius:3px;font:8px Inter,sans-serif}
+.ws-readability-actions{display:grid;gap:7px;margin-top:10px}
+.ws-readability-action{padding:9px;background:#0b1726;border:1px solid #ffffff14;border-left:2px solid #79a9e4}
+.ws-readability-action strong{color:#e5edf8;font:600 9px Inter,sans-serif}
+.ws-readability-action p,.ws-readability-before,.ws-readability-after{margin:5px 0;color:#b8c6d8;font:9px/1.6 Inter,sans-serif;overflow-wrap:anywhere}
+.ws-readability-before{color:#d7c9b1}.ws-readability-after{color:#a8e1bf}
+.ws-readability-action button{margin-top:5px}.ws-readability-clear{color:#a8e1bf;font:9px/1.6 Inter,sans-serif}
+.ws-readability-note{margin:10px 0 0;color:#8194ac;font-size:8px}
+.ws-continuity-results{display:grid;gap:7px;margin-top:10px}
+.ws-continuity-item{padding:9px;background:#0c1929;border:1px solid #ffffff14;border-left:2px solid #789ac2}
+.ws-continuity-item.level-warning{border-left-color:#e8bd64}.ws-continuity-item.level-success{border-left-color:#68c995}
+.ws-continuity-item strong{color:#e5edf8;font:600 9px Inter,sans-serif}
+.ws-continuity-item p{margin:5px 0;color:#b8c6d8;font:9px/1.6 Inter,sans-serif;overflow-wrap:anywhere}
+.ws-continuity-docs{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.ws-continuity-docs button{padding:5px 6px;color:#b9d8ff;background:#142b47;border:1px solid #398cff55;font:700 7px Inter,sans-serif}
