@@ -18,7 +18,7 @@ window.updateOrlongModeratorLink=async function(user,client){
   window.addEventListener("focus",()=>{if(window.orlongNavUser&&window.orlongNavigationClient)window.updateOrlongModeratorLink(window.orlongNavUser,window.orlongNavigationClient);});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.orlongNavUser&&window.orlongNavigationClient)window.updateOrlongModeratorLink(window.orlongNavUser,window.orlongNavigationClient);});
  }
- const nav=document.querySelector(".topbar-right, .top-actions");
+ const nav=document.querySelector(".topbar-right, .top-actions, .rr-links");
  if(!nav)return;
  const remove=(selector)=>nav.querySelector(selector)?.remove();
  if(!user){remove(".nav-moderator-icon");remove(".nav-writing-studio-icon");return;}
@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.body.classList.toggle("dark",saved==="dark");
  }
  // Build the same navigation on every page from one shared template.
- const navLinks=document.querySelector(".topbar-right, .top-actions");
+ const navLinks=document.querySelector(".topbar-right, .top-actions, .rr-links");
  if(navLinks&&!navLinks.dataset.orlongGrouped){
   const accountButton=navLinks.querySelector("#openAccountButton, #mainAccountButton, .nav-account-button");
   const statsLink=[...navLinks.querySelectorAll("a")].find(a=>/MY STATISTICS/i.test(a.textContent)||/account\.html(?:#dashboard|\?)/i.test(a.getAttribute("href")||""))||document.createElement("a");
