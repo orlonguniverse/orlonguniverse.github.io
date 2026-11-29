@@ -57,6 +57,9 @@ function bind(){
  $("wsRedeemInviteForm").addEventListener("submit",redeemStudioInvite);
  $("wsInviteForm").addEventListener("submit",createStudioInvite);
  $("wsResearchSourceForm").addEventListener("submit",createResearchSource);
+ $("wsGlobalSearchRun").addEventListener("click",runGlobalSearch);$("wsGlobalSearchText").addEventListener("keydown",e=>{if(e.key==="Enter")runGlobalSearch()});$("wsGlobalSearchType").addEventListener("change",runGlobalSearch);$("wsGlobalSearchCase").addEventListener("change",runGlobalSearch);
+ $("wsReferenceForm").addEventListener("submit",createGlobalReference);$("wsReferenceFilter").addEventListener("input",renderGlobalReferences);$("wsReferenceFilterType").addEventListener("change",renderGlobalReferences);
+ $("wsGroupForm").addEventListener("submit",createDocumentGroup);$("wsBulkImportButton").addEventListener("click",()=>bulkImportDocuments().catch(showError));
  $("wsResearchNoteForm").addEventListener("submit",createResearchNote);
  $("wsResearchClaimForm").addEventListener("submit",createResearchClaim);
  $("wsResearchStyle").addEventListener("change",()=>{if(activeProject)try{localStorage.setItem("orlong-research-style:"+activeProject.project_id,$("wsResearchStyle").value)}catch{}renderResearchSources(researchSources)});
@@ -318,7 +321,7 @@ function renderProjectInvitations(items){
     if(!confirm("Revoke this invitation code? Anyone who has not redeemed it will no longer be able to use it."))return;
     revoke.disabled=true;revoke.textContent="REVOKING…";
     try{const {data,error}=await db.rpc("revoke_writing_studio_invite",{p_invitation_id:item.invitation_id});if(error)throw error;if(data?.success===false)throw new Error(data.message||"The invitation could not be revoked.");await loadProjectInvitations();
-  loadResearchDesk().catch(showResearchError);}
+  loadResearchDesk().catch(showResearchError);loadAdvancedManuscriptTools().catch(showError);}
     catch(err){$("wsInviteStatus").textContent=err.message||"Unable to revoke this invitation.";revoke.disabled=false;revoke.textContent="REVOKE CODE";}
    });
    footer.append(revoke);
@@ -517,7 +520,7 @@ async function selectProject(id){
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();populateIntelChapterOptions();
  $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;await applyProjectPermissions();$("wsExportProjectScrivener").disabled=false;
- studioView="project";rememberLocation(activeProject.project_id,null,"project");updateContextualReviewTarget();status("PROJECT READY");
+ studioView="project";rememberLocation(activeProject.project_id,null,"project");updateContextualReviewTarget();loadAdvancedManuscriptTools().catch(showError);status("PROJECT READY");
 }
 function renderDocuments(){
  $("wsDocumentCount").textContent=documents.length;$("wsDocumentList").replaceChildren();
