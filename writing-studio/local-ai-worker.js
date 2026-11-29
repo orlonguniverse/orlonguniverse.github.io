@@ -2,6 +2,7 @@ import { pipeline, TextStreamer } from "https://cdn.jsdelivr.net/npm/@huggingfac
 
 let generator = null;
 let busy = false;
+let runtime = "CPU / WASM";
 
 self.onmessage = async (event) => {
  const { id, type, messages, options } = event.data || {};
@@ -9,17 +10,41 @@ self.onmessage = async (event) => {
  if (type === "load") {
   try {
    self.postMessage({ id, type: "progress", status: "Preparing the local CPU model…" });
-   generator = await pipeline("text-generation", "onnx-community/Qwen2.5-0.5B-Instruct", {
-    dtype: "q4",
-    progress_callback: (info) => {
-     if (info?.status === "progress" && Number.isFinite(info.progress)) {
-      self.postMessage({ id, type: "progress", status: "Downloading model files", progress: Math.max(0, Math.min(100, Math.round(info.progress))) });
-     } else if (info?.status === "initiate") {
-      self.postMessage({ id, type: "progress", status: "Preparing " + (info.file || "a model file") });
-     }
+   const progress_callback = (info) => {
+    if (info?.status === "progress" && Number.isFinite(info.progress)) {
+     self.postMessage({ id, type: "progress", status: "Downloading model files", progress: Math.max(0, Math.min(100, Math.round(info.progress))) });
+    } else if (info?.status === "initiate") {
+     self.postMessage({ id, type: "progress", status: "Preparing " + (info.file || "a model file") });
     }
-   });
-   self.postMessage({ id, type: "ready" });
+   };
+   let useWebGpu = false;
+   try {
+    if (self.navigator?.gpu) {
+     const adapter = await self.navigator.gpu.requestAdapter();
+     useWebGpu = !!adapter;
+    }
+   } catch (gpuError) {
+    useWebGpu = false;
+   }
+   if (useWebGpu) {
+    try {
+     self.postMessage({ id, type: "progress", status: "Compatible graphics acceleration found. Preparing the GPU model…" });
+     generator = await pipeline("text-generation", "onnx-community/Qwen2.5-0.5B-Instruct", {
+      dtype: "q4", device: "webgpu", progress_callback
+     });
+     runtime = "WEBGPU · BACKGROUND";
+    } catch (gpuError) {
+     self.postMessage({ id, type: "progress", status: "Graphics acceleration is unavailable here. Switching to the compatible CPU model…" });
+     generator = null;
+    }
+   }
+   if (!generator) {
+    generator = await pipeline("text-generation", "onnx-community/Qwen2.5-0.5B-Instruct", {
+     dtype: "q4", device: "wasm", progress_callback
+    });
+    runtime = "CPU / WASM · BACKGROUND";
+   }
+   self.postMessage({ id, type: "ready", runtime });
   } catch (error) {
    self.postMessage({ id, type: "error", message: error?.message || String(error) });
   }
