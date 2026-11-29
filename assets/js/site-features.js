@@ -52,6 +52,7 @@ async function start(){
   catch(e){console.warn("Orlong feature settings unavailable; using launch-safe defaults.",e);}
  }
  if(!records.length)records=fallback;
+ else { for(const item of fallback.filter(x=>x.feature_id==="creative-arcade"||x.feature_id.startsWith("arcade."))){if(!records.some(existing=>existing.feature_id===item.feature_id))records.push(item);} }
  byId=new Map(records.map(item=>[item.feature_id,item]));
  const current=routeFeature();
  if(current&&!enabled(current.feature_id)){
