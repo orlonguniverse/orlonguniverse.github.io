@@ -384,7 +384,7 @@ function runAnalysis(show=true){
   row.append(coach);
   const actions=document.createElement("div");actions.className="issue-actions";
   if(it.start!==null){const review=document.createElement("button");review.type="button";review.className="issue-review";review.textContent="SHOW FULL SENTENCE";review.addEventListener("click",()=>reviewIssue(it,row));actions.append(review);}
-  if(proposalText.replacement!==null){const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS CHANGE";apply.addEventListener("click",()=>applyIssueSuggestion({...it,replacement:proposalText.replacement},row));actions.append(apply);}
+  if(proposalText.replacement!==null){const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS CHANGE";apply.addEventListener("click",()=>applyIssueSuggestion({...it,start:proposalText.start??it.start,length:proposalText.length??it.length,replacement:proposalText.replacement},row));actions.append(apply);}
   const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="issue-dismiss";dismiss.textContent="DISMISS";dismiss.addEventListener("click",()=>{dismissedIssueKeys.add(key);saveDismissedIssues();runAnalysis(false);status("SUGGESTION DISMISSED");});actions.append(dismiss);
   row.append(actions);list.append(row);
  });
@@ -422,7 +422,7 @@ function buildSpecificProposal(it,text){
   return {replacement:it.replacement,preview:it.replacement===""?"Remove “"+current+"” from this sentence.": "Replace “"+current+"” with “"+it.replacement+"”."};
  }
  const current=text.slice(it.start??0,(it.start??0)+(it.length||0)),type=(it.type||"").toLowerCase(),context=getIssueContext(text,it);
- if(/comma splice/.test(type))return {replacement:";",preview:"Replace the comma joining these clauses with a semicolon; alternatively, split them into two sentences."};
+ if(/comma splice/.test(type))return {replacement:";",start:it.start,length:1,preview:"Replace the comma joining these clauses with a semicolon; alternatively, split them into two sentences."};
  if(/cliché|familiar phrase/.test(type)){
   const alternatives={"time stood still":"The seconds stretched thin.","at the end of the day":"When everything else fell away","once in a blue moon":"Only on the rarest nights","a heart of gold":"a kindness that never asked to be noticed","the calm before the storm":"the uneasy quiet before everything changed","light at the end of the tunnel":"a thin line of light ahead","needless to say":"(remove this phrase)"};
   const fix=alternatives[current.toLowerCase()]||"a concrete image specific to this moment";
@@ -430,13 +430,13 @@ function buildSpecificProposal(it,text){
  }
  if(/very long|long sentence|multi-clause/.test(type)&&context){
   const sentence=text.slice(context.start,context.start+context.length),match=sentence.match(/,\s+(and|but|so|yet|which|while|because|although)\s+/i);
-  if(match){const at=match.index;const before=sentence.slice(0,at).replace(/[\s,]+$/,"");const after=sentence.slice(at+match[0].length);const replacement=before+". "+after.charAt(0).toUpperCase()+after.slice(1);return {replacement,preview:"Split this at the clause break: “"+replacement+"”"};}
+  if(match){const at=match.index;const before=sentence.slice(0,at).replace(/[\s,]+$/,"");const after=sentence.slice(at+match[0].length);const replacement=before+". "+after.charAt(0).toUpperCase()+after.slice(1);return {replacement,start:context.start,length:context.length,preview:"Split this at the clause break: “"+replacement+"”"};}
   return {replacement:null,preview:"Try splitting after the first complete action or idea. Keep the second clause as a new sentence, beginning with its subject."};
  }
  if(/passive voice/.test(type)){
   const sentence=context?text.slice(context.start,context.start+context.length):current;
   const m=sentence.match(/\b([A-Z][\w'-]*)\s+(was|were|is|are)\s+([\w'-]+ed)\s+by\s+([A-Z][\w'-]*)\b/);
-  if(m){const replacement=sentence.replace(m[0],m[4]+" "+m[3].replace(/ed$/,"")+" "+m[1]);return {replacement,preview:"Try the active version: “"+replacement+"”"};}
+  if(m){const replacement=sentence.replace(m[0],m[4]+" "+m[3].replace(/ed$/,"")+" "+m[1]);return {replacement,start:context.start,length:context.length,preview:"Try the active version: “"+replacement+"”"};}
   return {replacement:null,preview:"Name the person or thing doing the action, then put that actor first. Example: “The gate was opened by Maya” → “Maya opened the gate.”"};
  }
  if(/filter|telling verb/.test(type)){
