@@ -956,7 +956,7 @@ body.focus-mode .reader {
 
   <!-- READING COMPANION -->
 
-  <aside class="companion" id="companion">
+  <aside class="companion" id="companion" data-site-feature="reading-room.companion">
 
     <div class="companion-box">
 
@@ -1029,7 +1029,7 @@ body.focus-mode .reader {
     <p class="engagement-intro">Track your chapter milestones, share your reactions, tell us what you want to see next and join the discussion.</p>
 
     <div class="engagement-grid">
-      <section class="engagement-card" id="chapterEngagementCard">
+      <section class="engagement-card" id="chapterEngagementCard" data-site-feature="reading-room.statistics">
         <h3>THIS CHAPTER</h3>
         <p class="engagement-muted" id="chapterEngagementTitle">Chapter activity will appear here.</p>
         <button type="button" id="completeChapterButton" disabled>MARK CHAPTER COMPLETE</button>
@@ -1044,7 +1044,7 @@ body.focus-mode .reader {
         <p id="reactionMessage" class="engagement-small" aria-live="polite"></p>
       </section>
 
-      <section class="engagement-card chapter-quiz-card" id="chapterQuizCard">
+      <section class="engagement-card chapter-quiz-card" id="chapterQuizCard" data-site-feature="reading-room.achievements">
         <p class="engagement-eyebrow">CHAPTER CHALLENGE</p>
         <h3>TEST YOUR MEMORY</h3>
         <p class="engagement-muted">Three questions. One chapter. Your first submitted attempt is your official result and is recorded permanently. You can practise afterwards, but practice scores never replace your official result.</p>
@@ -1070,7 +1070,7 @@ body.focus-mode .reader {
       </section>
     </div>
 
-    <section class="engagement-card engagement-stats" id="publicStatsCard">
+    <section class="engagement-card engagement-stats" id="publicStatsCard" data-site-feature="reading-room.statistics">
       <p class="engagement-eyebrow">OPEN TO EVERYONE</p>
       <h3>READER INSIGHTS</h3>
       <p class="engagement-muted">A live, anonymous snapshot of how the community is responding to The Trials of Eden. You do not need an account to explore these results.</p>
@@ -1088,7 +1088,7 @@ body.focus-mode .reader {
       <p class="engagement-small public-stats-note">Only combined totals are shown. Individual readers, email addresses and written suggestions are never displayed here.</p>
     </section>
 
-    <section class="engagement-card discussion-card" id="chapterDiscussion">
+    <section class="engagement-card discussion-card" id="chapterDiscussion" data-site-feature="reading-room.discussions">
       <h3>CHAPTER DISCUSSION</h3>
       <p class="engagement-muted">Join the conversation, share a theory or ask a question.</p>
       <div class="discussion-current">
@@ -1163,7 +1163,7 @@ body.focus-mode .reader {
 </footer>
 
 <!-- FLOATING READING PANEL -->
-<section class="reading-widget" id="readingWidget" aria-label="Reading progress controls">
+<section class="reading-widget" id="readingWidget" data-site-feature="reading-room.statistics" aria-label="Reading progress controls">
   <div class="reading-widget-header">
     <span class="reading-widget-label">READING PROGRESS</span>
     <div class="reading-widget-actions">
@@ -1188,7 +1188,7 @@ body.focus-mode .reader {
 
 <!-- Scripts must load AFTER the floating panel so PIN and collapse controls are available. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../../site-nav.js?v=stage-8i2"></script>
+<script src="../../site-nav.js?v=9a-progressive-release-1"></script>
 <script src="chapters.js"></script><script src="book-structure.js?v=stage-8c1"></script>
 <script src="scene-breaks.js?v=2"></script>
 <script src="script.js?v=stage-8c1-access2"></script>
