@@ -384,6 +384,27 @@ function runManuscriptIntelligence(){
   charSection.append(intelCard(name,hits.length?hits.length+" DOCUMENTS":"NOT LOCATED",details+(hits.length?"\\nAppears in: "+hits.map(x=>x.doc.title).join(" · "):"\\nCheck spelling or add aliases if this character is present under another name."),hits.length?"info":"review"));
   if(hits.length){hits.slice(0,6).forEach(x=>{const matchedAlias=aliases.find(alias=>x.lower.includes(alias.toLocaleLowerCase()))||name;charSection.append(intelCard(x.doc.title,"CHARACTER EVIDENCE",intelSnippet(x.body,matchedAlias)||"Name / alias found","info",x.doc,matchedAlias));});}
  });
+ const characterContinuity=section("CHARACTER CONTINUITY","Checks recorded details and highlights evidence gaps without pretending a keyword scan can judge a full character arc.");
+ if(!characters.length)characterContinuity.append(intelCard("Character continuity is ready","ADD DOSSIERS","Add motivations, relationships, physical details, voice guidance and knowledge boundaries in Characters."));
+ characters.forEach(row=>{
+  const name=row[0];if(!name)return;
+  const aliases=[name,...String(row[6]||"").split(",").map(x=>x.trim()).filter(Boolean)];
+  const appearances=bodies.filter(x=>aliases.some(alias=>x.lower.includes(alias.toLocaleLowerCase())));
+  [["Physical details",row[7]],["Relationships",row[8]],["Voice guidance",row[5]]].forEach(([label,value])=>{
+   const terms=String(value||"").split(/[;,]/).map(x=>x.trim()).filter(x=>x.length>3);if(!terms.length)return;
+   const absent=appearances.filter(doc=>!terms.some(term=>doc.lower.includes(term.toLocaleLowerCase())));
+   if(absent.length){review++;characterContinuity.append(intelCard(name+" · "+label,"POSSIBLE CHANGE TO REVIEW","Recorded "+label.toLocaleLowerCase()+" wording was not found verbatim in "+absent.slice(0,5).map(x=>x.doc.title).join(", ")+". This is not proof of a contradiction. Possible fix: compare the relevant passages and update the guide if the change is intentional, or add a precise continuity anchor if it is not.","review"));}
+  });
+  const knowledge=String(row[9]||"").trim(),reveal=String(row[10]||"").trim();
+  if(knowledge&&reveal){
+   const terms=knowledge.split(/[;,]/).map(x=>x.trim()).filter(x=>x.length>3);
+   const revealDoc=bodies.find(x=>x.lower.includes(reveal.toLocaleLowerCase()));
+   const earlier=revealDoc?bodies.filter(x=>x.index<revealDoc.index&&terms.some(term=>x.lower.includes(term.toLocaleLowerCase()))):[];
+   if(!revealDoc){review++;characterContinuity.append(intelCard(name+" · knowledge boundary","REVEAL ANCHOR NOT FOUND","Could not locate “"+reveal+"”. Possible fix: use a distinctive phrase from the reveal chapter.","review"));}
+   else if(earlier.length){review++;characterContinuity.append(intelCard(name+" · possible early knowledge","CHECK BEFORE REVEAL","The tracked knowledge wording appears before the recorded reveal in "+earlier.map(x=>x.doc.title).join(", ")+". This may be narration, foreshadowing or an intentional clue. Possible fix: check whose perspective carries the information, or clarify when the character learns it.","review",earlier[0].doc,terms.find(term=>earlier[0].lower.includes(term.toLocaleLowerCase()))||""));}
+   else characterContinuity.append(intelCard(name+" · knowledge boundary","NO EARLY MATCH FOUND","The tracked wording was not found before the reveal anchor. This phrase check cannot prove what the character knows.","info",revealDoc,reveal));
+  }
+ });
  const canonSection=section("CANON & CONTINUITY","Checks recorded facts against specific phrases, then shows where supporting evidence appears.");
  if(!canon.length)canonSection.append(intelCard("No canon facts recorded","OPTIONAL","Add established facts in the Canon tab. A distinctive evidence phrase improves accuracy."));
  canon.forEach(row=>{
@@ -408,6 +429,19 @@ function runManuscriptIntelligence(){
  for(let i=1;i<locatedEvents.length;i++){const prev=locatedEvents[i-1],cur=locatedEvents[i];if(cur.docIndex<prev.docIndex||(cur.docIndex===prev.docIndex&&cur.position<prev.position))outOfOrder.push({prev,cur});}
  if(outOfOrder.length){review+=outOfOrder.length;outOfOrder.forEach(x=>timelineSection.append(intelCard("Possible sequence conflict","CHECK ORDER",x.cur.event+" appears before the recorded earlier event (“"+x.prev.event+"”). This may be an intentional flashback or non-linear structure; inspect the passages before changing anything.","review")));}
  else if(locatedEvents.length>1)timelineSection.append(intelCard("No obvious order reversal","ORDER CHECKED","The located event anchors appear in the order recorded. This does not prove that every event is chronologically consistent."));
+ const developmentSection=section("PLOT SETUP & PAYOFF","Checks whether recorded setup and payoff anchors can be found, and highlights gaps that may need clearer setup or deliberate explanation.");
+ threads.forEach(row=>{
+  const title=row[0];if(!title)return;
+  const start=String(row[1]||"").trim(),payoff=String(row[2]||"").trim();
+  const starts=start?bodies.filter(x=>x.lower.includes(start.toLocaleLowerCase())):[],ends=payoff?bodies.filter(x=>x.lower.includes(payoff.toLocaleLowerCase())):[];
+  if(start&&!starts.length){review++;developmentSection.append(intelCard(title+" · setup anchor","SETUP NOT LOCATED","Could not find “"+start+"”. Possible fix: use a phrase from the chapter where the thread begins, or confirm the setup is intentionally implicit.","review"));}
+  if(payoff&&!ends.length){review++;developmentSection.append(intelCard(title+" · payoff anchor","PAYOFF NOT LOCATED","Could not find “"+payoff+"”. This does not mean the thread is unresolved. Possible fix: update the anchor or confirm the intended status in the Plot Threads guide.","review"));}
+  if(starts.length&&ends.length){
+   if(ends[0].index<starts[0].index){review++;developmentSection.append(intelCard(title+" · possible payoff before setup","CHECK SEQUENCE","The payoff phrase appears in an earlier document than the setup phrase. This may be deliberate foreshadowing or non-linear storytelling. Possible fix: inspect both passages and confirm the intended reading order.","review",ends[0].doc,payoff));}
+   else developmentSection.append(intelCard(title,"SETUP & PAYOFF LOCATED","Setup appears in "+starts[0].doc.title+"; payoff appears in "+ends[0].doc.title+". Check whether the payoff feels earned in context.","info",starts[0].doc,start));
+  }
+ });
+ if(!threads.length)developmentSection.append(intelCard("No plot threads recorded","OPTIONAL","Add setup phrases and intended payoffs to track whether important developments have visible foundations."));
  const threadSection=section("PLOT THREAD TRACKER","Tracks whether a thread's evidence phrase appears; unresolved threads remain valid story choices.");
  if(!threads.length)threadSection.append(intelCard("No plot threads recorded","OPTIONAL","Add mysteries, promises and intended payoffs in the Plot Threads tab."));
  threads.forEach(row=>{
@@ -416,9 +450,9 @@ function runManuscriptIntelligence(){
   const hits=bodies.filter(x=>x.lower.includes(anchor.toLocaleLowerCase()));
   threadSection.append(intelCard(title,hits.length?hits.length+" REFERENCES":"NO CLEAR MATCH",(row[1]?"Begins: "+row[1]+". ":"")+(row[2]?"Intended payoff / status: "+row[2]+". ":"")+(hits.length?"Evidence phrase “"+anchor+"” appears in "+hits.map(x=>x.doc.title).join(", ")+".":"No exact match for “"+anchor+"”. This is not a warning that the thread is unresolved."),hits.length?"info":"review",hits[0]?.doc||null,anchor));
  });
- const summary=section("EDITORIAL REVIEW","A focused list of checks that deserve your attention.");
+ const summary=section("EDITORIAL REVIEW","Specific evidence gaps and possible continuity issues to inspect. These checks never change your manuscript.");
  summary.append(intelCard(checked+" reference checks · "+matched+" evidence matches · "+review+" items to review","REPORT SUMMARY",review?"Review flagged items against their full chapter context. Confirm whether each is a genuine inconsistency, an intentional narrative choice, or simply a phrase that needs a better evidence anchor.":"All current checks found matching evidence. This is a useful scan, not a guarantee that every continuity issue has been detected."));
- summary.append(intelCard("How to interpret this report","IMPORTANT","This upgrade compares names, aliases, evidence phrases and event positions. It can identify possible timeline reversals, but cannot understand every implication, unreliable narrator or deliberate reveal. No manuscript text is changed automatically.","review"));
+ summary.append(intelCard("How to interpret this report","IMPORTANT","This analysis uses names, aliases, recorded guidance and exact evidence phrases. It cannot reliably infer thoughts or distinguish every deliberate reveal from an error. Treat each finding as a question to investigate. No manuscript text is changed automatically.","review"));
  $("wsIntelStatus").textContent="Analysis complete · "+docs.length+" documents · "+review+" items to review.";
  report.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
