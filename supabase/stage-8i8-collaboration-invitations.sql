@@ -393,6 +393,7 @@ create table if not exists public.writing_studio_document_suggestions (
   document_id uuid not null references public.writing_studio_documents(document_id) on delete cascade,
   author_id uuid not null references auth.users(id) on delete cascade,
   original_text text not null check (char_length(trim(original_text)) between 1 and 5000),
+  original_start integer check (original_start is null or original_start>=0),
   suggested_text text not null check (char_length(suggested_text) between 1 and 5000),
   rationale text not null default '' check (char_length(rationale)<=3000),
   status text not null default 'pending' check (status in ('pending','accepted','rejected')),
@@ -400,6 +401,8 @@ create table if not exists public.writing_studio_document_suggestions (
   resolved_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+alter table public.writing_studio_document_suggestions add column if not exists original_start integer;
 
 create index if not exists writing_studio_comments_document_created
   on public.writing_studio_document_comments(document_id,created_at);
