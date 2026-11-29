@@ -373,7 +373,7 @@ function aiEditorRange(scope){
    selected=value.slice(start,end);
   }
  }else{
-  const el=$("wsEditorText");if(el.selectionEnd>el.selectionStart){start=el.selectionStart;end=el.selectionEnd;selected=value.slice(start,end);}else if(scope!=="chapter"){const pos=el.selectionStart;if(scope==="paragraph"){start=value.lastIndexOf("\n",Math.max(0,pos-1))+1;const n=value.indexOf("\n",pos);end=n<0?value.length:n;}else{start=Math.max(value.lastIndexOf(".",pos-1),value.lastIndexOf("!",pos-1),value.lastIndexOf("?",pos-1),value.lastIndexOf("\n",pos-1))+1;let right=value.length;for(const ch of [".","!","?","\n"]){const n=value.indexOf(ch,pos);if(n>=0)right=Math.min(right,n+(ch==="\n"?0:1));}end=right;}while(start<end&&/\\s/.test(value[start]))start++;while(end>start&&/\\s/.test(value[end-1]))end--;selected=value.slice(start,end);}
+  const el=$("wsEditorText");if(el.selectionEnd>el.selectionStart){start=el.selectionStart;end=el.selectionEnd;selected=value.slice(start,end);}else if(scope!=="chapter"){const pos=el.selectionStart;if(scope==="paragraph"){start=value.lastIndexOf("\n",Math.max(0,pos-1))+1;const n=value.indexOf("\n",pos);end=n<0?value.length:n;}else{start=Math.max(value.lastIndexOf(".",pos-1),value.lastIndexOf("!",pos-1),value.lastIndexOf("?",pos-1),value.lastIndexOf("\n",pos-1))+1;let right=value.length;for(const ch of [".","!","?","\n"]){const n=value.indexOf(ch,pos);if(n>=0)right=Math.min(right,n+(ch==="\n"?0:1));}end=right;}while(start<end&&/\s/.test(value[start]))start++;while(end>start&&/\s/.test(value[end-1]))end--;selected=value.slice(start,end);}
  }
  if(scope==="chapter"){start=0;end=value.length;selected=value;}
  else if(scope==="selection"&&!selected.trim())throw new Error("Select the exact text you want the AI to edit first.");
