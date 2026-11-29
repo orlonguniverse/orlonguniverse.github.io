@@ -45,6 +45,9 @@ async function start(){
  byId=new Map(records.map(item=>[item.feature_id,item]));
  const current=routeFeature();
  if(current&&!enabled(current.feature_id)){unavailable(current);return;}
+ // Every public page must be registered. Unlisted page routes remain unreleased
+ // until a moderator adds them to the feature registry. Private creator tools are exempt.
+ if(!current&&(path.endsWith("/")||path.endsWith(".html"))&&!path.startsWith("/writing-studio/")){unavailable({label:"Unregistered feature"});return;}
  // Hide independently switchable modules embedded inside a page.
  document.querySelectorAll("[data-site-feature]").forEach(el=>{
   const id=el.getAttribute("data-site-feature");
