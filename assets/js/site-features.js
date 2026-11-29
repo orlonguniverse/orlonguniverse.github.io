@@ -17,7 +17,7 @@ const fallback=[
 ];
 function ownEnabled(id){return byId.get(id)?.enabled===true;}
 function enabled(id){let item=byId.get(id),guard=0;if(!item)return false;while(item&&guard++<20){if(item.enabled!==true)return false;item=item.parent_id?byId.get(item.parent_id):null;}return true;}
-window.orlongFeatureEnabled=enabled;
+window.orlongFeatureEnabled=enabled;\nwindow.orlongFeatureForPath=targetPath=>{const matches=records.filter(item=>(item.route_prefixes||[]).some(route=>route==="/"?(targetPath==="/"||targetPath==="/index.html"):targetPath===route||targetPath.startsWith(route))).sort((a,b)=>Math.max(...(b.route_prefixes||[]).map(x=>x.length),0)-Math.max(...(a.route_prefixes||[]).map(x=>x.length),0));return matches[0]?.feature_id||null;};
 function routeFeature(){
  let matches=records.filter(item=>(item.route_prefixes||[]).some(route=>route==="/" ? path==="/"||path==="/index.html" : path===route||path.startsWith(route))).sort((a,b)=>Math.max(...(b.route_prefixes||[]).map(x=>x.length),0)-Math.max(...(a.route_prefixes||[]).map(x=>x.length),0));
  return matches[0]||null;
