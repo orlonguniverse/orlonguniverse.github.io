@@ -7,7 +7,7 @@ function quizValues(){return [1,2,3].map(n=>({question:$("wsQuizQ"+n).value.trim
 function renderQuiz(items){const a=Array.isArray(items)?items:[];[1,2,3].forEach((n,i)=>{const q=a[i]||{};$("wsQuizQ"+n).value=q.question||"";let opts=Array.isArray(q.options)?q.options:[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];for(let k=1;k<=4;k++){const o=opts[k-1]||{};$("wsQuizQ"+n+"O"+k).value=o.text||o.label||"";$("wsQuizQ"+n+"C"+k).checked=!!(o.correct??o.is_correct);}});$("wsQuizStatus").textContent="Quiz is saved with this chapter.";}
 function quizForExport(items){return (Array.isArray(items)?items:[]).map(q=>{if(Array.isArray(q.options))return q;const opts=[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];while(opts.length<4)opts.push({text:"",correct:false});return {question:q.question||"",options:opts};});}
 
-const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve();
+const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve(),studioEntryPromise=null,studioEntryUserId=null,studioReadyUserId=null;
 const status=message=>{$("wsSaveState").textContent=message};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const words=s=>(String(s||"").match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[]);
@@ -18,7 +18,7 @@ async function init(){
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  const {data,error}=await db.auth.getSession();if(error)throw error;
  if(data.session){user=data.session.user;await enterStudio();}else{$("wsAccess").hidden=false;}
- db.auth.onAuthStateChange((_event,session)=>{setTimeout(async()=>{if(session?.user){user=session.user;await enterStudio().catch(showError);}else{user=null;$("wsApp").hidden=true;$("wsDenied").hidden=true;$("wsAccess").hidden=false;}},0);});
+ db.auth.onAuthStateChange((_event,session)=>{setTimeout(async()=>{if(session?.user){user=session.user;await enterStudio().catch(showError);}else{user=null;$("wsApp").hidden=true;$("wsDenied").hidden=true;$("wsAccess").hidden=false;studioReadyUserId=null;}},0);});
  bind();
 }
 function bind(){
@@ -71,10 +71,17 @@ function bind(){
  window.addEventListener("beforeunload",e=>{if(hasPendingDocumentChanges()){e.preventDefault();e.returnValue="";}});
 }
 async function enterStudio(){
- $("wsAccess").hidden=true;$("wsDenied").hidden=true;
- const {data:allowed,error}=await db.rpc("has_writing_studio_access");if(error)throw error;
- if(!allowed){$("wsDenied").hidden=false;$("wsApp").hidden=true;return;}
- $("wsApp").hidden=true;status("LOADING YOUR WORKSPACE…");await loadProjects();$("wsApp").hidden=false;status("PRIVATE WORKSPACE · CONNECTED");
+ const uid=user?.id;if(!uid)return;
+ if(studioReadyUserId===uid&&!$("wsApp").hidden)return;
+ if(studioEntryPromise&&studioEntryUserId===uid)return studioEntryPromise;
+ studioEntryUserId=uid;
+ studioEntryPromise=(async()=>{
+  $("wsAccess").hidden=true;$("wsDenied").hidden=true;$("wsApp").hidden=true;status("LOADING YOUR WORKSPACE…");
+  const {data:allowed,error}=await db.rpc("has_writing_studio_access");if(error)throw error;
+  if(!allowed){$("wsDenied").hidden=false;$("wsApp").hidden=true;studioReadyUserId=null;return;}
+  await loadProjects();$("wsApp").hidden=false;studioReadyUserId=uid;status("PRIVATE WORKSPACE · CONNECTED");
+ })();
+ try{return await studioEntryPromise;}finally{studioEntryPromise=null;studioEntryUserId=null;}
 }
 function showError(err){console.error("Writing Studio:",err);status("ERROR");$("wsAuthMessage").textContent=err.message||"Something went wrong.";}
 async function loadProjects(){
@@ -217,7 +224,7 @@ async function createDocumentNow(){
  const button=$("wsConfirmNewDocument");button.disabled=true;button.textContent="CREATING…";
  try{
   const {data,error}=await db.from("writing_studio_documents").insert({project_id:activeProject.project_id,owner_user_id:user.id,title,document_type:type,chapter_number:chapter,sequence_order:documents.length+1,content:"",word_count:0}).select().single();if(error)throw error;
-  $("wsCreateDocumentDialog").close();await selectProject(activeProject.project_id);await openDocument(data.document_id);$("wsEditorText").focus();
+  $("wsCreateDocumentDialog").close();documents.push(data);documents.sort((a,b)=>(a.sequence_order||0)-(b.sequence_order||0)||(a.chapter_number||0)-(b.chapter_number||0));renderDocuments();$("wsEmptyProject").hidden=true;await openDocument(data.document_id);if(quill)quill.focus();else $("wsEditorText").focus();
  }catch(err){$("wsNewDocumentMessage").textContent=err.message;throw err;}
  finally{button.disabled=false;button.textContent="CREATE & OPEN DOCUMENT";}
 }
@@ -232,6 +239,7 @@ async function deleteDocument(id){
  renderDocuments();$("wsEmptyProject").hidden=documents.length>0;status("DOCUMENT DELETED");
 }
 async function openDocument(id){
+ if(activeDocument?.document_id===id)return;
  if(activeDocument&&activeDocument.document_id!==id&&hasPendingDocumentChanges())await saveDocument();
  const target=documents.find(d=>d.document_id===id);if(!target)return;
  activeDocument=target;studioView="document";
