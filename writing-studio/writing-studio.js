@@ -68,6 +68,8 @@ function bind(){
 
  $("wsRunIntelligence").addEventListener("click",()=>runManuscriptIntelligence());
  $("wsRunContextual").addEventListener("click",()=>runContextualManuscriptReview().catch(showAiError));
+ $("wsRunCharacterArc").addEventListener("click",()=>runCharacterArcReview().catch(showAiError));
+ $("wsIntelArcCharacter").addEventListener("change",updateContextualReviewTarget);
 
  $("wsBackToProject").addEventListener("click",()=>showProject().catch(showError));
  $("wsDocumentTitle").addEventListener("input",scheduleSave);$("wsDocumentType").addEventListener("change",scheduleSave);$("wsChapterNumber").addEventListener("input",scheduleSave);$("wsSequenceOrder").addEventListener("input",scheduleSave);
@@ -327,6 +329,7 @@ function loadManuscriptIntelligence(){
  const data=projectProfile(activeProject).intelligence||{};
  Object.keys(INTEL_FIELDS).forEach(kind=>renderIntelEntries(kind,intelRows(data[kind]||"")));
  $("wsIntelReport").hidden=true;$("wsIntelReport").replaceChildren();$("wsIntelStatus").textContent="Your reference guide is saved with this project.";
+ populateArcCharacterOptions();
  updateContextualReviewTarget();
  setManuscriptIntelTab("characters");
 }
@@ -337,6 +340,8 @@ function updateContextualReviewTarget(){
  label.textContent=selected?"Selected chapter: "+(activeDocument.title||"Untitled chapter"):"No chapter selected · open a chapter first";
  button.disabled=!selected||!localAiGenerator;
  button.title=!selected?"Open a chapter from the Documents list, then return to this panel.":!localAiGenerator?"Load the free local model in the chapter editor first.":"Review the selected chapter with surrounding context.";
+ const arcButton=$("wsRunCharacterArc"),arcSelect=$("wsIntelArcCharacter");
+ if(arcButton&&arcSelect)arcButton.disabled=!localAiGenerator||!arcSelect.value||!documents.length;
 }
 async function saveManuscriptIntelligence(){
  if(!activeProject)return;
@@ -560,6 +565,77 @@ async function runContextualManuscriptReview(){
   host.scrollIntoView({behavior:"smooth",block:"nearest"});
  }finally{button.textContent="✧ DEEP CONTEXT REVIEW";updateContextualReviewTarget();}
 }
+
+function populateArcCharacterOptions(){
+ const select=$("wsIntelArcCharacter");if(!select)return;
+ const previous=select.value,rows=intelRows(manuscriptIntelValues().characters);
+ select.replaceChildren();
+ const first=document.createElement("option");first.value="";first.textContent="Choose a character dossier…";select.append(first);
+ rows.forEach(row=>{if(!row[0])return;const option=document.createElement("option");option.value=row[0];option.textContent=row[0];select.append(option);});
+ if([...select.options].some(option=>option.value===previous))select.value=previous;
+}
+function arcEvidenceForCharacter(body,aliases){
+ const paragraphs=String(body||"").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+ const escaped=aliases.filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\function isAcademicProject(project)"));
+ if(!escaped.length)return [];
+ const pattern=new RegExp("(^|[^\\p{L}\\p{N}_])(?:"+escaped.join("|")+")(?![\\p{L}\\p{N}_])","iu");
+ const matches=[];
+ paragraphs.forEach((paragraph,index)=>{if(pattern.test(paragraph)){const excerpt=paragraph.replace(/\s+/g," ").slice(0,720);if(excerpt&&!matches.some(x=>x===excerpt))matches.push(excerpt);}});
+ return matches.slice(0,2);
+}
+async function runCharacterArcReview(){
+ if(!activeProject)throw new Error("Open a project first.");
+ if(!localAiGenerator)throw new Error("Load the free local model in the AI Editorial Assistant, then return to Manuscript Intelligence.");
+ const name=$("wsIntelArcCharacter").value;if(!name)throw new Error("Choose a character dossier first.");
+ const row=intelRows(manuscriptIntelValues().characters).find(x=>x[0]===name);if(!row)throw new Error("That character dossier could not be found. Save or reload the guide and try again.");
+ const aliases=[name,...String(row[6]||"").split(",").map(x=>x.trim()).filter(Boolean)];
+ const ordered=[...documents].sort((a,b)=>(Number(a.sequence_order)||0)-(Number(b.sequence_order)||0)||(Number(a.chapter_number)||0)-(Number(b.chapter_number)||0));
+ const evidence=ordered.map(doc=>({doc,passages:arcEvidenceForCharacter(docText(doc),aliases)})).filter(x=>x.passages.length);
+ const report=$("wsIntelArcReport");report.hidden=false;report.replaceChildren();
+ const heading=document.createElement("h3");heading.textContent="CHARACTER ARC · "+name.toUpperCase();
+ const intro=document.createElement("p");intro.className="ws-intel-section-note";intro.textContent="A cross-chapter evidence map. The local model looks for development, pressure, relationship shifts and knowledge changes; it cannot know your intention unless you record it in the dossier.";
+ const progress=document.createElement("p");progress.className="ws-intel-context-progress";progress.textContent="Preparing character evidence…";report.append(heading,intro,progress);
+ if(!evidence.length){report.append(intelCard("No appearances located","CHECK ALIASES","The character name and listed aliases were not found in the current project documents. Add spelling variants to the dossier or check that the chapters are saved.","review"));$("wsIntelArcStatus").textContent="No matching appearances found.";return;}
+ const dossier=[["Role",row[1]],["Motivation",row[2]],["Conflict",row[3]],["Intended development",row[4]],["Voice",row[5]],["Physical details",row[7]],["Relationships",row[8]],["Knowledge boundaries",row[9]],["Knowledge reveal anchor",row[10]]].filter(x=>x[1]).map(x=>x.join(": ")).join("\n");
+ const source=evidence.slice(0,14).map((item,index)=>({index,title:item.doc.title,document_id:item.doc.document_id,passages:item.passages}));
+ const prompt=[
+  "You are a cautious developmental editor tracing one fictional character's arc across a manuscript.",
+  "Use only the dossier and supplied chapter evidence. Distinguish a deliberate transformation from an inconsistency. Do not assume a character must change in every chapter. Do not treat absence from a chapter as a problem.",
+  "Identify the starting state, pressures, meaningful shifts, relationship changes, knowledge/revelation changes, turning points, and current state only where evidence supports them. Note gaps as questions, not verdicts.",
+  "Return valid JSON only in this shape: {\"summary\":\"concise overall arc reading\",\"starting_state\":\"...\",\"key_pressure\":\"...\",\"turning_point\":\"...\",\"latest_state\":\"...\",\"unresolved\":\"...\",\"milestones\":[{\"chapter\":\"exact supplied chapter title\",\"kind\":\"starting-state|pressure|relationship|knowledge|turning-point|change|current-state|possible-gap\",\"observation\":\"specific change or evidence-led observation\",\"evidence\":\"exact continuous quote copied from that chapter's supplied passages\",\"possible_fix\":\"one practical option, or say no change needed\",\"confidence\":\"low|medium|high\"}]}",
+  "Return at most 6 milestones. Every evidence quote must be copied exactly from the corresponding chapter passage. If no suitable quote exists, omit that milestone. Do not invent chapter titles or quotations.",
+  "CHARACTER DOSSIER:\n"+(dossier||"No additional guidance recorded."),
+  "CHAPTER EVIDENCE IN MANUSCRIPT ORDER:\n"+source.map(x=>"CHAPTER: "+x.title+"\n"+x.passages.join("\n")).join("\n\n")
+ ].join("\n\n");
+ const button=$("wsRunCharacterArc");button.disabled=true;button.textContent="TRACING ARC…";
+ try{
+  progress.textContent="Tracing "+name+" across "+source.length+" chapter(s)…";
+  const result=await localAiGenerator([{role:"system",content:"You are an evidence-led developmental editor. Be conservative and output valid JSON only."},{role:"user",content:prompt}],{max_new_tokens:900,do_sample:false,repetition_penalty:1.06});
+  const raw=extractLocalAiText(result),first=raw.indexOf("{"),last=raw.lastIndexOf("}");
+  if(first<0||last<=first)throw new Error("The local model did not return a structured character arc. Try again with fewer chapters.");
+  const parsed=JSON.parse(raw.slice(first,last+1));
+  progress.textContent="Arc trace complete · "+source.length+" chapter(s) containing a name or alias were examined.";
+  const summary=document.createElement("section");summary.className="ws-intel-section";
+  summary.append(intelCard("Overall arc","SUMMARY",String(parsed.summary||"The model did not provide an overall summary.")));
+  [["Starting state",parsed.starting_state],["Key pressure",parsed.key_pressure],["Turning point",parsed.turning_point],["Latest state",parsed.latest_state],["Still unresolved",parsed.unresolved]].forEach(([label,value])=>{if(value)summary.append(intelCard(label.toUpperCase(),"ARC MAP",String(value)));});
+  report.append(summary);
+  const milestones=Array.isArray(parsed.milestones)?parsed.milestones.slice(0,6):[];
+  let accepted=0;
+  milestones.forEach(item=>{
+   const chapter=source.find(x=>x.title===String(item.chapter||""));
+   const quote=String(item.evidence||"").trim();
+   const passage=chapter?.passages.find(p=>p.includes(quote));
+   if(!chapter||!quote||!passage)return;
+   accepted++;
+   const body="OBSERVATION: "+String(item.observation||"")+"\n\nEVIDENCE: “"+quote+"”\n\nPOSSIBLE FIX: "+String(item.possible_fix||"No change recommended from this evidence alone.")+"\n\nCONFIDENCE: "+String(item.confidence||"low").toUpperCase();
+   report.append(intelCard(item.kind||"ARC MILESTONE",chapter.title,body,item.kind==="possible-gap"?"review":"info",ordered.find(d=>d.document_id===chapter.document_id),quote));
+  });
+  if(!accepted)report.append(intelCard("No verified milestones returned","EVIDENCE CHECK","The local model did not provide milestone quotations that could be matched exactly to the supplied passages. The summary above may still help orient a manual review."));
+  $("wsIntelArcStatus").textContent="Arc trace complete · "+accepted+" evidence-verified milestone(s) · "+source.length+" chapter(s) scanned.";
+  report.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }finally{button.textContent="✧ TRACE CHARACTER ARC";updateContextualReviewTarget();}
+}
+
 function isAcademicProject(project){return ["academic","research"].includes(String(project?.project_type||"").toLowerCase());}
 function projectTypeLabel(project){const labels={fiction:"FICTION / MANUSCRIPT",nonfiction:"NON-FICTION / MEMOIR",academic:"ACADEMIC WRITING",research:"RESEARCH PROJECT",poetry:"POETRY",screenplay:"SCREENPLAY / SCRIPT",business:"BUSINESS / PROFESSIONAL",general:"GENERAL WRITING"};return labels[String(project?.project_type||"fiction").toLowerCase()]||"GENERAL WRITING";}
 function createDocument(){
