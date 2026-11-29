@@ -116,7 +116,9 @@ async function searchResetReaders(){
   const actions=document.createElement("div");actions.className="reader-reset-actions";
   const collection=document.createElement("button");collection.type="button";collection.className="secondary";collection.textContent="RESET COLLECTION";collection.addEventListener("click",()=>performReaderReset(reader,"collection"));
   const factory=document.createElement("button");factory.type="button";factory.className="danger";factory.textContent="FACTORY RESET";factory.addEventListener("click",()=>performReaderReset(reader,"factory"));
-  actions.append(collection,factory);card.append(info,actions);root.append(card);
+  actions.append(collection,factory);
+  if(reader.user_id!==user.id){const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="DELETE ACCOUNT";remove.addEventListener("click",()=>deleteReaderAccount(reader,remove));actions.append(remove);}
+  card.append(info,actions);root.append(card);
  });
 }
 async function performReaderReset(reader,mode){
@@ -137,6 +139,27 @@ async function performReaderReset(reader,mode){
   const message=document.createElement("p");message.className="hint";message.textContent="Reset completed successfully. Search again to verify the account's new state."; $("readerResetResults").append(message);
   await loadReaderResetLog();
  }catch(error){console.error(error);say("Reset failed: "+(error.message||"Please check the reset migration."));buttons.forEach(b=>b.disabled=false)}
+}
+async function deleteReaderAccount(reader,button){
+ const email=String(reader.email||'').trim(),label=email||reader.display_name||reader.user_id;
+ if(reader.user_id===user.id){say('You cannot delete your own moderator account.');return;}
+ const typed=window.prompt('PERMANENTLY DELETE '+label+'?\n\nThis removes the reader login and permanently deletes their account data, profile, reading activity, comments, collection, rewards and access grants. This cannot be undone.\n\nType the exact email address to confirm:');
+ if(typed===null)return;
+ if(!email||typed.trim().toLowerCase()!==email.toLowerCase()){say('The email did not match. No account was deleted.');return;}
+ if(!window.confirm('Final confirmation: permanently delete the Orlong account for '+email+'?'))return;
+ button.disabled=true;button.textContent='DELETING ACCOUNT…';
+ try{
+  const {data,error}=await client.functions.invoke('moderator-delete-reader',{body:{target_user_id:reader.user_id}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.message||'The account deletion did not complete.');
+  const card=button.closest('.reader-reset-card');card?.remove();
+  if(!$('readerResetResults').querySelector('.reader-reset-card'))$('readerResetResults').textContent='Account permanently deleted. Search again to find another reader.';
+  say('Permanently deleted the Orlong account for '+email+'.');
+  await loadReaderResetLog();
+ }catch(error){
+  console.error('Moderator account deletion:',error);
+  say('Account deletion failed: '+(error.message||'Check the Edge Function deployment and deletion setup.'));button.disabled=false;button.textContent='DELETE ACCOUNT';
+ }
 }
 async function loadReaderResetLog(){
  const root=$("readerResetLog");root.textContent="Loading reset history…";
