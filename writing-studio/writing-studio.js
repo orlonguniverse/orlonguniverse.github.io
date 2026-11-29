@@ -524,7 +524,7 @@ async function selectProject(id){
 }
 function renderDocuments(){
  $("wsDocumentCount").textContent=documents.length;$("wsDocumentList").replaceChildren();
- if(!documents.length){const p=document.createElement("p");p.className="muted";p.textContent="No documents in this project yet.";$("wsDocumentList").append(p);populateIntelChapterOptions();return;}
+ if(!documents.length){const p=document.createElement("p");p.className="muted";p.textContent="No documents in this project yet.";$("wsDocumentList").append(p);populateIntelChapterOptions();renderProjectStatistics();return;}
  documents.forEach(d=>{
   const row=document.createElement("div");row.className="document-row"+(activeDocument?.document_id===d.document_id?" active":"");
   const open=document.createElement("button");open.type="button";open.className="document-item";open.setAttribute("aria-label","Open "+d.title);
@@ -533,7 +533,7 @@ function renderDocuments(){
   const del=document.createElement("button");del.type="button";del.className="document-delete";del.hidden=activeProject?.owner_user_id!==user?.id;del.textContent="×";del.title="Delete "+d.title;del.setAttribute("aria-label","Delete "+d.title);del.addEventListener("click",()=>deleteDocument(d.document_id).catch(showError));
   row.append(open,del);$("wsDocumentList").append(row);
  });
- populateIntelChapterOptions();
+ populateIntelChapterOptions();renderProjectStatistics();
 }
 const PROFILE_PREFIX="ORLONG_PROFILE_V1:";
 const PROFILE_FIELDS=["subject","genre","audience","age","purpose","tone","narrative"];
