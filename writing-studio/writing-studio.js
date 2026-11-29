@@ -420,6 +420,7 @@ async function loadProjects(){
   const {data:docs,error:docError}=await db.from("writing_studio_documents").select("*").eq("project_id",activeProject.project_id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});
   if(docError)throw docError;documents=docs||[];renderDocuments();renderProjects();
   $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";await applyProjectPermissions();await loadProjectInvitations();
+  loadResearchDesk().catch(showResearchError);
   $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();await applyProjectPermissions();$("wsEmptyProject").hidden=documents.length>0;await applyProjectPermissions();$("wsExportProjectScrivener").disabled=false;
   if(resume.documentId&&documents.some(d=>d.document_id===resume.documentId)){await openDocument(resume.documentId);}
   else if(resume.view==="project"){await showProjectsHome();$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsWelcome").hidden=true;studioView="project";}
@@ -987,7 +988,7 @@ async function openDocument(id){
  if(activeDocument?.document_id===id&&studioView==="document")return;
  if(activeDocument&&activeDocument.document_id!==id&&hasPendingDocumentChanges())await saveDocument();
  const target=documents.find(d=>d.document_id===id);if(!target)return;
- activeDocument=target;loadDismissedIssues();studioView="document";
+ activeDocument=target;loadDismissedIssues();studioView="document";renderResearchSources();
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=target.title;$("wsDocumentType").value=target.document_type;$("wsChapterNumber").value=target.chapter_number??"";$("wsSequenceOrder").value=target.sequence_order??0;
  loadRichContent(target.content||"");lastSavedContent=editorHtml();
