@@ -16,10 +16,11 @@ const formatDate=s=>new Date(s).toLocaleString(undefined,{dateStyle:"medium",tim
 async function init(){
  initRichEditor();
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- const {data,error}=await db.auth.getSession();if(error)throw error;
- if(data.session){user=data.session.user;await enterStudio();}else{$("wsAccess").hidden=false;}
- db.auth.onAuthStateChange((_event,session)=>{setTimeout(async()=>{if(session?.user){user=session.user;await enterStudio().catch(showError);}else{user=null;$("wsApp").hidden=true;$("wsBootScreen").hidden=true;$("wsDenied").hidden=true;$("wsAccess").hidden=false;studioReadyUserId=null;}},0);});
+ // Bind the interface before waiting on network/auth restoration so the page is usable immediately.
  bind();
+ db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{if(session?.user){user=session.user;enterStudio().catch(showError);}else{user=null;$("wsApp").hidden=true;$("wsBootScreen").hidden=true;$("wsDenied").hidden=true;$("wsAccess").hidden=false;studioReadyUserId=null;}},0);});
+ const {data,error}=await db.auth.getSession();if(error)throw error;
+ if(data.session){user=data.session.user;enterStudio().catch(showError);}else{$("wsAccess").hidden=false;$("wsBootScreen").hidden=true;}
 }
 function setFocusMode(enabled){
  const shell=document.querySelector(".ws-shell"),focusButton=$("wsFocusMode"),focusBar=$("wsFocusBar");
@@ -41,6 +42,7 @@ function bind(){
  $("wsLoginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("wsLoginButton");b.disabled=true;b.textContent="SIGNING IN…";$("wsAuthMessage").textContent="";try{const {error}=await db.auth.signInWithPassword({email:$("wsEmail").value.trim(),password:$("wsPassword").value});if(error)throw error;}catch(err){$("wsAuthMessage").textContent=err.message||"Sign-in failed.";}finally{b.disabled=false;b.textContent="SIGN IN TO THE STUDIO";}});
  $("wsSignOut").addEventListener("click",()=>db.auth.signOut());
  $("wsHomeButton").addEventListener("click",()=>showStudioHome().catch(showError));
+ $("wsStartupRetry").addEventListener("click",()=>{if(user){studioReadyUserId=null;enterStudio().catch(showError);}});
 
  $("wsChooseRevise").addEventListener("click",()=>showProjectsHome().catch(showError));
  $("wsProjectsNew").addEventListener("click",()=>openProjectDialog());
@@ -126,13 +128,24 @@ async function enterStudio(){
  if(studioReadyUserId===uid&&!$("wsApp").hidden)return;
  if(studioEntryPromise&&studioEntryUserId===uid)return studioEntryPromise;
  studioEntryUserId=uid;
+ // Reveal the authenticated workspace shell immediately. Private project data is still
+ // fetched only after the server-side access check, and every query remains RLS protected.
+ $("wsAccess").hidden=true;$("wsDenied").hidden=true;$("wsBootScreen").hidden=true;$("wsApp").hidden=false;
+ $("wsWelcome").hidden=false;$("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;
+ $("wsProjectList").innerHTML='<p class="muted">Restoring your projects in the background…</p>';
+ $("wsStartupRetry").hidden=true;status("CONNECTING TO YOUR PRIVATE WORKSPACE…");
  studioEntryPromise=(async()=>{
-  $("wsAccess").hidden=true;$("wsDenied").hidden=true;$("wsBootScreen").hidden=false;$("wsApp").hidden=true;status("LOADING YOUR WORKSPACE…");
   const {data:allowed,error}=await db.rpc("has_writing_studio_access");if(error)throw error;
-  if(!allowed){$("wsBootScreen").hidden=true;$("wsDenied").hidden=false;$("wsApp").hidden=true;studioReadyUserId=null;return;}
-  await loadProjects();$("wsBootScreen").hidden=true;$("wsApp").hidden=false;studioReadyUserId=uid;status("PRIVATE WORKSPACE · CONNECTED");
+  if(!allowed){$("wsApp").hidden=true;$("wsDenied").hidden=false;studioReadyUserId=null;return;}
+  studioReadyUserId=uid;status("PRIVATE WORKSPACE · RESTORING PROJECTS…");
+  await loadProjects();studioReadyUserId=uid;$("wsStartupRetry").hidden=true;status("PRIVATE WORKSPACE · CONNECTED");
  })();
- try{return await studioEntryPromise;}finally{studioEntryPromise=null;studioEntryUserId=null;}
+ try{return await studioEntryPromise;}catch(err){
+  $("wsStartupRetry").hidden=false;
+  $("wsProjectList").innerHTML='<p class="muted">Your workspace is open, but projects could not be restored. Your saved work has not been changed.</p>';
+  status("WORKSPACE OPEN · PROJECT RESTORE NEEDS RETRY");
+  throw err;
+ }finally{studioEntryPromise=null;studioEntryUserId=null;}
 }
 
 
@@ -328,7 +341,7 @@ async function createStudioInvite(event){
  finally{button.disabled=false;button.textContent="GENERATE INVITATION CODE";}
 }
 
-function showError(err){console.error("Writing Studio:",err);status("ERROR");$("wsAuthMessage").textContent=err.message||"Something went wrong.";}
+function showError(err){console.error("Writing Studio:",err);status("WORKSPACE ERROR · "+(err.message||"Please try again."));const authMessage=$("wsAuthMessage");if(authMessage)authMessage.textContent=err.message||"Something went wrong."; }
 async function loadProjects(){
  // Scoped RPC returns owned projects plus projects explicitly shared with this account.
  const {data,error}=await db.rpc("list_my_writing_studio_projects");if(error)throw error;projects=data||[];
