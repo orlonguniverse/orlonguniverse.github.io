@@ -3,3 +3,19 @@
 .topbar .arcade-brand{font:13px 'Press Start 2P',monospace!important;letter-spacing:-1px!important;color:#f3f4f8!important;text-decoration:none!important;white-space:nowrap}
 .topbar .arcade-brand span{color:#5ef4e8}
 @media(max-width:760px){.topbar .arcade-brand{font-size:10px!important}}
+
+/* 8J.2 — playable engine test bay */
+.engine-test{margin:0 0 42px;padding:24px;border:1px solid #34466b;background:linear-gradient(145deg,#111a31,#0d1427);box-shadow:0 14px 38px #0005}
+.engine-test-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.engine-test-heading h2{font:15px/1.8 'Press Start 2P',monospace;margin:10px 0}
+.engine-test-heading .panel-copy{max-width:590px}
+.engine-test-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.engine-test-actions button{padding:11px 13px;background:#173f55;border:1px solid #4e9a9b;color:#fff;font-size:9px;font-weight:800;letter-spacing:1px;cursor:pointer}
+.engine-state{font-size:8px;letter-spacing:1.3px;color:#5ef4e8}
+.engine-hud{display:flex;gap:22px;flex-wrap:wrap;padding:13px 0;color:#9eacc7;font-size:9px;letter-spacing:1px}
+.engine-hud b{color:#f6d36b;margin-left:5px}
+.engine-canvas-wrap{overflow:hidden;border:1px solid #3a4a6b;background:#091329}
+#orlongDemoCanvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+.engine-help{margin:12px 0 0;color:#899bb9;font-size:8px;letter-spacing:1.2px;line-height:1.8}
+.engine-help span{color:#5ef4e8;padding:0 5px}
+@media(max-width:650px){.engine-test-heading{display:block}.engine-test-actions{margin:14px 0}.engine-hud{gap:12px}.engine-test{padding:16px}}
