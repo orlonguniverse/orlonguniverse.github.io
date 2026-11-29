@@ -4,7 +4,7 @@
 @media(max-width:700px){.ws-shell{padding:25px 12px 40px}.ws-hero{padding-bottom:23px}.ws-hero-mark{font-size:44px}.ws-access{grid-template-columns:1fr;padding:20px;gap:12px}.ws-toolbar{align-items:flex-start;flex-direction:column}.toolbar-actions{flex-wrap:wrap}.ws-layout{grid-template-columns:1fr}.ws-sidebar{border-right:0;border-bottom:1px solid var(--ws-line)}.project-list,.document-list{grid-template-columns:repeat(2,minmax(0,1fr))}.side-foot{display:none}.ws-main{padding:18px 13px}.ws-welcome{min-height:420px}.project-header{flex-direction:column}.editor-topline{align-items:flex-start;flex-direction:column}.editor-paper-wrap textarea{padding:24px 18px;font-size:15px}.issue-list{grid-template-columns:1fr}.ws-insights{padding:0 13px 15px}.document-meta{gap:8px}.document-meta label{flex-wrap:wrap}}
 
 
-/* 8I.3 — Professional writing surface */
+
 .ws-writing-tools{position:sticky;top:8px;z-index:5;margin:14px 0 0;background:rgba(12,21,35,.97);border:1px solid var(--ws-line);box-shadow:0 8px 28px #0003;backdrop-filter:blur(14px)}
 .ws-tool-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:7px 10px;flex-wrap:wrap}
 .ws-tool-primary{border-bottom:1px solid var(--ws-line)}
@@ -42,15 +42,15 @@
 @media(max-width:600px){.ws-tool-row{gap:6px;padding:7px}.ws-tool-secondary .ws-tool-group{flex-wrap:wrap}.ws-typography-controls{gap:8px}.ws-find-panel input{width:125px}.editor-paper-wrap{padding:18px}#wsRichEditor .ql-editor{min-height:520px;font-size:17px}}
 @media print{body{background:#fff!important;color:#111!important}.topbar,.ws-hero,.ws-toolbar,.ws-sidebar,.ws-insights,.editor-topline,.document-meta,.ws-writing-tools,.editor-footer{display:none!important}.ws-shell,.ws-layout,.ws-main{display:block!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;background:#fff!important}.document-heading{margin:0 0 20px!important}.document-heading input{border:0!important;color:#111!important;font:700 22pt Georgia,serif!important}.editor-paper-wrap{padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}#wsRichEditor .ql-editor{min-height:0!important;height:auto!important;overflow:visible!important;color:#111!important;font:12pt/1.65 Georgia,serif!important;white-space:pre-wrap!important}}
 
-/* Stage 8I.4 */
+
 .ws-quiz-editor{margin:15px 0;padding:18px;background:linear-gradient(135deg,#101e32,#0c1726);border:1px solid #398cff44}.ws-quiz-heading{display:flex;justify-content:space-between;gap:14px;margin-bottom:15px}.ws-quiz-heading h3{margin:0 0 6px;font-family:Cinzel,serif;font-size:14px;letter-spacing:1px}.ws-quiz-heading p:not(.eyebrow){color:var(--ws-muted);font-size:10px}.ws-quiz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ws-quiz-item{padding:12px;background:#091321;border:1px solid var(--ws-line)}.ws-quiz-item label{display:block;margin-bottom:10px;color:var(--ws-muted);font-size:8px;letter-spacing:1px}.ws-quiz-item input,.ws-quiz-item textarea{display:block;width:100%;margin-top:6px;padding:9px;color:var(--ws-text);background:#0d1929;border:1px solid var(--ws-line);font-size:10px}.ws-quiz-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.ws-quiz-footer span{color:var(--ws-muted);font-size:9px}@media(max-width:900px){.ws-quiz-grid{grid-template-columns:1fr}}@media print{.ws-quiz-editor{display:none!important}}
 
-/* Stage 8I.4b — four-option multi-answer chapter quiz editor */
+
 .ws-quiz-item{min-width:0}.ws-quiz-instruction{margin:0 0 9px;color:#8bbdff;font-size:8px;letter-spacing:.8px}.ws-quiz-options{display:grid;gap:7px}.ws-quiz-option{display:grid!important;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:7px;margin:0!important;padding:7px;background:#0d1929;border:1px solid var(--ws-line)}.ws-quiz-option>span:first-child{color:var(--ws-blue2);font-size:8px}.ws-quiz-option>input:not([type=checkbox]){min-width:0;width:100%;margin:0;padding:8px;color:var(--ws-text);background:#091321;border:1px solid var(--ws-line);font-size:10px}.ws-quiz-correct{display:flex;align-items:center;gap:5px;color:var(--ws-muted);font-size:8px;letter-spacing:0}.ws-quiz-correct input{accent-color:var(--ws-blue);margin:0}.ws-quiz-question-label{display:block!important;margin-bottom:12px!important}.ws-quiz-question-label input{display:block;width:100%;margin-top:6px;padding:9px;color:var(--ws-text);background:#0d1929;border:1px solid var(--ws-line);font-size:10px}
 @media(max-width:900px){.ws-quiz-grid{grid-template-columns:1fr}.ws-quiz-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.ws-quiz-options{grid-template-columns:1fr}.ws-quiz-option{grid-template-columns:54px minmax(0,1fr) auto}}
 
-/* Stage 8I.3 — calmer, more discoverable writing workflow */
+
 .ws-accordion{margin:13px 0;border:1px solid var(--ws-line);background:#0d1726}
 .ws-accordion>summary,.ws-prompt-drawer>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:12px 15px;cursor:pointer;list-style:none}
 .ws-accordion>summary::-webkit-details-marker,.ws-prompt-drawer>summary::-webkit-details-marker{display:none}
@@ -87,7 +87,7 @@ kbd{padding:2px 5px;color:#dbe9fa;background:#1a2b42;border:1px solid #ffffff20;
 @media(max-width:760px){.prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.editor-instructions{align-items:flex-start;flex-direction:column}.editor-instructions>span:last-child{text-align:left}.ws-accordion>summary,.ws-prompt-drawer>summary{align-items:flex-start}.accordion-action{padding-top:3px}}
 @media(max-width:480px){.prompt-grid{grid-template-columns:1fr}.ws-accordion>summary,.ws-prompt-drawer>summary{padding:11px}.ws-quiz-editor .ws-accordion-content{padding:9px}}
 
-/* Stage 8I.3B — revision-first workflow and dedicated planning home */
+
 .ws-dashboard{max-width:780px;min-height:610px}
 .ws-dashboard h2{max-width:680px}
 .ws-workflow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;margin:12px 0 20px}
@@ -147,7 +147,7 @@ kbd{padding:2px 5px;color:#dbe9fa;background:#1a2b42;border:1px solid #ffffff20;
 
 .editor-paper-wrap textarea:not(.ws-legacy-buffer){display:block;width:100%;min-height:510px;padding:40px 8%;color:#252a32;background:#f5f1e9;border:0;outline:none;resize:vertical;font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.8;}
 
-/* 8I.3D — stable workspace and document controls */
+
 .document-row{display:flex;align-items:stretch;gap:4px;margin:3px 0}
 .document-row .document-item{flex:1;min-width:0;margin:0}
 .document-row .document-delete{flex:0 0 30px;border:1px solid transparent;border-radius:5px;background:transparent;color:#8192a9;font-size:19px;opacity:.72}
@@ -173,7 +173,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-boot-screen{max-width:680px;margin:50px auto;padding:55px 30px;text-align:center;background:linear-gradient(145deg,#101a2a,#0b1422);border:1px solid #398cff33}.ws-boot-screen h2{font-family:Cinzel,serif;font-weight:400;letter-spacing:1px}.ws-boot-screen p:not(.eyebrow){color:var(--ws-muted);font-size:11px;line-height:1.8}.ws-boot-mark{display:block;color:var(--ws-blue2);font-size:34px;margin-bottom:12px}.ws-boot-track{display:block;max-width:240px;height:3px;margin:25px auto 0;background:#ffffff18;overflow:hidden}.ws-boot-track i{display:block;width:38%;height:100%;background:var(--ws-blue2);animation:wsBootProgress 1.3s ease-in-out infinite alternate}@keyframes wsBootProgress{from{transform:translateX(-5%)}to{transform:translateX(170%)}}
 
 
-/* Stage 8I.3D.1 — accessible focus controls and persistent editorial workspace */
+
 .ws-focus-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px clamp(16px,3vw,32px);margin:0 0 14px;background:linear-gradient(110deg,#101f34f5,#0b1524f5);border:1px solid #6fa9ed55;border-radius:8px;box-shadow:0 12px 32px #0005;backdrop-filter:blur(14px)}
 .ws-focus-bar[hidden]{display:none!important}
 .ws-focus-brand,.ws-focus-actions{display:flex;align-items:center;gap:12px}
@@ -204,7 +204,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 @media(max-width:760px){.ws-shell.focus-mode .ws-layout{display:block}.ws-shell.focus-mode .ws-insights{position:static;max-height:none;margin-top:16px}.ws-focus-bar{align-items:flex-start}.ws-focus-actions{align-items:flex-end;flex-direction:column;gap:7px}}
 @media(max-width:480px){.ws-focus-brand small{display:none}.ws-focus-exit{padding:9px 10px;font-size:8px}.ws-focus-bar{padding:10px;gap:8px}.ws-shell.focus-mode{padding:8px}.ws-shell.focus-mode .editor-paper-wrap{padding:16px}}
 
-/* Stage 8I.5 — actionable proofreading and style review */
+
 .ws-proofreading-intro{display:grid;gap:5px;margin:0 0 14px;padding:12px;background:#10233a;border:1px solid #398cff55;border-radius:5px}
 .ws-proofreading-intro strong{color:#d9eaff;font:600 9px Inter,sans-serif;letter-spacing:1px}
 .ws-proofreading-intro span{color:var(--ws-muted);font:10px/1.6 Inter,sans-serif}
@@ -220,12 +220,12 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .issue-applied{opacity:.7}
 .issue-applied-label{color:#a5d6b4;font:8px Inter,sans-serif;letter-spacing:.6px}
 
-/* Stage 8I.5b — richer actionable editorial diagnostics */
+
 .issue-item{border-bottom:1px solid var(--ws-line)}
 .issue-item p{font-size:10px;line-height:1.65}
 .issue-category{white-space:nowrap}
 
-/* 8I.5c — editorial review workspace */
+
 .ws-issue-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 0 10px;padding:8px;background:#111e30;border:1px solid var(--ws-line)}
 .ws-issue-controls label{color:var(--ws-muted);font-size:7px;letter-spacing:.8px}.ws-issue-controls select{min-width:0;flex:1;padding:7px 8px;color:var(--ws-text);background:#0a1220;border:1px solid var(--ws-line);font-size:9px}
 .issue-restore{padding:6px 8px;color:#9dc8fa;background:#14243a;border:1px solid #398cff66;font-size:7px;letter-spacing:.5px}
@@ -252,7 +252,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-issue-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
 .legend-grammar{background:#ef7777}.legend-clarity{background:#72a9f5}.legend-style{background:#b69af5}.legend-fiction{background:#efa66d}.legend-punctuation{background:#e8bd64}.legend-formatting{background:#67c8d6}
 
-/* Stage 8I.5d — persistent, readable editorial marks and project reader profile */
+
 #wsRichEditor .ql-editor span[style*="background-color"]{border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 1px}
 .issue-reader-lens{margin-top:5px!important;padding:6px 7px;color:#a9c9e9!important;background:#12243a;border-left:2px solid #6e9ed4;font-size:8px!important}
 .ws-analysis-context{display:grid;gap:5px;margin:0 0 12px;padding:10px 11px;background:#12243a;border:1px solid #4779b555;border-left:3px solid #78aee9;border-radius:4px}
@@ -261,7 +261,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-analysis-context p{margin:0;color:#d1deed;font-size:9px;line-height:1.65;overflow-wrap:anywhere}
 .ws-profile-help{display:block;margin-top:7px;color:var(--ws-muted);font-size:8px;line-height:1.6;letter-spacing:0}
 
-/* Stage 8I.5e — sentence-level review and visible targeted fixes */
+
 .issue-context{display:grid;gap:6px;margin:9px 0;padding:9px;background:#091522;border:1px solid #ffffff20;border-left:3px solid var(--issue-colour,#72a9f5);border-radius:4px}
 .issue-context>strong{color:#9eb8d6;font-size:7px;letter-spacing:.8px}
 .issue-context p{margin:0;color:#e4e9f0;font:10px/1.75 Georgia,serif;overflow-wrap:anywhere}
@@ -270,15 +270,15 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .issue-review{color:#d5e7ff;background:#1a3657;border:1px solid #6ea8e8}
 #wsRichEditor .ql-editor .ql-bg-highlight{border-radius:2px}
 
-/* 8I.5f — clear, readable in-manuscript issue marks, colour-matched to analysis categories. */
+
 #wsRichEditor .ql-editor span[style*="background-color"]{border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 2px;outline:1px solid rgba(35,55,80,.12);outline-offset:0}
 #wsRichEditor .ql-editor span[style*="background-color"]:hover{filter:saturate(1.12);box-shadow:0 1px 4px rgba(20,35,55,.18)}
 
-/* 8I.5g — editorial marks are rendered inside the actual Quill manuscript surface. */
+
 #wsRichEditor .ql-editor .ql-bg-highlight{border-radius:3px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;outline:1px solid rgba(35,55,80,.14)}
 #wsRichEditor .ql-editor .ql-bg-highlight:hover{filter:saturate(1.15);box-shadow:0 1px 4px rgba(20,35,55,.2)}
 
-/* 8I.5h — interactive manuscript suggestion popover and structured project profile */
+
 .ws-highlight-popover{position:fixed;z-index:99999;width:min(390px,calc(100vw - 28px));max-height:min(70vh,620px);overflow:auto;padding:15px;background:#101d30;color:#e8eef7;border:1px solid #5d8fc8;box-shadow:0 16px 48px #0009;border-radius:8px}
 .ws-highlight-popover-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:9px;border-bottom:1px solid #ffffff20}
 .ws-highlight-popover-top strong{color:#9dc8ff;font-size:9px;letter-spacing:1.4px}
@@ -302,7 +302,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 @media(max-width:600px){.ws-profile-grid{grid-template-columns:1fr}.ws-highlight-popover{left:10px!important;width:calc(100vw - 20px)}}
 
 
-/* 8I.6 — readability coaching and manuscript intelligence */
+
 .ws-readability-coach{margin:12px 0 17px;padding:13px;background:#101e30;border:1px solid #6c9bd044;border-radius:4px}
 .ws-readability-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .ws-readability-head h4{margin:0;color:#e9f1fc;font:500 13px Cinzel,serif}
@@ -326,7 +326,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-continuity-docs button{padding:5px 6px;color:#b9d8ff;background:#142b47;border:1px solid #398cff55;font:700 7px Inter,sans-serif}
 
 
-/* 8I.6c — readability suggestions are presented as actionable manuscript edits. */
+
 .ws-readability-coach{padding:15px}
 .ws-readability-head h4{font-size:14px}
 .ws-readability-summary{font-size:10px;line-height:1.7}
@@ -341,7 +341,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-readability-note{line-height:1.7}
 
 
-/* 8I.6d — plain-language editorial navigation and manuscript overview. */
+
 .ws-analysis-overview{display:grid;gap:6px;margin:12px 0;padding:12px;background:#12243a;border:1px solid #4779b555;border-left:3px solid #78aee9;border-radius:5px}
 .ws-analysis-overview>span{color:#b9d8ff;font-size:9px;font-weight:800;letter-spacing:.8px}
 .ws-analysis-overview p{margin:0;color:#d1deed;font-size:10px;line-height:1.65}
@@ -360,7 +360,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-analysis-jumpbar button:hover,.ws-analysis-jumpbar button:focus-visible{background:#234568;border-color:#83b8f2;outline:none}
 
 
-/* 8I.7 — AI editorial assistant */
+
 .ws-ai-editor{margin:14px 0 18px;padding:16px;background:linear-gradient(145deg,#14253a,#0d1929);border:1px solid #648db855;border-radius:7px}
 .ws-ai-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ws-ai-heading h4{margin:0;color:#f0f5fc;font:500 16px Cinzel,serif}.ws-ai-heading>div>p:last-child{max-width:680px;color:var(--ws-muted);font-size:10px;line-height:1.7}.ws-ai-status{flex:none;padding:6px 8px;color:#b9d8ff;background:#1b3552;border:1px solid #6ea8e855;border-radius:3px;font:700 8px Inter,sans-serif;letter-spacing:.6px}
 .ws-ai-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:12px 0}.ws-ai-controls label,.ws-ai-instructions{display:grid;gap:6px;color:#b9c9dc;font:700 8px Inter,sans-serif;letter-spacing:.7px}.ws-ai-controls select,.ws-ai-instructions textarea{width:100%;padding:10px;color:#e7eef8;background:#091522;border:1px solid #526b87;border-radius:4px;font:10px Inter,sans-serif;letter-spacing:0}.ws-ai-controls input[type=range]{width:100%;accent-color:#80b5f2}.ws-ai-controls label span{color:#a9d0ff}.ws-ai-instructions textarea{resize:vertical;line-height:1.6}.ws-ai-context{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0;color:#c1d0e1;font-size:9px}.ws-ai-context label{display:flex;align-items:center;gap:6px}.ws-ai-context input{accent-color:#83b8f2}.ws-ai-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.ws-ai-actions span{flex:1 1 220px;color:#9fb0c5;font-size:9px;line-height:1.5}.ws-ai-results{display:grid;gap:10px;margin-top:12px}.ws-ai-empty{margin:0;padding:15px;color:#a9b9cb;background:#0b1726;border:1px dashed #536a85;border-radius:4px;font-size:10px;line-height:1.7}.ws-ai-proposal{padding:12px;background:#0a1625;border:1px solid #ffffff20;border-radius:5px}.ws-ai-proposal-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.ws-ai-proposal-top strong{color:#eaf2fc;font:600 11px Inter,sans-serif}.ws-ai-proposal-top span{color:#9fc8f6;font:700 8px Inter,sans-serif;letter-spacing:.7px}.ws-ai-reason{margin:7px 0;color:#c2d0df;font:10px/1.7 Inter,sans-serif}.ws-ai-version{margin:8px 0;padding:10px;background:#172437;border-left:2px solid #c9aa7d;border-radius:3px}.ws-ai-version.proposed{background:#112b26;border-left-color:#6fc89a}.ws-ai-version>strong{color:#cbb28e;font:700 8px Inter,sans-serif;letter-spacing:.8px}.ws-ai-version.proposed>strong{color:#8de0b0}.ws-ai-version p{margin:6px 0 0;color:#e5edf6;font:11px/1.75 "Source Serif 4",Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}.ws-ai-proposal-actions{display:flex;gap:7px;flex-wrap:wrap}.ws-ai-footnote{margin:10px 0 0;color:#8194ac;font:9px/1.7 Inter,sans-serif}
@@ -368,7 +368,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 
 .ws-ai-proposal-text{display:block;width:100%;min-height:110px;margin-top:7px;padding:10px;color:#e5edf6;background:#091522;border:1px solid #52745f;border-radius:3px;font:11px/1.75 "Source Serif 4",Georgia,serif;resize:vertical;white-space:pre-wrap}.ws-ai-projected-score{margin:8px 0;color:#a8e1bf;font:700 9px/1.6 Inter,sans-serif;letter-spacing:.4px}
 
-/* 8I.7 FREE LOCAL MODEL — runs in the visitor's browser, never through a paid AI endpoint. */
+
 .ws-ai-local-notice{display:grid;gap:5px;margin:10px 0 13px;padding:10px 12px;background:#10251f;border:1px solid #4d9a7655;border-left:3px solid #65c994;border-radius:4px}
 .ws-ai-local-notice strong{color:#a5e8c2;font:700 8px Inter,sans-serif;letter-spacing:.9px}
 .ws-ai-local-notice span{color:#c4d5d0;font:9px/1.65 Inter,sans-serif}
@@ -378,7 +378,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-ai-footnote{line-height:1.75}
 
 
-/* 8I.7 — Advanced manuscript intelligence reference guide */
+
 .ws-intelligence{margin:14px 0;border:1px solid #34495e;background:#0d1724}
 .ws-intel-intro{display:grid;gap:6px;margin:0 0 14px;padding:13px;background:#111f2d;border-left:3px solid #7d9fc2;border-radius:3px}
 .ws-intel-intro strong{color:#e3edf7;font:700 11px Inter,sans-serif}
@@ -455,3 +455,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-intel-add{margin-top:8px;padding:8px 10px;border:1px dashed #49647e;border-radius:3px;background:#142538;color:#b9d2e8;font:700 8px Inter,sans-serif;letter-spacing:.6px;cursor:pointer}
 .ws-intel-add:hover{background:#1a3046}
 @media(max-width:560px){.ws-intel-entry-fields{grid-template-columns:1fr}.ws-intel-entry-fields input.primary-field{grid-column:auto}}
+
+/* Character continuity and evidence-led manuscript intelligence */
+.ws-intel-entry-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-intel-entry-fields input.primary-field{grid-column:1/-1}.ws-intel-section-note{max-width:850px}.ws-intel-card.review p{line-height:1.75}
+@media(max-width:680px){.ws-intel-entry-fields{grid-template-columns:1fr}.ws-intel-entry-fields input.primary-field{grid-column:auto}}
