@@ -33,7 +33,7 @@ function bind(){
  $("wsFindToggle").addEventListener("click",()=>{$("wsFindPanel").hidden=!$("wsFindPanel").hidden;if(!$("wsFindPanel").hidden)$("wsFindText").focus();});
  $("wsFindNext").addEventListener("click",findNext);$("wsReplaceOne").addEventListener("click",replaceOne);$("wsReplaceAll").addEventListener("click",replaceAll);
  $("wsFindText").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();findNext();}});
- $("wsFocusMode").addEventListener("click",()=>{$("wsShell")?.classList.toggle("focus-mode");document.querySelector(".ws-shell").classList.toggle("focus-mode");$("wsFocusMode").textContent=document.querySelector(".ws-shell").classList.contains("focus-mode")?"✕ EXIT FOCUS":"◉ FOCUS MODE";});
+ $("wsFocusMode").addEventListener("click",()=>{document.querySelector(".ws-shell").classList.toggle("focus-mode");$("wsFocusMode").textContent=document.querySelector(".ws-shell").classList.contains("focus-mode")?"✕ EXIT FOCUS":"◉ FOCUS MODE";});
  ["wsFontFamily","wsFontSize","wsLineSpacing"].forEach(id=>$(id).addEventListener("input",applyEditorPreferences));
  $("wsImportFile").addEventListener("change",e=>importDocument(e.target.files?.[0]).catch(showError).finally(()=>e.target.value=""));
  $("wsExportDocx").addEventListener("click",()=>exportDocx().catch(showError));$("wsExportMarkdown").addEventListener("click",exportMarkdown);$("wsExportPdf").addEventListener("click",exportPdf);
@@ -209,6 +209,7 @@ async function importDocument(file){
  }else content=await file.text();
  if(!content.trim())throw new Error("No readable text was found in that file.");
  if($("wsEditorText").value.trim()&&!confirm("Replace the current document with the imported text? The existing draft will be preserved in version history."))return;
+ if($("wsEditorText").value.trim()){await saveDocument();const {error:historyError}=await db.from("writing_studio_document_versions").insert({document_id:activeDocument.document_id,owner_user_id:user.id,title:activeDocument.title,content:$("wsEditorText").value,word_count:countWords($("wsEditorText").value)});if(historyError)throw historyError;}
  $("wsEditorText").value=content;$("wsDocumentTitle").value=$("wsDocumentTitle").value||file.name.replace(/\.[^.]+$/,"");
  lastSavedContent="";updateEditorMetrics();await saveDocument();runAnalysis(false);status("DOCUMENT IMPORTED AND SAVED");
 }
