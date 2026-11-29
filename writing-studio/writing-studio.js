@@ -401,10 +401,11 @@ function applyEditorialHighlights(issues,sourceText=editorText()){
  const palette={grammar:"#ffd5d5",usage:"#d8f3df",punctuation:"#ffedc2",formatting:"#d3f3f6",clarity:"#d8e8ff",style:"#eadfff",fiction:"#ffe2ca",diction:"#f9dcec",structure:"#d5f1e9"};
  const max=quill.getLength()-1,ranges=[];
  issues.forEach(it=>{
+  /* One aggregate adverb finding maps to every matching word in the manuscript. */
+  if(/adverb density/i.test(it.type)){for(const m of sourceText.matchAll(/\b[\p{L}]{5,}ly\b/giu))ranges.push({start:m.index,length:m[0].length,category:it.category||"style",type:it.type});return;}
   if(Number.isInteger(it.start)&&it.start>=0&&it.length>0){ranges.push({start:it.start,length:it.length,category:it.category||"style",type:it.type});return;}
-  /* Aggregate findings still receive precise manuscript marks instead of being invisible. */
-  if(/adverb density/i.test(it.type)){for(const m of sourceText.matchAll(/\\b[\\p{L}]{5,}ly\\b/giu))ranges.push({start:m.index,length:m[0].length,category:it.category||"style",type:it.type});}
-  else if(/short paragraphs/i.test(it.type)){for(const m of sourceText.matchAll(/[^\\n]+/g)){const value=m[0].trim();if(value&&words(value).length<4)ranges.push({start:m.index+m[0].indexOf(value),length:value.length,category:it.category||"structure",type:it.type});}}
+  /* Aggregate paragraph findings still receive precise marks instead of being invisible. */
+  if(/short paragraphs/i.test(it.type)){for(const m of sourceText.matchAll(/[^\n]+/g)){const value=m[0].trim();if(value&&words(value).length<4)ranges.push({start:m.index+m[0].indexOf(value),length:value.length,category:it.category||"structure",type:it.type});}}
  });
  ranges.sort((a,b)=>a.start-b.start||a.length-b.length);
  ranges.forEach(r=>{const start=Math.max(0,Math.min(r.start,max)),length=Math.min(r.length,max-start);if(!length)return;quill.formatText(start,length,"background",palette[r.category]||palette.style,"silent");editorialHighlightRanges.push({...r,start,length});});
