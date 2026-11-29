@@ -334,6 +334,7 @@ function runAnalysis(show=true){
   head.append(title,tag);
   const detail=document.createElement("p");detail.textContent=it.detail;row.append(head,detail);
   if(it.excerpt){const excerpt=document.createElement("small");excerpt.className="issue-excerpt";excerpt.textContent=it.excerpt;row.append(excerpt);}
+  if(it.replacement!==null){const preview=document.createElement("div");preview.className="issue-suggestion-preview";const label=document.createElement("strong");label.textContent="SUGGESTED CHANGE";const value=document.createElement("span");value.textContent=it.replacement||"(Remove this wording)";preview.append(label,value);row.append(preview);}
   const actions=document.createElement("div");actions.className="issue-actions";
   if(it.start!==null){const review=document.createElement("button");review.type="button";review.className="issue-review";review.textContent="REVIEW IN TEXT";review.addEventListener("click",()=>reviewIssue(it));actions.append(review);}
   if(it.replacement!==null){const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY SUGGESTION";apply.addEventListener("click",()=>applyIssueSuggestion(it,row));actions.append(apply);}
