@@ -35,7 +35,7 @@ function setMode(mode){
  const emailLabel=accountById("emailLabel");if(emailLabel)emailLabel.hidden=recovering;
  accountById("email").hidden=recovering;
  const resetButton=accountById("forgotPasswordButton");if(resetButton)resetButton.hidden=creating||recovering;
- const resendButton=accountById("resendConfirmationButton");if(resendButton)resendButton.hidden=creating||recovering;
+ const resendButton=accountById("resendConfirmationButton");if(resendButton)resendButton.hidden=recovering;
  const cancelRecovery=accountById("cancelRecoveryButton");if(cancelRecovery)cancelRecovery.hidden=!recovering;
  accountById("authStepOne").classList.toggle("active",!recovering);accountById("authStepTwo").classList.toggle("active",recovering);
 }
@@ -779,14 +779,17 @@ async function showSession(session){
 }
 function friendlyAuthError(error,mode){
  const message=String(error?.message||""),code=String(error?.code||"");
- if(/invalid login credentials|invalid_credentials/i.test(message+" "+code))return "We couldn't match that email and password. If you've confirmed your email but cannot sign in, use “Forgot your password?” below to set a new password. Your account and saved progress will stay intact.";
- if(/email not confirmed/i.test(message))return "Your email address is not confirmed yet. Open the latest confirmation email, follow its link, then return here. If the link has expired, request a fresh confirmation email.";
- if(/already registered|user already exists/i.test(message))return "An account with this email already exists. Choose “I already have an account” and sign in, or use “Forgot your password?” if needed.";
- if(/password.*(least|characters|short)/i.test(message))return "Your password needs to be at least 8 characters long.";
+ const combined=message+" "+code;
+ if(/invalid login credentials|invalid_credentials/i.test(combined))return "That email and password combination wasn't recognised. If this is an existing account, choose Forgot your password? to set a new password. Your account and reading progress are safe.";
+ if(/email not confirmed|email_not_confirmed/i.test(combined))return "Your email still needs confirming. Use the confirmation email option below. You can request a fresh email without creating another account.";
+ if(/already registered|user already exists|email_exists/i.test(combined))return "This email already has an account. We've switched you to sign-in. Use Forgot your password? if you don't remember its password, or send a fresh confirmation email if it is not verified.";
+ if(/password.*(least|characters|short)/i.test(message))return "Your password needs at least 8 characters.";
  if(/invalid email/i.test(message))return "Please enter a valid email address.";
- if(/rate limit|too many requests/i.test(message))return "Too many attempts in a short time. Please wait a little and try again.";
- if(/network|fetch failed|failed to fetch/i.test(message))return "We couldn't reach the sign-in service. Check your internet connection and try again.";
- return mode==="signup"?"We couldn't create your account just yet. Please check your details and try again.":"We couldn't sign you in. Please try the password-reset link, then try again. If it still fails, contact the site moderator with the exact error shown in your browser console.";
+ if(/rate limit|too many requests|over_email_send_rate_limit/i.test(combined))return "The email service is temporarily limiting requests. Wait a few minutes before trying again; repeated attempts can extend the limit.";
+ if(/error sending confirmation email|smtp|email provider|sending.*email/i.test(combined))return "The account service could not send its email. Your account may not have been created. Check the SMTP settings and Resend email logs before trying again.";
+ if(/network|fetch failed|failed to fetch/i.test(message))return "We couldn't reach the account service. Check your internet connection and try again.";
+ const detail=message?(" Details: "+message.slice(0,180)):"";
+ return (mode==="signup"?"We couldn't create your account.":"We couldn't complete sign-in.")+detail+" If this continues, send the displayed details to the site moderator.";
 }
 async function sendPasswordReset(){
  const email=accountById("email").value.trim().toLowerCase();
@@ -815,7 +818,7 @@ async function resendConfirmationEmail(){
   const message=String(error?.message||"");
   if(/rate limit|too many requests/i.test(message))setAuthMessage("Supabase is temporarily limiting confirmation emails. Wait before trying again. Repeated requests can extend the delay.");
   else setAuthMessage(friendlyAuthError(error,"signup"));
- }finally{button.disabled=false;button.textContent="RESEND CONFIRMATION EMAIL";}
+ }finally{button.disabled=false;button.textContent="SEND / RESEND CONFIRMATION EMAIL";}
 }
 async function submitAccount(event){
  event.preventDefault();
@@ -843,7 +846,15 @@ async function submitAccount(event){
   }else{
    setMode("signin");accountById("authMessage").dataset.state="success";setAuthMessage("Your account has been created. Check your inbox for the confirmation email, open the link inside it, then return here and sign in with the same email and password. If signing in doesn't work after confirmation, use “Forgot your password?” to set a new one.");accountById("email").value=email;accountById("password").value="";
   }
- }catch(error){console.error("Reader account authentication:",error);accountById("authMessage").dataset.state="error";setAuthMessage(friendlyAuthError(error,submittingMode));}
+ }catch(error){
+  console.error("Reader account authentication:",error);
+  accountById("authMessage").dataset.state="error";
+  const raw=String(error?.message||"");
+  if(submittingMode==="signup"&&/already registered|user already exists|email_exists/i.test(raw+" "+String(error?.code||""))){
+   setMode("signin");accountById("email").value=email;
+  }
+  setAuthMessage(friendlyAuthError(error,submittingMode));
+ }
  finally{button.disabled=false;button.textContent=accountMode==="signup"?"CREATE MY FREE ACCOUNT":accountMode==="recovery"?"SAVE NEW PASSWORD":"SIGN IN TO MY ACCOUNT";}
 }
 async function signOutAccount(){const {error}=await accountClient.auth.signOut();if(error){setAuthMessage("We couldn't sign you out. Please try again.");return;}window.updateOrlongAccountLabel?.(null);lastDashboardUserId=null;accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;setMode("signin");setAuthMessage("You have signed out.");}
