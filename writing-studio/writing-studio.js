@@ -465,7 +465,7 @@ function buildSpecificProposal(it,text){
  if(/comma splice/.test(type)){const context=getIssueContext(text,it),sentence=context?text.slice(context.start,context.start+context.length):text.slice(Math.max(0,it.start-80),Math.min(text.length,it.start+120));const rewritten=sentence.replace(/,\s+(?=(?:I|you|he|she|it|we|they|[A-Z][\p{L}'’\-]+|the|a|an|this|that|these|those)\s+(?:was|were|is|are|has|have|had|will|would|can|could|did|does|do|went|said|left|ran|looked|opened|closed|started|began|knew|thought|felt|saw|heard|asked|replied|stood|sat|walked|turned|smiled|shouted|whispered)\b)/,"; ");return {replacement:";",start:it.start,length:1,preview:"Replace the clause-joining comma with a semicolon: “"+rewritten+"”"};}
  if(/adverbial dialogue tag/.test(type)){
   const replacement=current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly|quickly|slowly)\b/i,"");
-  if(replacement!==current)return {replacement,start:it.start,length:it.length,preview:"Change the tag “she said quietly” to “she said” (or keep the adverb if it adds a distinct nuance)."};
+  if(replacement!==current){const tag=current.replace(/^[”"]\s*/,""),shortTag=tag.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly|quickly|slowly)\b/i,"");return {replacement,start:it.start,length:it.length,preview:"Change the tag “"+tag+"” to “"+shortTag+"”. Keep the adverb only if it adds a distinct nuance."};}
  }
  return {replacement:null,preview:"No safe, context-independent replacement is available for this pattern."};
 }
