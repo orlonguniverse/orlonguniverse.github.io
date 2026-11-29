@@ -199,7 +199,7 @@ async function resolveDocumentSuggestion(item,action,button){
  if(action==="accepted"){
   const currentText=quill?quill.getText():editorText(),selectedStart=Number.isInteger(item.original_start)&&currentText.slice(item.original_start,item.original_start+item.original_text.length)===item.original_text?item.original_start:-1,first=selectedStart>=0?selectedStart:currentText.indexOf(item.original_text);
   if(first<0){$("wsSuggestionStatus").textContent="The original text could not be found in the current document. Refresh and check the latest version.";return;}
-  if(currentText.indexOf(item.original_text,first+item.original_text.length)>=0){$("wsSuggestionStatus").textContent="The original text appears more than once. Edit the passage manually so the intended location is unambiguous.";return;}
+  if(selectedStart<0&&currentText.indexOf(item.original_text,first+item.original_text.length)>=0){$("wsSuggestionStatus").textContent="The original text appears more than once. Use USE SELECTED TEXT FROM DOCUMENT when creating the suggestion so its exact location is recorded.";return;}
   if(!quill){$("wsSuggestionStatus").textContent="Tracked replacement requires the rich-text editor to be available.";return;}
   const previousHtml=editorHtml(),previousSaved=lastSavedContent;
   quill.deleteText(first,item.original_text.length,"user");quill.insertText(first,item.suggested_text,"user");
