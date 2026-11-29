@@ -62,7 +62,7 @@ self.onmessage = async (event) => {
   }
 
   busy = true;
-  let tokenCount = 0;
+  let textUpdates = 0;
   const startedAt = Date.now();
   try {
    self.postMessage({ id, type: "generation-start" });
@@ -70,12 +70,12 @@ self.onmessage = async (event) => {
     skip_prompt: true,
     skip_special_tokens: true,
     callback_function: () => {
-     tokenCount += 1;
-     if (tokenCount === 1 || tokenCount % 8 === 0) {
+     textUpdates += 1;
+     if (textUpdates === 1 || textUpdates % 8 === 0) {
       self.postMessage({
        id,
        type: "generation-progress",
-       tokens: tokenCount,
+       updates: textUpdates,
        elapsedSeconds: Math.round((Date.now() - startedAt) / 1000)
       });
      }
@@ -86,7 +86,7 @@ self.onmessage = async (event) => {
     id,
     type: "result",
     result,
-    tokens: tokenCount,
+    updates: textUpdates,
     elapsedSeconds: Math.round((Date.now() - startedAt) / 1000)
    });
   } catch (error) {
