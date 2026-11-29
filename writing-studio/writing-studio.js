@@ -349,25 +349,57 @@ function issue(type,severity,detail,excerpt,start,length,replacement,category){
 
 function countSyllables(word){const s=String(word||"").toLowerCase().replace(/[^a-z]/g,"");if(!s)return 1;if(s.length<=3)return 1;const cleaned=s.replace(/(?:e|es|ed)$/,"").replace(/^y/,"");return Math.max(1,(cleaned.match(/[aeiouy]+/g)||[]).length);}
 function readabilityAnalysis(text){
- const tokens=words(text),sentences=[...String(text||"").matchAll(/[^.!?]+[.!?]+(?:["'”’)]*)|[^.!?]+$/g)].map(x=>x[0].trim()).filter(Boolean);
+ const tokens=words(text),sentences=[...String(text||"").matchAll(/[^.!?]+[.!?]+(?:["'”’)]*)|[^.!?]+$/g)].map(x=>({text:x[0].trim(),start:x.index+x[0].indexOf(x[0].trim())})).filter(x=>x.text);
  if(!tokens.length||!sentences.length)return {score:null,grade:null,avgSentence:0,complex:0,band:"NO TEXT",summary:"Add manuscript text to calculate readability.",actions:[],target:""};
  const syllables=tokens.reduce((n,w)=>n+countSyllables(w),0),avgSentence=tokens.length/sentences.length,avgSyllables=syllables/tokens.length;
  const score=Math.max(0,Math.min(100,Math.round(206.835-1.015*avgSentence-84.6*avgSyllables))),grade=Math.max(0,Math.round(.39*avgSentence+11.8*avgSyllables-15.59));
  const band=score>=90?"VERY EASY":score>=80?"EASY":score>=70?"FAIRLY EASY":score>=60?"STANDARD":score>=50?"FAIRLY DIFFICULT":score>=30?"DIFFICULT":"VERY DIFFICULT";
  const simple={utilize:"use",commence:"begin",demonstrate:"show",approximately:"about",additional:"extra",numerous:"many",sufficient:"enough",assistance:"help",purchase:"buy",endeavour:"try",endeavor:"try",terminate:"end",inquire:"ask",reside:"live",attempt:"try"};
- const protectedWords=new Set([...(String($("wsContinuityNotes")?.value||"").match(/[\p{L}][\p{L}'’\-]*/gu)||[]),...(String(activeProject?.title||"").match(/[\p{L}][\p{L}'’\-]*/gu)||[])].map(x=>x.toLowerCase()));
- const freq=new Map();tokens.forEach(w=>{const k=w.toLowerCase();if(countSyllables(k)>=3&&!/^[A-Z]/.test(w))freq.set(k,(freq.get(k)||0)+1);});
- const complex=[...freq.entries()].filter(([k])=>!protectedWords.has(k)&&simple[k]).sort((a,b)=>b[1]-a[1]).slice(0,5),actions=[];
- sentences.forEach(sentence=>{const n=words(sentence).length;if(n<28)return;const m=sentence.match(/,\s+(and|but|so|yet)\s+(I|you|he|she|it|we|they|[A-Z][\p{L}'’\-]+)\s+(?:was|were|is|are|has|have|had|will|would|can|could|did|does|do|went|said|left|ran|looked|opened|closed|started|began|knew|thought|felt|saw|heard|asked|replied|stood|sat|walked|turned|smiled|shouted|whispered|moved|stepped|reached|held|took|made|seemed|waited|watched|followed|entered|returned|stopped|paused|nodded|realized|realised|discovered|noticed|understood|remembered|decided|wondered|believed|explained|answered|returned|continued|reached|appeared|vanished|watched|followed|entered|escaped)\b/i);if(m){const first=sentence.slice(0,m.index).replace(/[,;:]\s*$/,""),second=sentence.slice(m.index).replace(/^,\s*/,"").replace(/^(and|but|so|yet)\s+/i,""),after=first+". "+second.charAt(0).toUpperCase()+second.slice(1);actions.push({title:"Long sentence · "+n+" words",detail:"Two actions appear to have a clear boundary here. Consider separating them to give the second action more room.",before:sentence,after,apply:false});}else actions.push({title:"Long sentence · "+n+" words",detail:"Find the main thought in this sentence. Consider whether one supporting clause can stand as its own sentence; keep the relationship between the ideas clear.",before:sentence,after:null,apply:false});});
- complex.forEach(([word,count])=>actions.push({title:"Potentially complex word · “"+word+"”",detail:"This word appears "+count+" time"+(count===1?"":"s")+". If the simpler alternative preserves the exact meaning, consider using it.",before:word,after:simple[word],apply:true}));
+ const protectedWords=new Set([...(String($("wsContinuityNotes")?.value||"").match(/[\p{L}][\p{L}'’\-]*/gu)||[]),...(String(activeProject?.title||"").match(/[\p{L}][\p{L}'’\-]*/gu)||[]),...documents.map(d=>d.title||"").join(" ").match(/[\p{L}][\p{L}'’\-]*/gu)||[]].map(x=>x.toLowerCase()));
+ const actions=[];
+ const finite="was|were|is|are|has|have|had|will|would|can|could|did|does|do|went|said|left|ran|looked|opened|closed|started|began|knew|thought|felt|saw|heard|asked|replied|stood|sat|walked|turned|smiled|shouted|whispered|moved|stepped|reached|held|took|made|seemed|waited|watched|followed|entered|returned|stopped|paused|nodded|realized|realised|discovered|noticed|understood|remembered|decided|wondered|believed|explained|answered|continued|appeared|vanished|escaped|crossed|studied|realised";
+ const boundary=new RegExp(",\\s+(and|but|so|yet)\\s+(I|you|he|she|it|we|they|[A-Z][\\p{L}'’\\-]+)\\s+(?:"+finite+")\\b","i");
+ sentences.forEach(({text:sentence,start})=>{
+  const n=words(sentence).length;if(n<28)return;
+  const m=boundary.exec(sentence);if(!m)return;
+  const left=sentence.slice(0,m.index).replace(/[,\s;:]+$/,"").trim(),right=sentence.slice(m.index).replace(/^,\s*/,"").replace(/^(and|but|so|yet)\s+/i,"").trim();
+  if(words(left).length<7||words(right).length<5)return;
+  const second=right.charAt(0).toUpperCase()+right.slice(1);
+  actions.push({kind:"sentence",title:"Split this sentence for a clearer sequence",reason:"This sentence contains two substantial actions joined at this exact point. Separating them lets the reader process the first action before moving to the second.",before:sentence,after:left.replace(/[.!?]+$/,"")+". "+second,start,length:sentence.length});
+ });
+ const counts=new Map();tokens.forEach((word,index)=>{const key=word.toLowerCase();if(simple[key]&&!protectedWords.has(key)&&!/^([A-Z]|[A-Z][a-z])/.test(word)){if(!counts.has(key))counts.set(key,[]);}});
+ for(const [word] of counts){const re=new RegExp("\\b"+word+"\\b","gi");let m;while((m=re.exec(text))){const original=m[0],before=text.slice(Math.max(0,m.index-75),Math.min(text.length,m.index+original.length+75));actions.push({kind:"word",title:"Use a more direct word",reason:"“"+word+"” can often be expressed more simply here without changing the basic meaning. Check that the alternative still fits the character, narrator and context.",before:before,after:simple[word],word,match:original,start:m.index,length:original.length});}}
  const audience=String(projectProfile(activeProject).audience||"").toLowerCase(),target=audience.includes("middle")||audience.includes("children")?"80+":audience.includes("young adult")?"60–80":audience.includes("academic")||audience.includes("research")?"30–50":"60–80";
- const summary=score>=80?"This passage is already easy to read by this measure. Review only the specific opportunities below; there is no need to simplify every sentence.":score>=60?"This passage sits in a broadly accessible range. Targeted sentence or vocabulary edits may make the reading experience smoother.":"The score suggests substantial reading difficulty at sentence and word level. Start with the longest sentences and repeated complex vocabulary, while preserving essential terms.";
- return {score,grade,avgSentence:Math.round(avgSentence*10)/10,complex:complex.length,band,summary,actions:actions.slice(0,8),target};
+ const summary=score>=80?"This passage is already easy to read by this measure. Review only the specific edits below; there is no benefit in simplifying sentences that are already clear.":score>=60?"This passage is within a broadly accessible range. The suggestions below identify specific places where the reading flow may improve.":"This passage has a higher reading difficulty by this measure. Start with the exact sentence edits below; keep necessary terminology and deliberate voice.";
+ return {score,grade,avgSentence:Math.round(avgSentence*10)/10,complex:counts.size,band,summary,actions:actions.slice(0,12),target};
+}
+function applyReadabilityEdit(item,button){
+ const current=editorText(),start=item.start,length=item.length;
+ if(!Number.isInteger(start)||!Number.isInteger(length)||current.slice(start,start+length)!==(item.kind==="word"?item.match: item.before)){status("TEXT CHANGED · RUN ANALYSIS AGAIN");return;}
+ const replacement=item.kind==="word"?( /^[A-Z]/.test(item.match)?item.after.charAt(0).toUpperCase()+item.after.slice(1):item.after):item.after;
+ if(quill){quill.deleteText(start,length,"user");quill.insertText(start,replacement,"user");quill.setSelection(start+replacement.length,0,"silent");}
+ else $("wsEditorText").setRangeText(replacement,start,start+length,"end");
+ updateEditorMetrics();scheduleSave();runAnalysis(false);status("EDIT APPLIED · READABILITY RECALCULATED");
 }
 function renderReadabilityCoach(data){
- const host=$("wsReadabilityActions");if(!host)return;$("wsMetricReadability").textContent=data.score===null?"—":String(data.score);$("wsReadabilityBand").textContent=data.band+(data.target?" · GUIDE "+data.target:"");$("wsReadabilitySummary").textContent=data.summary;$("wsReadabilityGrade").textContent="Estimated US grade: "+(data.grade===null?"—":data.grade);$("wsReadabilitySentence").textContent="Average sentence: "+data.avgSentence+" words";$("wsReadabilityComplex").textContent="Complex words with simpler alternatives: "+data.complex;host.replaceChildren();
- if(!data.actions.length){const p=document.createElement("p");p.className="ws-readability-clear";p.textContent="No high-confidence readability edits found. Your current sentence and vocabulary patterns are already within a comfortable range for this check.";host.append(p);return;}
- data.actions.forEach(item=>{const card=document.createElement("article");card.className="ws-readability-action";const title=document.createElement("strong");title.textContent=item.title;const detail=document.createElement("p");detail.textContent=item.detail;card.append(title,detail);const before=document.createElement("div");before.className="ws-readability-before";before.textContent="CURRENT: "+item.before;card.append(before);if(item.after){const after=document.createElement("div");after.className="ws-readability-after";after.textContent="POSSIBLE REVISION: "+item.after;card.append(after);if(item.apply){const b=document.createElement("button");b.type="button";b.className="issue-apply";b.textContent="APPLY WORD CHANGE";b.addEventListener("click",()=>{const current=editorText(),at=current.toLocaleLowerCase().indexOf(item.before.toLocaleLowerCase());if(at<0){status("TEXT CHANGED · RUN ANALYSIS AGAIN");return;}const original=current.slice(at,at+item.before.length),replacement=/^[A-Z]/.test(original)?item.after.charAt(0).toUpperCase()+item.after.slice(1):item.after;if(quill){quill.deleteText(at,item.before.length,"user");quill.insertText(at,replacement,"user");}else $("wsEditorText").setRangeText(replacement,at,at+item.before.length);updateEditorMetrics();scheduleSave();runAnalysis(false);});card.append(b);}}host.append(card);});
+ const host=$("wsReadabilityActions");if(!host)return;
+ $("wsMetricReadability").textContent=data.score===null?"—":String(data.score);
+ $("wsReadabilityBand").textContent=data.band+(data.target?" · GUIDE "+data.target:"");
+ $("wsReadabilitySummary").textContent=data.summary;
+ $("wsReadabilityGrade").textContent="Estimated US grade: "+(data.grade===null?"—":data.grade);
+ $("wsReadabilitySentence").textContent="Average sentence: "+data.avgSentence+" words";
+ $("wsReadabilityComplex").textContent="Specific edits available: "+data.actions.length;
+ host.replaceChildren();
+ if(!data.actions.length){const p=document.createElement("p");p.className="ws-readability-clear";p.textContent="No high-confidence automatic readability edits were found. Nothing needs changing solely to raise this score. Contextual sentence-level coaching will be expanded in the AI editorial assistant.";host.append(p);return;}
+ data.actions.forEach((item,index)=>{
+  const card=document.createElement("article");card.className="ws-readability-action";
+  const title=document.createElement("strong");title.textContent=(index+1)+". "+item.title;
+  const detail=document.createElement("p");detail.textContent=item.reason;
+  const before=document.createElement("div");before.className="ws-readability-before";before.textContent=item.kind==="word"?"IN YOUR MANUSCRIPT: “"+item.match+"”":"YOUR SENTENCE: "+item.before;
+  const after=document.createElement("div");after.className="ws-readability-after";after.textContent=item.kind==="word"?"POSSIBLE WORD: "+item.after:"SUGGESTED REVISION: "+item.after;
+  const b=document.createElement("button");b.type="button";b.className="issue-apply";b.textContent=item.kind==="word"?"APPLY WORD CHANGE":"APPLY SENTENCE REVISION";b.addEventListener("click",()=>applyReadabilityEdit(item,b));
+  card.append(title,detail,before,after,b);host.append(card);
+ });
 }
 function runAnalysis(show=true){
  closeIssuePopover();if(!activeDocument)return;
