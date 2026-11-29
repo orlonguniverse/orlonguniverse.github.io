@@ -1,5 +1,11 @@
 (()=>{"use strict";
 const SUPABASE_URL="https://kqfwtzrfqsfampqfzoal.supabase.co",SUPABASE_KEY="sb_publishable_grlK63Et17pEcH5MtwazYA_awTbcfes";
+const RESUME_KEY="orlong-writing-studio-last:";
+function resumeState(){const p=new URLSearchParams(location.search);let s={};try{s=JSON.parse(localStorage.getItem(RESUME_KEY+(user?.id||""))||"{}")}catch{}return {projectId:p.get("project")||s.projectId||null,documentId:p.get("document")||s.documentId||null};}
+function rememberLocation(projectId=activeProject?.project_id||null,documentId=activeDocument?.document_id||null){if(!user)return;try{localStorage.setItem(RESUME_KEY+user.id,JSON.stringify({projectId,documentId,updatedAt:Date.now()}))}catch{}const u=new URL(location.href);projectId?u.searchParams.set("project",projectId):u.searchParams.delete("project");documentId?u.searchParams.set("document",documentId):u.searchParams.delete("document");history.replaceState({writingStudio:true},"",u.pathname+u.search+u.hash);}
+function quizValues(){return [1,2,3].map(n=>({question:$("wsQuizQ"+n).value.trim(),answer:$("wsQuizA"+n).value.trim()}));}
+function renderQuiz(items){const a=Array.isArray(items)?items:[];[1,2,3].forEach((n,i)=>{$("wsQuizQ"+n).value=a[i]?.question||"";$("wsQuizA"+n).value=a[i]?.answer||"";});$("wsQuizStatus").textContent="Quiz is saved with this chapter.";}
+
 const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null;
 const status=message=>{$("wsSaveState").textContent=message};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -28,6 +34,10 @@ function bind(){
  $("wsRunAnalysis").addEventListener("click",()=>runAnalysis(true));$("wsRunContinuity").addEventListener("click",()=>runContinuity(true));
  $("wsHistoryButton").addEventListener("click",()=>loadVersions().catch(showError));$("wsCloseHistory").addEventListener("click",()=>$("wsHistoryDialog").close());
  $("wsExportText").addEventListener("click",exportText);
+ $("wsExportScrivener").addEventListener("click",()=>exportScrivenerRtf().catch(showError));$("wsExportChapterHtml").addEventListener("click",exportChapterHtml);$("wsExportProjectScrivener").addEventListener("click",()=>exportProjectScrivener().catch(showError));$("wsExportProjectHtml").addEventListener("click",()=>exportProjectHtml().catch(showError));
+ $("wsSaveQuiz").addEventListener("click",()=>saveDocument().then(()=>$("wsQuizStatus").textContent="Quiz saved with this chapter.").catch(showError));
+ ["wsQuizQ1","wsQuizA1","wsQuizQ2","wsQuizA2","wsQuizQ3","wsQuizA3"].forEach(id=>$(id).addEventListener("input",()=>{$("wsQuizStatus").textContent="Unsaved quiz changes…";scheduleSave();}));
+
  document.querySelectorAll("[data-format]").forEach(b=>b.addEventListener("click",()=>{const f=b.dataset.format;if(f==="bold")wrapSelection("**");else if(f==="italic")wrapSelection("*");else if(f==="underline")wrapSelection("<u>","</u>");else if(f==="heading")insertLinePrefix("## ");else if(f==="quote")insertLinePrefix("> ");else if(f==="list")insertLinePrefix("- ");}));
  $("wsUndo").addEventListener("click",editorUndo);$("wsRedo").addEventListener("click",editorRedo);
  $("wsFindToggle").addEventListener("click",()=>{$("wsFindPanel").hidden=!$("wsFindPanel").hidden;if(!$("wsFindPanel").hidden)$("wsFindText").focus();});
@@ -52,21 +62,21 @@ function showError(err){console.error("Writing Studio:",err);status("ERROR");$("
 async function loadProjects(){
  const {data,error}=await db.from("writing_studio_projects").select("*").order("updated_at",{ascending:false});if(error)throw error;projects=data||[];
  if(activeProject)activeProject=projects.find(p=>p.project_id===activeProject.project_id)||null;
- if(!activeProject&&projects.length)activeProject=projects[0];
+ const resume=resumeState();if(resume.projectId)activeProject=projects.find(p=>p.project_id===resume.projectId)||null;if(!activeProject&&projects.length)activeProject=projects[0];
  renderProjects();
- if(activeProject)await selectProject(activeProject.project_id);else{documents=[];activeDocument=null;$("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsWelcome").hidden=false;$("wsNewDocument").disabled=true;renderDocuments();}
+ if(activeProject){await selectProject(activeProject.project_id);if(resume.documentId&&documents.some(d=>d.document_id===resume.documentId))await openDocument(resume.documentId);else rememberLocation(activeProject.project_id,null);}else{documents=[];activeDocument=null;$("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsWelcome").hidden=false;$("wsNewDocument").disabled=true;renderDocuments();}
 }
 function renderProjects(){
  $("wsProjectCount").textContent=projects.length;$("wsProjectList").replaceChildren();
  if(!projects.length){const p=document.createElement("p");p.className="muted";p.textContent="No projects yet.";$("wsProjectList").append(p);return;}
  projects.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="project-item"+(activeProject?.project_id===p.project_id?" active":"");b.innerHTML='<span class="project-icon">✧</span><span>'+esc(p.title)+'</span>';b.addEventListener("click",()=>selectProject(p.project_id).catch(showError));$("wsProjectList").append(b);});
 }
-function hasPendingDocumentChanges(){return Boolean(activeDocument&&( $("wsEditorText").value!==lastSavedContent||$("wsDocumentTitle").value.trim()!==activeDocument.title||$("wsDocumentType").value!==activeDocument.document_type||String($("wsChapterNumber").value||"")!==String(activeDocument.chapter_number??"")||Number($("wsSequenceOrder").value||0)!==Number(activeDocument.sequence_order||0)));}
+function hasPendingDocumentChanges(){return Boolean(activeDocument&&( $("wsEditorText").value!==lastSavedContent||$("wsDocumentTitle").value.trim()!==activeDocument.title||$("wsDocumentType").value!==activeDocument.document_type||String($("wsChapterNumber").value||"")!==String(activeDocument.chapter_number??"")||Number($("wsSequenceOrder").value||0)!==Number(activeDocument.sequence_order||0)||JSON.stringify(quizValues())!==JSON.stringify(activeDocument.quiz_questions||[])));}
 async function selectProject(id){
  if(hasPendingDocumentChanges())await saveDocument();
  activeDocument=null;activeProject=projects.find(p=>p.project_id===id);if(!activeProject)return;
  const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;documents=data||[];
- renderProjects();renderDocuments();$("wsWelcome").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;
+ renderProjects();renderDocuments();rememberLocation(activeProject.project_id,null);$("wsExportProjectScrivener").disabled=false;$("wsWelcome").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;
  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=activeProject.description||"";$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";
  $("wsEmptyProject").hidden=documents.length>0;status("PROJECT LOADED · SAVED PRIVATELY");
@@ -102,21 +112,21 @@ async function openDocument(id){
  activeDocument=documents.find(d=>d.document_id===id);if(!activeDocument)return;
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=activeDocument.title;$("wsDocumentType").value=activeDocument.document_type;$("wsChapterNumber").value=activeDocument.chapter_number??"";$("wsSequenceOrder").value=activeDocument.sequence_order??0;$("wsEditorText").value=activeDocument.content||"";lastSavedContent=$("wsEditorText").value;
- $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
+ $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();renderQuiz(activeDocument.quiz_questions);rememberLocation(activeProject.project_id,activeDocument.document_id);$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
-async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;$("wsEditor").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
+async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;rememberLocation(activeProject?.project_id,null);$("wsEditor").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
 async function saveDocument(){
  if(!activeDocument)return;clearTimeout(saveTimer);
  const content=$("wsEditorText").value,title=$("wsDocumentTitle").value.trim()||"Untitled document";
- if(content===lastSavedContent&&title===activeDocument.title&&$("wsDocumentType").value===activeDocument.document_type&&String($("wsChapterNumber").value||"")===String(activeDocument.chapter_number??"")&&Number($("wsSequenceOrder").value||0)===Number(activeDocument.sequence_order||0))return;
+ const quiz_questions=quizValues(),quizChanged=JSON.stringify(quiz_questions)!==JSON.stringify(activeDocument.quiz_questions||[]);if(content===lastSavedContent&&title===activeDocument.title&&$("wsDocumentType").value===activeDocument.document_type&&String($("wsChapterNumber").value||"")===String(activeDocument.chapter_number??"")&&Number($("wsSequenceOrder").value||0)===Number(activeDocument.sequence_order||0)&&!quizChanged)return;
  status("SAVING…");const previous=lastSavedContent;
  if(previous!==content&&previous.trim()){
   const {error:versionError}=await db.from("writing_studio_document_versions").insert({document_id:activeDocument.document_id,owner_user_id:user.id,title:activeDocument.title,content:previous,word_count:countWords(previous)});if(versionError)throw versionError;
  }
- const payload={title,document_type:$("wsDocumentType").value,chapter_number:$("wsChapterNumber").value?Number($("wsChapterNumber").value):null,sequence_order:Number($("wsSequenceOrder").value||0),content,word_count:countWords(content),updated_at:new Date().toISOString()};
+ const payload={title,document_type:$("wsDocumentType").value,chapter_number:$("wsChapterNumber").value?Number($("wsChapterNumber").value):null,sequence_order:Number($("wsSequenceOrder").value||0),content,word_count:countWords(content),quiz_questions,updated_at:new Date().toISOString()};
  const {data,error}=await db.from("writing_studio_documents").update(payload).eq("document_id",activeDocument.document_id).select().single();if(error)throw error;
- Object.assign(activeDocument,data);lastSavedContent=content;documents=documents.map(d=>d.document_id===data.document_id?data:d);renderDocuments();updateEditorMetrics();status("ALL CHANGES SAVED");$("wsLastSaved").textContent="Saved "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ Object.assign(activeDocument,data);lastSavedContent=content;rememberLocation(activeProject?.project_id,activeDocument.document_id);$("wsQuizStatus").textContent="Quiz saved with this chapter.";documents=documents.map(d=>d.document_id===data.document_id?data:d);renderDocuments();updateEditorMetrics();status("ALL CHANGES SAVED");$("wsLastSaved").textContent="Saved "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
 }
 function updateEditorMetrics(){const text=$("wsEditorText").value,n=countWords(text);$("wsWordCount").textContent=n.toLocaleString()+" words";$("wsReadingTime").textContent=Math.max(1,Math.ceil(n/220))+" min read";}
 function scheduleAnalysis(){clearTimeout(analysisTimer);analysisTimer=setTimeout(()=>runAnalysis(false),1200);}
@@ -191,11 +201,12 @@ function replaceOne(){
 }
 function replaceAll(){
  const el=$("wsEditorText"),needle=$("wsFindText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
- const escaped=needle.replace(/[.*+?^${}()|[\]\\]/g,"\\function showInsight(name){"),regex=new RegExp(escaped,"gi"),matches=el.value.match(regex)||[];
+ const escaped=needle.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),regex=new RegExp(escaped,"gi"),matches=el.value.match(regex)||[];
  if(!matches.length){$("wsFindStatus").textContent="No matches found.";return;}
  el.value=el.value.replace(regex,$("wsReplaceText").value);$("wsFindStatus").textContent=matches.length+" replacement(s) made.";
  scheduleSave();updateEditorMetrics();scheduleAnalysis();
 }
+
 function applyEditorPreferences(){
  const el=$("wsEditorText");if(!el)return;
  el.style.fontFamily=$("wsFontFamily").value==="sans"?"Inter,Arial,sans-serif":$("wsFontFamily").value==="mono"?"ui-monospace,Consolas,monospace":'"Source Serif 4",Georgia,serif';
@@ -227,6 +238,18 @@ async function exportDocx(){
 }
 function safeFilename(){return ($("wsDocumentTitle").value||"document").replace(/[^a-z0-9-_ ]/gi,"").trim().replace(/\s+/g,"-")||"document";}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+
+function expEscapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function expName(s){return String(s||"document").replace(/[^a-z0-9-_ ]/gi,"").trim().replace(/\s+/g,"-")||"document";}
+function expChapterBody(text){return String(text||"").split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>{if(/^#{1,3}\s/.test(p)){const n=p.match(/^#+/)[0].length,t=p.replace(/^#{1,3}\s*/,"");return "<h"+(n+1)+">"+expEscapeHtml(t)+"</h"+(n+1)+">";}if(/^>\s?/.test(p))return "<blockquote>"+expEscapeHtml(p.replace(/^>\s?/,""))+"</blockquote>";return "<p>"+expEscapeHtml(p).replace(/\n/g,"<br>")+"</p>";}).join("\n");}
+function makeChapterHtml(doc){const num=doc.chapter_number?String(doc.chapter_number).padStart(2,"0"):"";const questions=(doc.quiz_questions||[]).filter(q=>q.question?.trim()).map(q=>'<article class="question"><h3>'+expEscapeHtml(q.question)+'</h3><details><summary>Reveal answer</summary><p>'+expEscapeHtml(q.answer||"")+'</p></details></article>').join("");const quiz=questions?'<section class="quiz"><p class="eyebrow">TEST YOUR MEMORY</p><h2>CHAPTER QUESTIONS</h2>'+questions+'</section>':"";return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+expEscapeHtml(doc.title)+' · '+expEscapeHtml(activeProject?.title||"Orlong")+'</title><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#142744,#080d16 58%);color:#e9edf5;font:17px/1.85 Georgia,serif}.page{max-width:820px;margin:auto;padding:70px 28px 100px}.brand{text-align:center;color:#8bbdff;font:11px Georgia,serif;letter-spacing:5px}.rule{width:70px;height:1px;background:#c9aa72;margin:25px auto 45px}.chapter-no{text-align:center;color:#c9aa72;font:10px Arial,sans-serif;letter-spacing:3px}.title{text-align:center;font:clamp(30px,6vw,48px)/1.2 Georgia,serif;margin:12px 0 48px}.prose{font-size:19px;line-height:1.9}.prose p{margin:0 0 1.35em}.prose h2,.prose h3{line-height:1.3;margin:2em 0 .7em}.prose blockquote{margin:1.5em 0;padding:5px 22px;border-left:2px solid #c9aa72;color:#c8d5e7;font-style:italic}.quiz{margin-top:75px;padding:30px;background:#111d2e;border:1px solid #ffffff20}.eyebrow{font:9px Arial,sans-serif;letter-spacing:3px;color:#8bbdff}.quiz h2{font:22px Georgia,serif}.question{padding:16px 0;border-top:1px solid #ffffff18}.question h3{font:16px/1.5 Arial,sans-serif}.question summary{color:#8bbdff;cursor:pointer;font:11px Arial,sans-serif}.question details p{color:#a6b4c8;font-size:15px}.footer{text-align:center;margin-top:65px;color:#65758d;font:9px Arial,sans-serif;letter-spacing:2px}@media print{body{background:#fff;color:#111}.page{padding:0}}</style></head><body><main class="page"><div class="brand">ORLONG</div><div class="rule"></div><p class="chapter-no">'+(num?"CHAPTER "+num:"")+'</p><h1 class="title">'+expEscapeHtml(doc.title)+'</h1><article class="prose">'+expChapterBody(doc.content)+'</article>'+quiz+'<footer class="footer">'+expEscapeHtml(activeProject?.title||"ORLONG")+' · '+expEscapeHtml(doc.title)+'</footer></main></body></html>';}
+function exportChapterHtml(){if(!activeDocument)return;downloadBlob(new Blob([makeChapterHtml({...activeDocument,title:$("wsDocumentTitle").value,content:$("wsEditorText").value,quiz_questions:quizValues()})],{type:"text/html;charset=utf-8"}),expName($("wsDocumentTitle").value)+".html");}
+function expRtf(text){let out="";for(const ch of String(text||"")){const cp=ch.codePointAt(0);if(ch==="\\")out+="\\\\";else if(ch==="{"||ch==="}")out+="\\"+ch;else if(ch==="\n")out+="\\par\n";else if(cp>127){const units=ch.length===2?[ch.charCodeAt(0),ch.charCodeAt(1)]:[cp];for(const u of units)out+="\\u"+(u>32767?u-65536:u)+"?";}else out+=ch;}return "{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Georgia;}}\\viewkind4\\uc1\\f0\\fs24\\sa180 "+out+"}";}
+function expDownloadRtf(doc){downloadBlob(new Blob([expRtf((doc.title||"Untitled")+"\n\n"+(doc.content||""))],{type:"application/rtf"}),expName(doc.title)+".rtf");}
+async function exportScrivenerRtf(){if(!activeDocument)return;await saveDocument();expDownloadRtf({...activeDocument,title:$("wsDocumentTitle").value,content:$("wsEditorText").value});}
+async function exportProjectScrivener(){if(!activeProject||!window.JSZip)throw new Error("ZIP export library did not load. Check your connection.");if(activeDocument)await saveDocument();const zip=new JSZip(),root=zip.folder("Scrivener Import - "+expName(activeProject.title)),manuscript=root.folder("Manuscript"),research=root.folder("Research and Notes"),docs=[...documents].sort((a,b)=>(a.sequence_order||0)-(b.sequence_order||0)||(a.chapter_number||0)-(b.chapter_number||0));docs.forEach(d=>{const folder=["chapter","essay"].includes(d.document_type)?manuscript:research;const prefix=d.document_type==="chapter"&&d.chapter_number?"Chapter "+String(d.chapter_number).padStart(3,"0")+" - ":"";folder.file(prefix+expName(d.title)+".rtf",expRtf(d.title+"\n\n"+(d.content||"")));folder.file(prefix+expName(d.title)+".txt",d.content||"");});root.file("Chapter Quizzes.json",JSON.stringify(docs.filter(d=>(d.quiz_questions||[]).some(q=>q.question?.trim())).map(d=>({chapter:d.chapter_number,title:d.title,questions:d.quiz_questions})),null,2));root.file("READ ME - Scrivener Import.txt","Import the RTF files into Scrivener using File > Import > Files, or drag the folders into the Binder. RTF files preserve Unicode text and paragraph breaks. TXT backups and quiz metadata are also included. This interchange pack is not a native .scriv project.\n\nProject: "+activeProject.title);downloadBlob(await zip.generateAsync({type:"blob"}),expName(activeProject.title)+"-Scrivener-Import.zip");}
+async function exportProjectHtml(){if(!activeProject||!window.JSZip)throw new Error("ZIP export library did not load. Check your connection.");if(activeDocument)await saveDocument();const zip=new JSZip(),root=zip.folder(expName(activeProject.title)+"-HTML-Chapters"),docs=[...documents].sort((a,b)=>(a.sequence_order||0)-(b.sequence_order||0)||(a.chapter_number||0)-(b.chapter_number||0));docs.forEach(d=>root.file((d.chapter_number?"Chapter-"+String(d.chapter_number).padStart(3,"0")+"-":"")+expName(d.title)+".html",makeChapterHtml(d)));root.file("README.txt","Self-contained Orlong chapter HTML files with embedded styling and any saved three-question quiz. Open a file in a browser or adapt the template for the Reading Room.");downloadBlob(await zip.generateAsync({type:"blob"}),expName(activeProject.title)+"-HTML-Chapters.zip");}
+
 function exportMarkdown(){if(!activeDocument)return;downloadBlob(new Blob([$("wsEditorText").value],{type:"text/markdown;charset=utf-8"}),safeFilename()+".md");}
 function exportPdf(){if(!activeDocument)return;window.print();}
 
