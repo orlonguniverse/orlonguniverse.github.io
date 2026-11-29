@@ -639,6 +639,30 @@ async function redeemReaderAccessCode(){
   if(button){button.disabled=false;button.textContent="REDEEM ACCESS CODE";}
  }
 }
+async function redeemWritingStudioInvitation(){
+ const input=accountById("writingStudioInviteCode");
+ const button=accountById("redeemWritingStudioInviteButton");
+ const message=accountById("writingStudioInviteMessage");
+ const code=input?.value.trim();
+ if(!code){if(message)message.textContent="Enter your invitation code first.";return;}
+ if(button){button.disabled=true;button.textContent="CHECKING INVITATION…";}
+ if(message)message.textContent="Checking your private Writing Studio invitation…";
+ try{
+  const {data,error}=await accountClient.rpc("redeem_writing_studio_invite",{p_code:code});
+  if(error)throw error;
+  if(!data?.success){if(message)message.textContent=data?.message||"That invitation could not be redeemed.";return;}
+  if(input)input.value="";
+  if(message)message.textContent=data.message||"Invitation accepted. Your account now has access to the invited Writing Studio content.";
+  await loadMyAccessGrants();
+  const {data:sessionData}=await accountClient.auth.getSession();
+  if(sessionData?.session?.user)await window.updateOrlongModeratorLink?.(sessionData.session.user,accountClient);
+ }catch(error){
+  console.error("Writing Studio invitation redemption failed:",error);
+  if(message)message.textContent=error.message||"We couldn't redeem that invitation. Please check the code and try again.";
+ }finally{
+  if(button){button.disabled=false;button.textContent="REDEEM STUDIO INVITATION";}
+ }
+}
 async function showSession(session){
  window.updateOrlongAccountLabel?.(session?.user||null);
  const signedIn=Boolean(session?.user);accountById("authPanel").hidden=signedIn;accountById("dashboard").hidden=!signedIn;
@@ -683,7 +707,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const cropCanvas=accountById("avatarCropCanvas");
  cropCanvas?.addEventListener("pointerdown",event=>{if(!avatarCropImage)return;avatarCropPointer={x:event.clientX,y:event.clientY};cropCanvas.setPointerCapture(event.pointerId);});
  cropCanvas?.addEventListener("pointermove",event=>{if(!avatarCropPointer||!avatarCropImage)return;const rect=cropCanvas.getBoundingClientRect(),cropSize=Math.min(avatarCropImage.naturalWidth,avatarCropImage.naturalHeight)/avatarCropZoom;avatarCropCenterX-=(event.clientX-avatarCropPointer.x)*cropSize/rect.width;avatarCropCenterY-=(event.clientY-avatarCropPointer.y)*cropSize/rect.height;avatarCropPointer={x:event.clientX,y:event.clientY};renderAvatarCrop();});
- ["pointerup","pointercancel","lostpointercapture"].forEach(name=>cropCanvas?.addEventListener(name,()=>{avatarCropPointer=null;}));accountById("foundingReaderOptIn")?.addEventListener("click",()=>setFoundingReaderListing(true));accountById("foundingReaderOptOut")?.addEventListener("click",()=>setFoundingReaderListing(false));accountById("redeemAccessCodeButton")?.addEventListener("click",redeemReaderAccessCode);accountById("createAccessCodeButton")?.addEventListener("click",createReaderAccessCode);accountById("copyCreatedAccessCode")?.addEventListener("click",async()=>{const code=accountById("createdAccessCode")?.textContent||"";try{await navigator.clipboard.writeText(code);accountById("createAccessCodeMessage").textContent="Access code copied. Keep it somewhere safe."; }catch(error){accountById("createAccessCodeMessage").textContent="Select and copy the code shown above.";}});accountById("accessCodeInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();redeemReaderAccessCode();}});setMode("signin");
+ ["pointerup","pointercancel","lostpointercapture"].forEach(name=>cropCanvas?.addEventListener(name,()=>{avatarCropPointer=null;}));accountById("foundingReaderOptIn")?.addEventListener("click",()=>setFoundingReaderListing(true));accountById("foundingReaderOptOut")?.addEventListener("click",()=>setFoundingReaderListing(false));accountById("redeemAccessCodeButton")?.addEventListener("click",redeemReaderAccessCode);accountById("redeemWritingStudioInviteButton")?.addEventListener("click",redeemWritingStudioInvitation);accountById("createAccessCodeButton")?.addEventListener("click",createReaderAccessCode);accountById("copyCreatedAccessCode")?.addEventListener("click",async()=>{const code=accountById("createdAccessCode")?.textContent||"";try{await navigator.clipboard.writeText(code);accountById("createAccessCodeMessage").textContent="Access code copied. Keep it somewhere safe."; }catch(error){accountById("createAccessCodeMessage").textContent="Select and copy the code shown above.";}});accountById("accessCodeInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();redeemReaderAccessCode();}});setMode("signin");
  if(window.EDEN_STRUCTURE_READY) await window.EDEN_STRUCTURE_READY;
  const {data}=await accountClient.auth.getSession();await showSession(data.session);
  accountClient.auth.onAuthStateChange((_event,session)=>window.setTimeout(()=>showSession(session),0));
