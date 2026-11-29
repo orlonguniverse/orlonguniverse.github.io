@@ -247,7 +247,8 @@ begin
   select last_seen_at into v_last_seen from public.writing_studio_activity_reads
   where project_id=p_project_id and user_id=auth.uid();
   select count(*) into v_unread from public.writing_studio_activity
-  where project_id=p_project_id and created_at>coalesce(v_last_seen,'epoch'::timestamptz);
+  where project_id=p_project_id and created_at>coalesce(v_last_seen,'epoch'::timestamptz)
+    and actor_id is distinct from auth.uid();
   select coalesce(jsonb_agg(x.item order by x.created_at desc),'[]'::jsonb)
   into v_items
   from (
@@ -387,3 +388,5 @@ begin
   return jsonb_build_object('success',true);
 end;
 $$;
+
+revoke all on function public.record_writing_studio_activity() from public,anon,authenticated;
