@@ -59,7 +59,7 @@ function bind(){
  $("wsResearchSourceForm").addEventListener("submit",createResearchSource);
  $("wsGlobalSearchRun").addEventListener("click",runGlobalSearch);$("wsGlobalSearchText").addEventListener("keydown",e=>{if(e.key==="Enter")runGlobalSearch()});$("wsGlobalSearchType").addEventListener("change",runGlobalSearch);$("wsGlobalSearchCase").addEventListener("change",runGlobalSearch);
  $("wsReferenceForm").addEventListener("submit",createGlobalReference);$("wsReferenceFilter").addEventListener("input",renderGlobalReferences);$("wsReferenceFilterType").addEventListener("change",renderGlobalReferences);
- $("wsGroupForm").addEventListener("submit",createDocumentGroup);$("wsBulkImportButton").addEventListener("click",()=>bulkImportDocuments().catch(showError));
+ $("wsGroupForm").addEventListener("submit",createDocumentGroup);$("wsBulkImportButton").addEventListener("click",()=>bulkImportDocuments().catch(showError));$("wsExportFullBackup").addEventListener("click",()=>exportAdvancedProjectBackup().catch(showError));
  $("wsResearchNoteForm").addEventListener("submit",createResearchNote);
  $("wsResearchClaimForm").addEventListener("submit",createResearchClaim);
  $("wsResearchStyle").addEventListener("change",()=>{if(activeProject)try{localStorage.setItem("orlong-research-style:"+activeProject.project_id,$("wsResearchStyle").value)}catch{}renderResearchSources(researchSources)});
@@ -1570,5 +1570,29 @@ function runGlobalSearch(){const q=$("wsGlobalSearchText").value.trim(),type=$("
 async function bulkImportDocuments(){const files=[...$("wsBulkImportFiles").files];if(!files.length){$("wsBulkImportStatus").textContent="Choose files first.";return}if(!["owner","editor"].includes(activeProjectRole))throw Error("You cannot import into this project.");const b=$("wsBulkImportButton");b.disabled=true;let done=0,failed=[];try{for(const file of files){try{let content;if(/\.docx$/i.test(file.name)){if(!window.mammoth)throw Error("DOCX importer unavailable");content=cleanEditorHtml((await window.mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()})).value||"")}else{const raw=await file.text();content=/\.(md|markdown)$/i.test(file.name)?markdownToHtml(raw):plainTextToHtml(raw)}const title=file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim(),order=Math.max(0,...documents.map(d=>Number(d.sequence_order)||0))+1,{data,error}=await db.from("writing_studio_documents").insert({project_id:activeProject.project_id,owner_user_id:activeProject.owner_user_id,title,document_type:"other",chapter_number:null,sequence_order:order,content,word_count:countWords(htmlToPlainText(content))}).select().single();if(error)throw error;documents.push(data);done++}catch(e){failed.push(file.name+": "+e.message)}}documents.sort((a,b)=>(a.sequence_order||0)-(b.sequence_order||0));renderDocuments();renderProjectStatistics();$("wsEmptyProject").hidden=!documents.length;$("wsBulkImportFiles").value="";$("wsBulkImportStatus").textContent=done+" imported. "+failed.join(" | ")}finally{b.disabled=!["owner","editor"].includes(activeProjectRole)}}
 function compareVersionWithCurrent(v){const old=htmlToPlainText(v.content||"").split(/\r?\n/),now=editorText().split(/\r?\n/),current=new Set(now),previous=new Set(old),host=$("wsVersionCompare");host.hidden=false;host.replaceChildren();const heading=document.createElement("h3"),diff=document.createElement("div");heading.textContent="CURRENT DRAFT vs "+formatDate(v.created_at);diff.className="ws-diff-list";const removed=old.filter(x=>x.trim()&&!current.has(x)),added=now.filter(x=>x.trim()&&!previous.has(x));if(!removed.length&&!added.length)diff.textContent="No line-level differences found.";removed.slice(0,250).forEach(x=>{const el=document.createElement("div");el.className="ws-diff-line removed";el.textContent="− "+x;diff.append(el)});added.slice(0,250).forEach(x=>{const el=document.createElement("div");el.className="ws-diff-line added";el.textContent="+ "+x;diff.append(el)});host.append(heading,diff)}
 
+async function exportAdvancedProjectBackup(){
+ if(!activeProject||!window.JSZip)throw new Error("Open a project and make sure the ZIP export component has loaded.");
+ if(activeDocument)await saveDocument();
+ const b=$("wsExportFullBackup");b.disabled=true;b.textContent="PREPARING BACKUP…";
+ try{
+  const pid=activeProject.project_id,ids=documents.map(d=>d.document_id);
+  const queries=await Promise.all([
+   db.from("writing_studio_global_references").select("*").eq("project_id",pid),
+   db.from("writing_studio_document_groups").select("*").eq("project_id",pid),
+   db.from("writing_studio_document_group_links").select("*").eq("project_id",pid),
+   db.from("writing_studio_research_sources").select("*").eq("project_id",pid),
+   db.from("writing_studio_research_notes").select("*").eq("project_id",pid),
+   db.from("writing_studio_research_claims").select("*").eq("project_id",pid),
+   db.from("writing_studio_research_claim_sources").select("*").eq("project_id",pid),
+   ids.length?db.from("writing_studio_document_versions").select("*").in("document_id",ids):Promise.resolve({data:[],error:null})
+  ]);
+  queries.forEach(x=>{if(x.error)throw x.error});
+  const zip=new JSZip(),root=zip.folder(expName(activeProject.title)+"-Full-Backup");
+  root.file("project-backup.json",JSON.stringify({format:"orlong-writing-studio-backup-v1",exported_at:new Date().toISOString(),project:{project_id:activeProject.project_id,title:activeProject.title,project_type:activeProject.project_type,description:activeProject.description,editorial_brief:activeProject.editorial_brief,continuity_notes:activeProject.continuity_notes},documents,versions:queries[7].data||[],references:queries[0].data||[],groups:queries[1].data||[],group_links:queries[2].data||[],research:{sources:queries[3].data||[],notes:queries[4].data||[],claims:queries[5].data||[],claim_sources:queries[6].data||[]}},null,2));
+  const docs=root.folder("Documents");documents.forEach(d=>{const base=expName(d.title);docs.file(base+".html",storedContentToHtml(d.content||""));docs.file(base+".txt",docText(d));});
+  root.file("README.txt","Orlong Writing Studio full project backup. project-backup.json contains project metadata, documents, saved versions, global references, document groups and research records. Documents are also supplied as HTML and plain-text copies. This is an export archive, not a one-click restore file.");
+  downloadBlob(await zip.generateAsync({type:"blob"}),expName(activeProject.title)+"-Full-Backup.zip");
+ }finally{b.disabled=false;b.textContent="↓ EXPORT FULL PROJECT BACKUP (.ZIP)";}
+}
 document.addEventListener("DOMContentLoaded",()=>init().catch(showError));
 })();
