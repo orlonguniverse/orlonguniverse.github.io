@@ -234,7 +234,7 @@ async function selectProject(id){
 }
 function renderDocuments(){
  $("wsDocumentCount").textContent=documents.length;$("wsDocumentList").replaceChildren();
- if(!documents.length){const p=document.createElement("p");p.className="muted";p.textContent="No documents in this project yet.";$("wsDocumentList").append(p);return;}
+ if(!documents.length){const p=document.createElement("p");p.className="muted";p.textContent="No documents in this project yet.";$("wsDocumentList").append(p);populateIntelChapterOptions();return;}
  documents.forEach(d=>{
   const row=document.createElement("div");row.className="document-row"+(activeDocument?.document_id===d.document_id?" active":"");
   const open=document.createElement("button");open.type="button";open.className="document-item";open.setAttribute("aria-label","Open "+d.title);
@@ -243,6 +243,7 @@ function renderDocuments(){
   const del=document.createElement("button");del.type="button";del.className="document-delete";del.textContent="×";del.title="Delete "+d.title;del.setAttribute("aria-label","Delete "+d.title);del.addEventListener("click",()=>deleteDocument(d.document_id).catch(showError));
   row.append(open,del);$("wsDocumentList").append(row);
  });
+ populateIntelChapterOptions();
 }
 const PROFILE_PREFIX="ORLONG_PROFILE_V1:";
 const PROFILE_FIELDS=["subject","genre","audience","age","purpose","tone","narrative"];
@@ -794,7 +795,7 @@ function handleLocalAiWorkerMessage(event){
  if(data.type==="ready")pending.resolve(data);else if(data.type==="result")pending.resolve(data);else pending.reject(new Error(data.message||"The background AI worker failed."));
 }
 async function loadLocalAiModel(){
- if(localAiGenerator){$("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="The model is loaded in a background worker. You can continue using the website while it generates edits.";return localAiGenerator;}
+ if(localAiGenerator){$("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="The model is loaded in a background worker. You can continue using the website while it generates edits.";updateContextualReviewTarget();return localAiGenerator;}
  if(localAiLoadPromise)return localAiLoadPromise;
  const button=$("wsAiLoadModel"),generate=$("wsAiGenerate");button.disabled=true;button.textContent="LOADING MODEL…";$("wsAiStatus").textContent="PREPARING BACKGROUND CPU MODEL";$("wsAiScopeHint").textContent="Loading the free model in a separate background thread so the rest of the website remains responsive.";
  localAiLoadPromise=(async()=>{
@@ -804,7 +805,7 @@ async function loadLocalAiModel(){
   localAiWorker.addEventListener("error",event=>{const error=new Error("The background AI worker stopped unexpectedly. "+(event.message||"Check that the browser can load the model files."));localAiWorkerRequests.forEach(request=>{if(request.timer)clearTimeout(request.timer);request.reject(error);});localAiWorkerRequests.clear();localAiGenerator=null;localAiRuntime="";$("wsAiGenerate").disabled=true;$("wsAiLoadModel").disabled=false;$("wsAiLoadModel").textContent="↓ LOAD FREE LOCAL MODEL";$("wsAiStatus").textContent="LOCAL EDITOR ERROR";$("wsAiScopeHint").textContent=error.message;});
   const loaded=await localAiWorkerRequest("load");
   localAiRuntime=(loaded.runtime||"CPU / WASM")+" · BACKGROUND";localAiGenerator=async(messages,options)=>{const response=await localAiWorkerRequest("generate",{messages,options});return response.result;};
-  $("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="Ready. AI generation runs in a separate background thread, so the rest of the website remains usable. Manuscript text is processed locally.";generate.disabled=false;return localAiGenerator;
+  $("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="Ready. AI generation runs in a separate background thread, so the rest of the website remains usable. Manuscript text is processed locally.";generate.disabled=false;updateContextualReviewTarget();return localAiGenerator;
  })();
  try{return await localAiLoadPromise;}catch(error){if(localAiWorker){localAiWorker.terminate();localAiWorker=null;}throw error;}finally{localAiLoadPromise=null;button.disabled=false;button.textContent=localAiGenerator?"✓ LOCAL MODEL LOADED":"↓ LOAD FREE LOCAL MODEL";}
 }
