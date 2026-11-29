@@ -75,6 +75,10 @@ Its child switches are prepared and ON, so enabling the parent reveals:
 - Eden Archive
 - Card reveal animations
 
+### Early Access Programme — OFF
+
+A separate, independent switch for the private `/early-access/` page, its invited-reader missions and the founding-reader testing experience. Turning this OFF blocks the Early Access page; it does not delete invitation codes or revoke permissions already granted to reader accounts. Turn it ON when you are ready to reopen the programme.
+
 ### Other public experiences — OFF
 
 - Events & announcements
