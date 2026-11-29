@@ -367,3 +367,12 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 @media(max-width:620px){.ws-ai-controls{grid-template-columns:1fr}.ws-ai-heading{display:block}.ws-ai-status{display:inline-block;margin:4px 0 8px}.ws-ai-editor{padding:11px}}
 
 .ws-ai-proposal-text{display:block;width:100%;min-height:110px;margin-top:7px;padding:10px;color:#e5edf6;background:#091522;border:1px solid #52745f;border-radius:3px;font:11px/1.75 "Source Serif 4",Georgia,serif;resize:vertical;white-space:pre-wrap}.ws-ai-projected-score{margin:8px 0;color:#a8e1bf;font:700 9px/1.6 Inter,sans-serif;letter-spacing:.4px}
+
+/* 8I.7 FREE LOCAL MODEL — runs in the visitor's browser, never through a paid AI endpoint. */
+.ws-ai-local-notice{display:grid;gap:5px;margin:10px 0 13px;padding:10px 12px;background:#10251f;border:1px solid #4d9a7655;border-left:3px solid #65c994;border-radius:4px}
+.ws-ai-local-notice strong{color:#a5e8c2;font:700 8px Inter,sans-serif;letter-spacing:.9px}
+.ws-ai-local-notice span{color:#c4d5d0;font:9px/1.65 Inter,sans-serif}
+#wsAiLoadModel{border-color:#5d9879;color:#b9edcf}
+#wsAiLoadModel:disabled{opacity:.65;cursor:wait}
+#wsAiGenerate:disabled{opacity:.45;cursor:not-allowed}
+.ws-ai-footnote{line-height:1.75}
