@@ -12,6 +12,7 @@ This migration does not alter manuscripts, documents, research, references, grou
 - Permission lookup failures now fail closed: the interface does not assume Owner access when a role check errors.
 - Project selection checks the role before loading project documents.
 - Full project ZIP backup is restricted to project Owners and Editors.
+- Added consistent keyboard focus visibility and reduced-motion support across the Studio.
 - Invitation expiry is applied consistently to project role checks, workspace access, project discovery and collaborator/invitation status.
 - User-scoped invitation listing and dismissal RPCs are restricted to authenticated accounts.
 
@@ -27,6 +28,9 @@ Use two accounts if available: the project owner and a test collaborator. Do not
 7. Sign out and sign back in; the correct project list and permissions return.
 8. Save a document, refresh, reopen it, compare a version, and verify the latest text remains intact.
 9. Import a small TXT/Markdown/DOCX test file, export a backup, and inspect the resulting files.
+
+## Local AI privacy
+The local editorial model runs through Transformers.js in a browser worker. The model runtime and model weights are downloaded from their hosting CDNs when needed; manuscript prompts are passed to the browser worker for local inference, not submitted to an AI API. Normal document saving still uses the Studio's configured Supabase project.
 
 ## Scope and limitations
 - This is not a formal penetration test or independent security certification.
