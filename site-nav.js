@@ -163,7 +163,7 @@ document.addEventListener("DOMContentLoaded",()=>{
      await window.updateOrlongModeratorLink?.(sessionResult.data?.session?.user||null,navClient);
      return;
     }
-    const pathIsEnabled=href=>{try{const target=new URL(href,location.origin).pathname;const feature=window.orlongFeatureForPath?.(target);return !feature||window.orlongFeatureEnabled?.(feature)===true;}catch(error){return false;}};
+    const pathIsEnabled=href=>{try{const target=new URL(href,location.origin);if(target.origin!==location.origin)return true;const feature=window.orlongFeatureForPath?.(target.pathname);return Boolean(feature)&&window.orlongFeatureEnabled?.(feature)===true;}catch(error){return false;}};
     const items=data.links.filter(item=>item.enabled!==false&&pathIsEnabled(item.href)).sort((a,b)=>(a.group||"").localeCompare(b.group||"")||(a.order??0)-(b.order??0));
     const makeManagedLink=item=>{const a=makeLink(item.label,item.href,location.pathname===item.href||location.pathname===item.href.replace(/index\\.html$/,""));a.dataset.navigationId=item.id;return a;};
     const bookCollectionLink=pathIsEnabled("/book-collection/")?makeManagedLink({id:"book-collection",label:"BOOK COLLECTION",href:"/book-collection/"}):null;
@@ -183,7 +183,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     }
     if(mainSettings.showStatistics!==false&&pathIsEnabled(statsLink.href))panel.append(statsLink);
     if(mainSettings.showSoundtrack!==false)panel.append(musicSlot);
-    const enabledMenuSettings=menuSettings.filter(item=>item.enabled!==false).sort((a,b)=>(a.order??0)-(b.order??0));
+    const enabledMenuSettings=menuSettings.filter(item=>item.enabled!==false&&(item.id==="book"?bookItems.length>0:discoverItems.length>0)).sort((a,b)=>(a.order??0)-(b.order??0));
     const managedMenus=enabledMenuSettings.map(item=>dropdown(item.label||(item.id==="book"?"READING":"DISCOVER"),item.id==="book"?bookItems:discoverItems));
     const topLevel=new Map([["book-collection",primary[0]]]);
     if(mainSettings.enabled!==false)topLevel.set("main-menu",main);
