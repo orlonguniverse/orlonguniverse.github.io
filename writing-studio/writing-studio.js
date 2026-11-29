@@ -118,7 +118,17 @@ function initRichEditor(){
  if(!window.Quill){$("wsRichEditor").hidden=true;$("wsEditorText").classList.remove("ws-legacy-buffer");$("wsEditorText").placeholder="Rich-text engine unavailable. You can still edit plain text; try refreshing to restore formatting tools.";return;}
  quill=new Quill("#wsRichEditor",{theme:"snow",placeholder:"Import or paste an existing draft here to begin revising. Your changes save automatically.",formats:["bold","italic","underline","strike","header","blockquote","list","link","align","indent"],modules:{toolbar:false,history:{delay:1000,maxStack:150,userOnly:true}}});
  const editable=$("wsRichEditor").querySelector(".ql-editor");if(editable){editable.setAttribute("role","textbox");editable.setAttribute("aria-label","Manuscript text");editable.setAttribute("aria-multiline","true");editable.setAttribute("spellcheck","true");editable.setAttribute("autocapitalize","sentences");}
+ quill.root.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){e.preventDefault();$("wsFindPanel").hidden=false;$("wsFindText").focus();}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();saveDocument().catch(showError);}
+ });
  quill.on("text-change",()=>{syncEditorBuffer();if(activeDocument){updateEditorMetrics();scheduleSave();scheduleAnalysis();}});
+ window.OrlongWritingStudio=window.OrlongWritingStudio||{};
+ window.OrlongWritingStudio.editor=Object.freeze({
+  getHTML:()=>editorHtml(),getText:()=>editorText(),setHTML:value=>loadRichContent(value),
+  focus:()=>quill?.focus(),format:(name,value=true)=>quill?.format(name,value,"user"),
+  getSelection:()=>quill?.getSelection()||null
+ });
 }
 function editorHtml(){return quill?quill.getSemanticHTML():plainTextToHtml($("wsEditorText").value);}
 function editorText(){return quill?quill.getText().replace(/\n$/,""):$("wsEditorText").value;}
