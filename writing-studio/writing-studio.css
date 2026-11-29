@@ -251,3 +251,12 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-issue-legend span{display:inline-flex;align-items:center;gap:4px}
 .ws-issue-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
 .legend-grammar{background:#ef7777}.legend-clarity{background:#72a9f5}.legend-style{background:#b69af5}.legend-fiction{background:#efa66d}.legend-punctuation{background:#e8bd64}.legend-formatting{background:#67c8d6}
+
+/* Stage 8I.5d — persistent, readable editorial marks and project reader profile */
+#wsRichEditor .ql-editor span[style*="background-color"]{border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 1px}
+.issue-reader-lens{margin-top:5px!important;padding:6px 7px;color:#a9c9e9!important;background:#12243a;border-left:2px solid #6e9ed4;font-size:8px!important}
+.ws-analysis-context{display:grid;gap:5px;margin:0 0 12px;padding:10px 11px;background:#12243a;border:1px solid #4779b555;border-left:3px solid #78aee9;border-radius:4px}
+.ws-analysis-context[hidden]{display:none!important}
+.ws-analysis-context strong{color:#a9cfff;font-size:8px;letter-spacing:1px}
+.ws-analysis-context p{margin:0;color:#d1deed;font-size:9px;line-height:1.65;overflow-wrap:anywhere}
+.ws-profile-help{display:block;margin-top:7px;color:var(--ws-muted);font-size:8px;line-height:1.6;letter-spacing:0}
