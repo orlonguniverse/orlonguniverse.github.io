@@ -369,8 +369,10 @@ function localAiWorkerRequest(type,payload={}){
 function handleLocalAiWorkerMessage(event){
  const data=event.data||{},pending=localAiWorkerRequests.get(data.id);
  if(data.type==="progress"){if(data.progress!==undefined){$("wsAiStatus").textContent="DOWNLOADING MODEL · "+data.progress+"%";$("wsAiScopeHint").textContent="Downloading model files in the background. You can continue using the rest of the website.";}else $("wsAiScopeHint").textContent=data.status||"Preparing the local model…";return;}
- if(!pending)return;localAiWorkerRequests.delete(data.id);
- if(data.type==="ready")pending.resolve(true);else if(data.type==="result")pending.resolve(data.result);else pending.reject(new Error(data.message||"The background AI worker failed."));
+ if(data.type==="generation-start"){$("wsAiStatus").textContent="READING PASSAGE · PREPARING EDIT";$("wsAiScopeHint").textContent="The model is reading your instructions and passage. The first generated words may take a little longer.";return;}
+ if(data.type==="generation-progress"){$("wsAiStatus").textContent="GENERATING · "+data.tokens+" TOKENS";$("wsAiScopeHint").textContent="The model is actively generating your edit ("+data.tokens+" tokens, "+data.elapsedSeconds+" seconds).";return;}
+ if(!pending)return;localAiWorkerRequests.delete(data.id);if(pending.timer)clearTimeout(pending.timer);
+ if(data.type==="ready")pending.resolve(true);else if(data.type==="result")pending.resolve(data);else pending.reject(new Error(data.message||"The background AI worker failed."));
 }
 async function loadLocalAiModel(){
  if(localAiGenerator){$("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="The model is loaded in a background worker. You can continue using the website while it generates edits.";return localAiGenerator;}
@@ -378,11 +380,11 @@ async function loadLocalAiModel(){
  const button=$("wsAiLoadModel"),generate=$("wsAiGenerate");button.disabled=true;button.textContent="LOADING MODEL…";$("wsAiStatus").textContent="PREPARING BACKGROUND CPU MODEL";$("wsAiScopeHint").textContent="Loading the free model in a separate background thread so the rest of the website remains responsive.";
  localAiLoadPromise=(async()=>{
   if(!("Worker" in window))throw new Error("This browser does not support background workers, which are needed to keep the website responsive during local AI generation.");
-  localAiWorker=new Worker("/writing-studio/local-ai-worker.js?v=stage-8i7-worker1",{type:"module"});
+  localAiWorker=new Worker("/writing-studio/local-ai-worker.js?v=stage-8i7-stream2",{type:"module"});
   localAiWorker.addEventListener("message",handleLocalAiWorkerMessage);
   localAiWorker.addEventListener("error",event=>{const error=new Error("The background AI worker stopped unexpectedly. "+(event.message||"Check that the browser can load the model files."));localAiWorkerRequests.forEach(request=>request.reject(error));localAiWorkerRequests.clear();$("wsAiStatus").textContent="LOCAL EDITOR ERROR";$("wsAiScopeHint").textContent=error.message;});
   await localAiWorkerRequest("load");
-  localAiRuntime="CPU / WASM · BACKGROUND";localAiGenerator=(messages,options)=>localAiWorkerRequest("generate",{messages,options});
+  localAiRuntime="CPU / WASM · BACKGROUND";localAiGenerator=async(messages,options)=>{const response=await localAiWorkerRequest("generate",{messages,options});return response.result;};
   $("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="Ready. AI generation runs in a separate background thread, so the rest of the website remains usable. Manuscript text is processed locally.";generate.disabled=false;return localAiGenerator;
  })();
  try{return await localAiLoadPromise;}catch(error){if(localAiWorker){localAiWorker.terminate();localAiWorker=null;}throw error;}finally{localAiLoadPromise=null;button.disabled=false;button.textContent=localAiGenerator?"✓ LOCAL MODEL LOADED":"↓ LOAD FREE LOCAL MODEL";}
@@ -433,7 +435,7 @@ async function runAiEdits(){
  const outputInstruction=chapter?'Return one complete replacement for the entire supplied passage.':'Return exactly three genuinely different complete replacement alternatives for the entire supplied passage.';
  const systemPrompt="You are a careful literary and academic editor. Follow the user's task precisely. "+outputInstruction+" Return JSON only in this exact shape: {\"proposals\":[{\"label\":\"short label\",\"focus\":\"short focus tag\",\"reason\":\"one specific concise reason\",\"text\":\"complete replacement text\"}],\"note\":\"brief note\"}. Never invent plot events, character thoughts, motives, relationships, world rules, evidence or citations. Preserve proper nouns, invented terms, chronology, point of view, tense, paragraph breaks and meaningful style. Preserve the author's voice; avoid generic phrasing, stock metaphors, filler and over-polishing. Do not flatten deliberate fragments, repetition, dialect or unusual syntax. Readability goal "+target+"/100 is a guide, not a command to make prose childish or monotonous. Editing intensity: "+intensity+".";
  const userPrompt=["PROJECT: "+String(activeProject?.title||"Untitled project"),"DOCUMENT: "+String($("wsDocumentTitle").value||"Untitled document"),"GENRE: "+String(projectProfile(activeProject).genre||"Not specified"),"AUDIENCE: "+String(projectProfile(activeProject).audience||"Not specified"),"EDITORIAL BRIEF: "+(brief||"None supplied"),"PROTECTED TERMS / CONTINUITY: "+(continuity||"None supplied"),"TASK: "+(tasks[task]||tasks.balanced),"ADDITIONAL INSTRUCTIONS: "+String($("wsAiInstructions").value.trim()||"None supplied"),"PASSAGE TO EDIT — replace this entire passage in each proposal:",range.selected].join("\n\n");
- const button=$("wsAiGenerate");button.disabled=true;button.textContent="✧ WORKING LOCALLY…";$("wsAiStatus").textContent="GENERATING ON THIS DEVICE";$("wsAiScopeHint").textContent="The local model is editing "+range.selected.length.toLocaleString()+" characters in a background thread. You can continue using the rest of the website; no manuscript text is sent to an AI provider.";
+ const button=$("wsAiGenerate");button.disabled=true;button.textContent="✧ WORKING LOCALLY…";$("wsAiStatus").textContent="GENERATING ON THIS DEVICE";$("wsAiScopeHint").textContent="The local model is reading "+range.selected.length.toLocaleString()+" characters. Live token progress will appear here. You can continue using the rest of the website; no manuscript text is sent to an AI provider.";
  try{
   const messages=[{role:"system",content:systemPrompt},{role:"user",content:userPrompt}];
   const result=await localAiGenerator(messages,{max_new_tokens:chapter?1500:1200,do_sample:false,repetition_penalty:1.08});
