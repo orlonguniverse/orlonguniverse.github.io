@@ -226,7 +226,7 @@ async function selectProject(id){
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();
  $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
- studioView="project";rememberLocation(activeProject.project_id,null,"project");status("PROJECT READY");
+ studioView="project";rememberLocation(activeProject.project_id,null,"project");updateContextualReviewTarget();status("PROJECT READY");
 }
 function renderDocuments(){
  $("wsDocumentCount").textContent=documents.length;$("wsDocumentList").replaceChildren();
@@ -326,8 +326,17 @@ function updateManuscriptIntelCounts(){
 function loadManuscriptIntelligence(){
  const data=projectProfile(activeProject).intelligence||{};
  Object.keys(INTEL_FIELDS).forEach(kind=>renderIntelEntries(kind,intelRows(data[kind]||"")));
- $("wsIntelReport").hidden=true;$("wsIntelStatus").textContent="Your reference guide is saved with this project.";
+ $("wsIntelReport").hidden=true;$("wsIntelReport").replaceChildren();$("wsIntelStatus").textContent="Your reference guide is saved with this project.";
+ updateContextualReviewTarget();
  setManuscriptIntelTab("characters");
+}
+function updateContextualReviewTarget(){
+ const label=$("wsContextualTarget"),button=$("wsRunContextual");
+ if(!label||!button)return;
+ const selected=activeDocument&&documents.some(d=>d.document_id===activeDocument.document_id);
+ label.textContent=selected?"Selected chapter: "+(activeDocument.title||"Untitled chapter"):"No chapter selected · open a chapter first";
+ button.disabled=!selected||!localAiGenerator;
+ button.title=!selected?"Open a chapter from the Documents list, then return to this panel.":!localAiGenerator?"Load the free local model in the chapter editor first.":"Review the selected chapter with surrounding context.";
 }
 async function saveManuscriptIntelligence(){
  if(!activeProject)return;
@@ -483,8 +492,8 @@ function parseContextReview(raw){
 }
 async function runContextualManuscriptReview(){
  if(!activeProject)throw new Error("Open a project first.");
- if(!activeDocument)throw new Error("Open the chapter you want to review first.");
- if(!localAiGenerator)throw new Error("Load the free local model in the AI Editorial Assistant before running a deep context review.");
+ if(!activeDocument)throw new Error("Open a chapter from the Documents list first, then return to Manuscript Intelligence.");
+ if(!localAiGenerator)throw new Error("Open the selected chapter, load the free local model in AI Editorial Assistant, then return to Manuscript Intelligence.");
  const ordered=[...documents].sort((a,b)=>(Number(a.sequence_order)||0)-(Number(b.sequence_order)||0)||(Number(a.chapter_number)||0)-(Number(b.chapter_number)||0));
  const currentIndex=ordered.findIndex(d=>d.document_id===activeDocument.document_id);
  if(currentIndex<0)throw new Error("The open document could not be found in this project.");
@@ -549,7 +558,7 @@ async function runContextualManuscriptReview(){
   });
   $("wsIntelStatus").textContent="Deep review complete · "+findings.length+" possible findings · "+parsedChunks+"/"+selectedChunks.length+" usable passages.";
   host.scrollIntoView({behavior:"smooth",block:"nearest"});
- }finally{button.disabled=false;button.textContent="✧ DEEP CONTEXT REVIEW";}
+ }finally{button.textContent="✧ DEEP CONTEXT REVIEW";updateContextualReviewTarget();}
 }
 function isAcademicProject(project){return ["academic","research"].includes(String(project?.project_type||"").toLowerCase());}
 function projectTypeLabel(project){const labels={fiction:"FICTION / MANUSCRIPT",nonfiction:"NON-FICTION / MEMOIR",academic:"ACADEMIC WRITING",research:"RESEARCH PROJECT",poetry:"POETRY",screenplay:"SCREENPLAY / SCRIPT",business:"BUSINESS / PROFESSIONAL",general:"GENERAL WRITING"};return labels[String(project?.project_type||"fiction").toLowerCase()]||"GENERAL WRITING";}
@@ -589,7 +598,7 @@ async function deleteDocument(id){
  renderDocuments();$("wsEmptyProject").hidden=documents.length>0;status("DOCUMENT DELETED");
 }
 async function openDocument(id){
- if(activeDocument?.document_id===id)return;
+ if(activeDocument?.document_id===id&&studioView==="document")return;
  if(activeDocument&&activeDocument.document_id!==id&&hasPendingDocumentChanges())await saveDocument();
  const target=documents.find(d=>d.document_id===id);if(!target)return;
  activeDocument=target;loadDismissedIssues();studioView="document";
@@ -598,7 +607,7 @@ async function openDocument(id){
  loadRichContent(target.content||"");lastSavedContent=editorHtml();
  $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
-async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;studioView="project";rememberLocation(activeProject?.project_id,null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
+async function showProject(){if(hasPendingDocumentChanges())await saveDocument();studioView="project";rememberLocation(activeProject?.project_id,activeDocument?.document_id||null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();updateContextualReviewTarget();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
 function saveDocument(){
  const documentId=activeDocument?.document_id;if(!documentId)return Promise.resolve();
