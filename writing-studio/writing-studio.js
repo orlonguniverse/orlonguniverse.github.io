@@ -70,6 +70,8 @@ function bind(){
  $("wsRunContextual").addEventListener("click",()=>runContextualManuscriptReview().catch(showAiError));
  $("wsRunCharacterArc").addEventListener("click",()=>runCharacterArcReview().catch(showAiError));
  $("wsIntelArcCharacter").addEventListener("change",updateContextualReviewTarget);
+ $("wsIntelChapterSelect").addEventListener("change",selectIntelChapter);
+ $("wsIntelOpenChapter").addEventListener("click",()=>{const id=$("wsIntelChapterSelect").value;if(id)openDocument(id).catch(showError);});
 
  $("wsBackToProject").addEventListener("click",()=>showProject().catch(showError));
  $("wsDocumentTitle").addEventListener("input",scheduleSave);$("wsDocumentType").addEventListener("change",scheduleSave);$("wsChapterNumber").addEventListener("input",scheduleSave);$("wsSequenceOrder").addEventListener("input",scheduleSave);
@@ -226,7 +228,7 @@ async function selectProject(id){
  activeProject=nextProject;activeDocument=null;documents=data||[];
  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;
- renderDocuments();renderProjects();
+ renderDocuments();renderProjects();populateIntelChapterOptions();
  $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
  studioView="project";rememberLocation(activeProject.project_id,null,"project");updateContextualReviewTarget();status("PROJECT READY");
 }
@@ -330,14 +332,32 @@ function loadManuscriptIntelligence(){
  Object.keys(INTEL_FIELDS).forEach(kind=>renderIntelEntries(kind,intelRows(data[kind]||"")));
  $("wsIntelReport").hidden=true;$("wsIntelReport").replaceChildren();$("wsIntelArcReport").hidden=true;$("wsIntelArcReport").replaceChildren();$("wsIntelArcStatus").textContent="Select a character and load the free local model in a chapter editor.";$("wsIntelStatus").textContent="Your reference guide is saved with this project.";
  populateArcCharacterOptions();
+ populateIntelChapterOptions();
  updateContextualReviewTarget();
  setManuscriptIntelTab("characters");
+}
+function populateIntelChapterOptions(){
+ const select=$("wsIntelChapterSelect");if(!select)return;
+ const previous=activeDocument?.document_id||select.value;
+ select.replaceChildren();
+ const first=document.createElement("option");first.value="";first.textContent=documents.length?"Choose a chapter…":"No documents in this project";select.append(first);
+ [...documents].sort((a,b)=>(Number(a.sequence_order)||0)-(Number(b.sequence_order)||0)||(Number(a.chapter_number)||0)-(Number(b.chapter_number)||0)).forEach(doc=>{const option=document.createElement("option");option.value=doc.document_id;option.textContent=(doc.document_type==="chapter"&&doc.chapter_number?"Chapter "+doc.chapter_number+" · ":"")+(doc.title||"Untitled document");select.append(option);});
+ if([...select.options].some(option=>option.value===previous))select.value=previous;
+}
+function selectIntelChapter(){
+ const id=$("wsIntelChapterSelect").value;activeDocument=documents.find(doc=>doc.document_id===id)||null;
+ renderDocuments();updateContextualReviewTarget();
+ if(activeDocument){$("wsIntelStatus").textContent="Selected for contextual review: "+activeDocument.title+". Open it to load the local model if needed.";}else $("wsIntelStatus").textContent="Choose a chapter to review.";
 }
 function updateContextualReviewTarget(){
  const label=$("wsContextualTarget"),button=$("wsRunContextual");
  if(!label||!button)return;
  const selected=activeDocument&&documents.some(d=>d.document_id===activeDocument.document_id);
- label.textContent=selected?"Selected chapter: "+(activeDocument.title||"Untitled chapter"):"No chapter selected · open a chapter first";
+ const chapterSelect=$("wsIntelChapterSelect"),openChapterButton=$("wsIntelOpenChapter");
+ if(chapterSelect&&activeDocument&&documents.some(d=>d.document_id===activeDocument.document_id))chapterSelect.value=activeDocument.document_id;
+ label.textContent=selected?"Selected chapter: "+(activeDocument.title||"Untitled chapter"):"Choose a chapter in the selector below";
+ if(openChapterButton)openChapterButton.disabled=!chapterSelect?.value;
+ $("wsIntelModelStatus").textContent=localAiGenerator?"LOCAL MODEL READY · You can run either review without leaving this panel.":"Choose a chapter, then open it to load the free local model in AI Editorial Assistant. Return here afterwards; your chapter selection will remain.";
  button.disabled=!selected||!localAiGenerator;
  button.title=!selected?"Open a chapter from the Documents list, then return to this panel.":!localAiGenerator?"Load the free local model in the chapter editor first.":"Review the selected chapter with surrounding context.";
  const arcButton=$("wsRunCharacterArc"),arcSelect=$("wsIntelArcCharacter");
@@ -351,7 +371,7 @@ async function saveManuscriptIntelligence(){
   const {error}=await db.from("writing_studio_projects").update({description:PROFILE_PREFIX+JSON.stringify(profile),updated_at:new Date().toISOString()}).eq("project_id",activeProject.project_id);
   if(error)throw error;
   activeProject.description=PROFILE_PREFIX+JSON.stringify(profile);
-  populateArcCharacterOptions();updateContextualReviewTarget();
+  populateArcCharacterOptions();populateIntelChapterOptions();updateContextualReviewTarget();
   $("wsIntelStatus").textContent="Saved privately with this project.";
   status("MANUSCRIPT REFERENCE GUIDE SAVED");
  }finally{button.disabled=false;}
