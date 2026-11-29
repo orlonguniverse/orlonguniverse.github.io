@@ -881,7 +881,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const authError=hashParams.get("error_code")||hashParams.get("error")||queryParams.get("error_code")||queryParams.get("error");
 
  if(authError){
-  const description=hashParams.get("error_description")||"";
+  invitationSetupPending=false;passwordRecoveryPending=false;
+  const description=hashParams.get("error_description")||queryParams.get("error_description")||"";
   setMode("signin");
   accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;
   if(authError==="otp_expired"||/expired|invalid/i.test(description)){
