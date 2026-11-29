@@ -146,3 +146,26 @@ kbd{padding:2px 5px;color:#dbe9fa;background:#1a2b42;border:1px solid #ffffff20;
 @media print{#wsRichEditor .ql-editor{min-height:0!important;padding:0!important;color:#111!important;font:12pt/1.65 Georgia,serif!important}}
 
 .editor-paper-wrap textarea:not(.ws-legacy-buffer){display:block;width:100%;min-height:510px;padding:40px 8%;color:#252a32;background:#f5f1e9;border:0;outline:none;resize:vertical;font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.8;}
+
+/* 8I.3D — stable workspace and document controls */
+.document-row{display:flex;align-items:stretch;gap:4px;margin:3px 0}
+.document-row .document-item{flex:1;min-width:0;margin:0}
+.document-row .document-delete{flex:0 0 30px;border:1px solid transparent;border-radius:5px;background:transparent;color:#8192a9;font-size:19px;opacity:.72}
+.document-row .document-delete:hover,.document-row .document-delete:focus-visible{color:#ff9b9b;border-color:#a64b5b66;background:#612a3833;opacity:1}
+.document-row.active .document-item{border-color:#398cff66}
+.editor-topline{gap:12px;flex-wrap:wrap}
+.editor-controls{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+button.danger{padding:9px 12px;border:1px solid #a64b5b88;border-radius:4px;background:#4b202c55;color:#ffb5bc;font-size:9px;letter-spacing:.8px}
+button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
+#wsRichEditor{min-height:560px;background:#f5f1e9;color:#242a32}
+#wsRichEditor .ql-editor{min-height:560px;max-width:900px;margin:0 auto;padding:58px clamp(22px,7vw,94px);font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.8;color:#242a32;overflow-wrap:anywhere}
+#wsRichEditor .ql-editor:focus{outline:0}
+#wsRichEditor .ql-editor p{margin:0 0 1em}
+#wsRichEditor .ql-editor h1,#wsRichEditor .ql-editor h2,#wsRichEditor .ql-editor h3{font-family:Cinzel,Georgia,serif;line-height:1.45;margin:1.5em 0 .65em;color:#26364b}
+#wsRichEditor .ql-editor blockquote{border-left:3px solid #6b8eb7;color:#596779;padding-left:1.2em;margin:1.2em 0}
+#wsRichEditor .ql-editor a{color:#2868a8;text-decoration:underline}
+#wsRichEditor .ql-editor ul,#wsRichEditor .ql-editor ol{padding-left:1.6em}
+#wsRichEditor .ql-editor:focus-visible{box-shadow:inset 0 0 0 2px #6b9dd966}
+.ws-writing-tools{position:sticky;top:0;z-index:5;background:var(--ws-panel);padding:8px 0;border-bottom:1px solid var(--ws-line)}
+.ws-tool:focus-visible,.ws-file-action:focus-within,.document-item:focus-visible,.document-delete:focus-visible{outline:2px solid var(--ws-blue2);outline-offset:2px}
+@media(max-width:760px){.editor-controls{justify-content:flex-start}.editor-controls button{font-size:8px;padding:8px}.document-heading{gap:12px}#wsRichEditor .ql-editor{padding:30px 20px;font-size:17px}}
