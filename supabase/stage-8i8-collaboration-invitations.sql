@@ -364,6 +364,157 @@ begin
 end;
 $$;
 
+
+-- Shared document comments and tracked replacement suggestions.
+create table if not exists public.writing_studio_document_comments (
+  comment_id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.writing_studio_projects(project_id) on delete cascade,
+  document_id uuid not null references public.writing_studio_documents(document_id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(trim(body)) between 1 and 5000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.writing_studio_document_suggestions (
+  suggestion_id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.writing_studio_projects(project_id) on delete cascade,
+  document_id uuid not null references public.writing_studio_documents(document_id) on delete cascade,
+  author_id uuid not null references auth.users(id) on delete cascade,
+  original_text text not null check (char_length(trim(original_text)) between 1 and 5000),
+  suggested_text text not null check (char_length(suggested_text) between 1 and 5000),
+  rationale text not null default '' check (char_length(rationale)<=3000),
+  status text not null default 'pending' check (status in ('pending','accepted','rejected')),
+  resolved_by uuid references auth.users(id) on delete set null,
+  resolved_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists writing_studio_comments_document_created
+  on public.writing_studio_document_comments(document_id,created_at);
+create index if not exists writing_studio_suggestions_document_created
+  on public.writing_studio_document_suggestions(document_id,created_at desc);
+
+alter table public.writing_studio_document_comments enable row level security;
+alter table public.writing_studio_document_suggestions enable row level security;
+
+drop policy if exists writing_studio_comments_collaborator_read on public.writing_studio_document_comments;
+create policy writing_studio_comments_collaborator_read
+on public.writing_studio_document_comments for select to authenticated
+using (public.writing_studio_project_role(project_id,document_id) is not null);
+
+drop policy if exists writing_studio_comments_collaborator_insert on public.writing_studio_document_comments;
+create policy writing_studio_comments_collaborator_insert
+on public.writing_studio_document_comments for insert to authenticated
+with check (user_id=auth.uid() and public.writing_studio_project_role(project_id,document_id) is not null);
+
+drop policy if exists writing_studio_comments_author_update on public.writing_studio_document_comments;
+create policy writing_studio_comments_author_update
+on public.writing_studio_document_comments for update to authenticated
+using (user_id=auth.uid() and public.writing_studio_project_role(project_id,document_id) is not null)
+with check (user_id=auth.uid() and public.writing_studio_project_role(project_id,document_id) is not null);
+
+drop policy if exists writing_studio_comments_author_delete on public.writing_studio_document_comments;
+create policy writing_studio_comments_author_delete
+on public.writing_studio_document_comments for delete to authenticated
+using (
+  user_id=auth.uid()
+  or public.writing_studio_project_role(project_id,document_id)='owner'
+);
+
+drop policy if exists writing_studio_suggestions_collaborator_read on public.writing_studio_document_suggestions;
+create policy writing_studio_suggestions_collaborator_read
+on public.writing_studio_document_suggestions for select to authenticated
+using (public.writing_studio_project_role(project_id,document_id) is not null);
+
+drop policy if exists writing_studio_suggestions_collaborator_insert on public.writing_studio_document_suggestions;
+create policy writing_studio_suggestions_collaborator_insert
+on public.writing_studio_document_suggestions for insert to authenticated
+with check (author_id=auth.uid() and public.writing_studio_project_role(project_id,document_id) is not null);
+
+drop policy if exists writing_studio_suggestions_author_delete on public.writing_studio_document_suggestions;
+create policy writing_studio_suggestions_author_delete
+on public.writing_studio_document_suggestions for delete to authenticated
+using (
+  (author_id=auth.uid() and status='pending')
+  or public.writing_studio_project_role(project_id,document_id)='owner'
+);
+
+create or replace function public.resolve_writing_studio_suggestion(
+  p_suggestion_id uuid,
+  p_action text,
+  p_new_content text default null,
+  p_word_count integer default null,
+  p_expected_updated_at timestamptz default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_suggestion public.writing_studio_document_suggestions%rowtype;
+  v_document public.writing_studio_documents%rowtype;
+  v_now timestamptz:=now();
+begin
+  if auth.uid() is null then raise exception 'Sign in to resolve suggestions'; end if;
+  if p_action not in ('accepted','rejected') then raise exception 'Choose accept or reject'; end if;
+  select * into v_suggestion
+  from public.writing_studio_document_suggestions
+  where suggestion_id=p_suggestion_id for update;
+  if not found then raise exception 'Suggestion not found'; end if;
+  if v_suggestion.status<>'pending' then raise exception 'This suggestion has already been resolved'; end if;
+  if public.writing_studio_project_role(v_suggestion.project_id,v_suggestion.document_id) not in ('owner','editor') then
+    raise exception 'Editor permission is required to resolve suggestions';
+  end if;
+
+  if p_action='rejected' then
+    update public.writing_studio_document_suggestions
+    set status='rejected',resolved_by=auth.uid(),resolved_at=v_now
+    where suggestion_id=p_suggestion_id;
+    return jsonb_build_object('success',true,'status','rejected');
+  end if;
+
+  if p_new_content is null or char_length(p_new_content)>2000000 then
+    raise exception 'The updated document content is missing or too large';
+  end if;
+  if p_word_count is null or p_word_count<0 then raise exception 'A valid word count is required'; end if;
+
+  select * into v_document
+  from public.writing_studio_documents
+  where document_id=v_suggestion.document_id for update;
+  if not found then raise exception 'The document no longer exists'; end if;
+  if p_expected_updated_at is null or v_document.updated_at<>p_expected_updated_at then
+    raise exception 'This document changed after the suggestion was opened. Reload the latest version before accepting it.';
+  end if;
+
+  if v_document.content is distinct from p_new_content and nullif(trim(v_document.content),'') is not null then
+    insert into public.writing_studio_document_versions(
+      document_id,owner_user_id,title,content,word_count
+    ) values (
+      v_document.document_id,v_document.owner_user_id,v_document.title,
+      v_document.content,v_document.word_count
+    );
+  end if;
+
+  update public.writing_studio_documents
+  set content=p_new_content,word_count=p_word_count,updated_at=v_now
+  where document_id=v_document.document_id;
+
+  update public.writing_studio_document_suggestions
+  set status='accepted',resolved_by=auth.uid(),resolved_at=v_now
+  where suggestion_id=p_suggestion_id;
+
+  return jsonb_build_object('success',true,'status','accepted','updated_at',v_now);
+end;
+$;
+
+grant select,insert,update,delete on public.writing_studio_document_comments to authenticated;
+grant select,insert,delete on public.writing_studio_document_suggestions to authenticated;
+revoke all on function public.resolve_writing_studio_suggestion(uuid,text,text,integer,timestamptz) from public,anon;
+grant execute on function public.resolve_writing_studio_suggestion(uuid,text,text,integer,timestamptz) to authenticated;
+
+
 revoke all on function public.writing_studio_project_role(uuid,uuid) from public,anon;
 revoke all on function public.has_writing_studio_access() from public,anon;
 revoke all on function public.create_writing_studio_invite(uuid,uuid,text,text,timestamptz,integer) from public,anon;
