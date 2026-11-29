@@ -21,7 +21,16 @@ const fallback=[
  {feature_id:"eden-archive",parent_id:"explore-eden",enabled:true,route_prefixes:["/eden-archive/"]},
  {feature_id:"events",parent_id:null,enabled:false,route_prefixes:["/events.html","/event/"]},
  {feature_id:"community",parent_id:null,enabled:false,route_prefixes:["/community/"]},
- {feature_id:"early-access",parent_id:null,enabled:false,route_prefixes:["/early-access/"]}
+ {feature_id:"early-access",parent_id:null,enabled:false,route_prefixes:["/early-access/"]},
+ {feature_id:"creative-arcade",parent_id:null,enabled:false,route_prefixes:["/arcade/"]},
+ {feature_id:"arcade.story-mode",parent_id:"creative-arcade",enabled:false,route_prefixes:[]},
+ {feature_id:"arcade.machines",parent_id:"creative-arcade",enabled:false,route_prefixes:[]},
+ {feature_id:"arcade.character-creator",parent_id:"creative-arcade",enabled:false,route_prefixes:[]},
+ {feature_id:"arcade.creature-creator",parent_id:"creative-arcade",enabled:false,route_prefixes:[]},
+ {feature_id:"arcade.simulator",parent_id:"creative-arcade",enabled:false,route_prefixes:[]},
+ {feature_id:"arcade.card-games",parent_id:"creative-arcade",enabled:false,route_prefixes:[]},
+ {feature_id:"arcade.multiplayer",parent_id:"creative-arcade",enabled:false,route_prefixes:[]},
+ {feature_id:"arcade.music",parent_id:"creative-arcade",enabled:false,route_prefixes:[]}
 ];
 function ownEnabled(id){return byId.get(id)?.enabled===true;}
 function enabled(id){let item=byId.get(id),guard=0;if(!item)return false;while(item&&guard++<20){if(item.enabled!==true)return false;item=item.parent_id?byId.get(item.parent_id):null;}return true;}
@@ -45,7 +54,15 @@ async function start(){
  if(!records.length)records=fallback;
  byId=new Map(records.map(item=>[item.feature_id,item]));
  const current=routeFeature();
- if(current&&!enabled(current.feature_id)){unavailable(current);return;}
+ if(current&&!enabled(current.feature_id)){
+  // The arcade is always manager-only during development. Managers may preview it
+  // while its public release switch remains OFF; everyone else stays blocked.
+  let managerPreview=false;
+  if(path.startsWith("/arcade/")&&client){
+   try{const role=await client.rpc("is_reader_moderator");managerPreview=!role.error&&role.data===true;}catch(e){}
+  }
+  if(!managerPreview){unavailable(current);return;}
+ }
  // Every public page must be registered. Unlisted page routes remain unreleased
  // until a moderator adds them to the feature registry. Private creator tools are exempt.
  if(!current&&(path.endsWith("/")||path.endsWith(".html"))&&!path.startsWith("/writing-studio/")){unavailable({label:"Unregistered feature"});return;}
