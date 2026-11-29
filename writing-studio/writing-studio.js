@@ -7,7 +7,7 @@ function quizValues(){return [1,2,3].map(n=>({question:$("wsQuizQ"+n).value.trim
 function renderQuiz(items){const a=Array.isArray(items)?items:[];[1,2,3].forEach((n,i)=>{const q=a[i]||{};$("wsQuizQ"+n).value=q.question||"";let opts=Array.isArray(q.options)?q.options:[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];for(let k=1;k<=4;k++){const o=opts[k-1]||{};$("wsQuizQ"+n+"O"+k).value=o.text||o.label||"";$("wsQuizQ"+n+"C"+k).checked=!!(o.correct??o.is_correct);}});$("wsQuizStatus").textContent="Quiz is saved with this chapter.";}
 function quizForExport(items){return (Array.isArray(items)?items:[]).map(q=>{if(Array.isArray(q.options))return q;const opts=[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];while(opts.length<4)opts.push({text:"",correct:false});return {question:q.question||"",options:opts};});}
 
-const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null;
+const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve();
 const status=message=>{$("wsSaveState").textContent=message};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const words=s=>(String(s||"").match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[]);
@@ -37,7 +37,7 @@ function bind(){
  $("wsPlanningNotes").addEventListener("input",()=>{try{localStorage.setItem("orlong-writing-planning:"+user.id,$("wsPlanningNotes").value);$("wsPlanningStatus").textContent="Draft notes saved in this browser. Use SAVE AS PROJECT DOCUMENT to store them in your project."; }catch{ $("wsPlanningStatus").textContent="Browser storage unavailable; copy your notes before leaving."; }});
  document.querySelectorAll("[data-plan-prompt]").forEach(b=>b.addEventListener("click",()=>insertPlanningPrompt(b.dataset.planPrompt)));$("wsSignOutDenied").addEventListener("click",()=>db.auth.signOut());
  ["wsNewProject","wsWelcomeNewProject"].forEach(id=>$(id).addEventListener("click",()=>openProjectDialog()));
- $("wsNewDocument").addEventListener("click",()=>createDocument());$("wsFirstDocument").addEventListener("click",()=>createDocument());
+ $("wsNewDocument").addEventListener("click",()=>createDocument());$("wsDeleteDocument").addEventListener("click",()=>activeDocument&&deleteDocument(activeDocument.document_id).catch(showError));$("wsFirstDocument").addEventListener("click",()=>createDocument());
  $("wsCancelNewDocument").addEventListener("click",()=>$("wsCreateDocumentDialog").close());
  $("wsNewDocumentType").addEventListener("change",()=>{$("wsNewChapterNumberLabel").hidden=$("wsNewDocumentType").value!=="chapter";});
  $("wsCreateDocumentForm").addEventListener("submit",e=>{e.preventDefault();createDocumentNow().catch(showError);});
@@ -74,7 +74,7 @@ async function enterStudio(){
  $("wsAccess").hidden=true;$("wsDenied").hidden=true;
  const {data:allowed,error}=await db.rpc("has_writing_studio_access");if(error)throw error;
  if(!allowed){$("wsDenied").hidden=false;$("wsApp").hidden=true;return;}
- $("wsApp").hidden=false;status("PRIVATE WORKSPACE · CONNECTED");await loadProjects();
+ $("wsApp").hidden=true;status("LOADING YOUR WORKSPACE…");await loadProjects();$("wsApp").hidden=false;status("PRIVATE WORKSPACE · CONNECTED");
 }
 function showError(err){console.error("Writing Studio:",err);status("ERROR");$("wsAuthMessage").textContent=err.message||"Something went wrong.";}
 async function loadProjects(){
@@ -127,7 +127,7 @@ function cleanEditorHtml(raw){
  const clean=node=>{[...node.childNodes].forEach(child=>{if(child.nodeType===Node.COMMENT_NODE){child.remove();return;}if(child.nodeType!==Node.ELEMENT_NODE)return;const tag=child.tagName;if(!allowed.has(tag)){const frag=document.createDocumentFragment();while(child.firstChild)frag.append(child.firstChild);child.replaceWith(frag);clean(node);return;}[...child.attributes].forEach(a=>{if(tag==="A"&&a.name==="href"&&/^(https?:|mailto:)/i.test(a.value))return;child.removeAttribute(a.name);});clean(child);if(tag==="A"){child.setAttribute("rel","noopener noreferrer");child.setAttribute("target","_blank");}});};clean(parsed.body);return parsed.body.innerHTML||"<p><br></p>";
 }
 function storedContentToHtml(content){const raw=String(content||"");if(!raw.trim())return "<p><br></p>";if(/<\/?(?:p|div|h[1-6]|ul|ol|li|blockquote|strong|em|u|br|a)\b/i.test(raw))return cleanEditorHtml(raw);return plainTextToHtml(raw);}
-function loadRichContent(content){if(quill){quill.clipboard.dangerouslyPasteHTML(storedContentToHtml(content),"silent");syncEditorBuffer();}else $("wsEditorText").value=htmlToPlainText(storedContentToHtml(content));}
+function loadRichContent(content){const html=storedContentToHtml(content);if(quill){const delta=quill.clipboard.convert({html,text:""});quill.setContents(delta,"silent");syncEditorBuffer();quill.history.clear();quill.setSelection(0,0,"silent");}else $("wsEditorText").value=htmlToPlainText(html);}
 function htmlToPlainText(html){const parsed=new DOMParser().parseFromString(String(html||""),"text/html");parsed.querySelectorAll("p,div,h1,h2,h3,li,blockquote").forEach(el=>el.append(document.createTextNode("\n")));return (parsed.body.textContent||"").replace(/\n{3,}/g,"\n\n").trim();}
 function docText(doc){return String(doc?.content||"").trim().startsWith("<")?htmlToPlainText(doc.content):String(doc?.content||"");}
 function formatRichText(kind,button){
@@ -174,7 +174,14 @@ async function selectProject(id){
 function renderDocuments(){
  $("wsDocumentCount").textContent=documents.length;$("wsDocumentList").replaceChildren();
  if(!documents.length){const p=document.createElement("p");p.className="muted";p.textContent="No documents in this project yet.";$("wsDocumentList").append(p);return;}
- documents.forEach(d=>{const b=document.createElement("button");b.type="button";b.className="document-item"+(activeDocument?.document_id===d.document_id?" active":"");const label=(d.document_type==="chapter"&&d.chapter_number?"CH. "+d.chapter_number+" · ":"")+d.title;b.innerHTML='<span>▤</span><span>'+esc(label)+'<small>'+countWords(docText(d)).toLocaleString()+' WORDS</small></span>';b.addEventListener("click",()=>openDocument(d.document_id).catch(showError));$("wsDocumentList").append(b);});
+ documents.forEach(d=>{
+  const row=document.createElement("div");row.className="document-row"+(activeDocument?.document_id===d.document_id?" active":"");
+  const open=document.createElement("button");open.type="button";open.className="document-item";open.setAttribute("aria-label","Open "+d.title);
+  const glyph=document.createElement("span");glyph.textContent="▤";const info=document.createElement("span");info.textContent=(d.document_type==="chapter"&&d.chapter_number?"CH. "+d.chapter_number+" · ":"")+d.title;
+  const small=document.createElement("small");small.textContent=countWords(docText(d)).toLocaleString()+" WORDS";info.append(small);open.append(glyph,info);open.addEventListener("click",()=>openDocument(d.document_id).catch(showError));
+  const del=document.createElement("button");del.type="button";del.className="document-delete";del.textContent="×";del.title="Delete "+d.title;del.setAttribute("aria-label","Delete "+d.title);del.addEventListener("click",()=>deleteDocument(d.document_id).catch(showError));
+  row.append(open,del);$("wsDocumentList").append(row);
+ });
 }
 function openProjectDialog(project=null){
  $("wsProjectId").value=project?.project_id||"";$("wsProjectName").value=project?.title||"";$("wsProjectKind").value=project?.project_type||"fiction";$("wsProjectDesc").value=project?.description||"";
@@ -214,26 +221,48 @@ async function createDocumentNow(){
  }catch(err){$("wsNewDocumentMessage").textContent=err.message;throw err;}
  finally{button.disabled=false;button.textContent="CREATE & OPEN DOCUMENT";}
 }
+async function deleteDocument(id){
+ const target=documents.find(d=>d.document_id===id);if(!target)return;
+ if(!confirm("Permanently delete “"+target.title+"” and its saved version history? This cannot be undone."))return;
+ if(activeDocument?.document_id===id){await saveDocument();clearTimeout(saveTimer);}
+ const {error:historyError}=await db.from("writing_studio_document_versions").delete().eq("document_id",id).eq("owner_user_id",user.id);if(historyError)throw historyError;
+ const {data,error}=await db.from("writing_studio_documents").delete().eq("document_id",id).eq("owner_user_id",user.id).select("document_id").single();if(error)throw error;
+ documents=documents.filter(d=>d.document_id!==id);
+ if(activeDocument?.document_id===id){activeDocument=null;lastSavedContent="";$("wsEditor").hidden=true;await showProject();}
+ renderDocuments();$("wsEmptyProject").hidden=documents.length>0;status("DOCUMENT DELETED");
+}
 async function openDocument(id){
- if(hasPendingDocumentChanges())await saveDocument();
- activeDocument=documents.find(d=>d.document_id===id);if(!activeDocument)return;studioView="document";
+ if(activeDocument&&activeDocument.document_id!==id&&hasPendingDocumentChanges())await saveDocument();
+ const target=documents.find(d=>d.document_id===id);if(!target)return;
+ activeDocument=target;studioView="document";
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
- $("wsDocumentTitle").value=activeDocument.title;$("wsDocumentType").value=activeDocument.document_type;$("wsChapterNumber").value=activeDocument.chapter_number??"";$("wsSequenceOrder").value=activeDocument.sequence_order??0;loadRichContent(activeDocument.content||"");lastSavedContent=editorHtml();
- $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();renderQuiz(activeDocument.quiz_questions);rememberLocation(activeProject.project_id,activeDocument.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
+ $("wsDocumentTitle").value=target.title;$("wsDocumentType").value=target.document_type;$("wsChapterNumber").value=target.chapter_number??"";$("wsSequenceOrder").value=target.sequence_order??0;
+ loadRichContent(target.content||"");lastSavedContent=editorHtml();
+ $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
 async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;studioView="project";rememberLocation(activeProject?.project_id,null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
-async function saveDocument(){
- if(!activeDocument)return;clearTimeout(saveTimer);
- const content=editorHtml(),plain=editorText(),title=$("wsDocumentTitle").value.trim()||"Untitled document";
- const quiz_questions=quizValues(),quizChanged=JSON.stringify(quiz_questions)!==JSON.stringify(activeDocument.quiz_questions||[]);if(content===lastSavedContent&&title===activeDocument.title&&$("wsDocumentType").value===activeDocument.document_type&&String($("wsChapterNumber").value||"")===String(activeDocument.chapter_number??"")&&Number($("wsSequenceOrder").value||0)===Number(activeDocument.sequence_order||0)&&!quizChanged)return;
+function saveDocument(){
+ const documentId=activeDocument?.document_id;if(!documentId)return Promise.resolve();
+ const task=documentSaveQueue.catch(()=>{}).then(()=>saveDocumentNow(documentId));
+ documentSaveQueue=task;return task;
+}
+async function saveDocumentNow(expectedDocumentId){
+ if(!activeDocument||activeDocument.document_id!==expectedDocumentId)return;
+ clearTimeout(saveTimer);
+ const documentRef=activeDocument,content=editorHtml(),plain=editorText(),title=$("wsDocumentTitle").value.trim()||"Untitled document";
+ const quiz_questions=quizValues(),quizChanged=JSON.stringify(quiz_questions)!==JSON.stringify(documentRef.quiz_questions||[]);
+ if(content===lastSavedContent&&title===documentRef.title&&$("wsDocumentType").value===documentRef.document_type&&String($("wsChapterNumber").value||"")===String(documentRef.chapter_number??"")&&Number($("wsSequenceOrder").value||0)===Number(documentRef.sequence_order||0)&&!quizChanged)return;
  status("SAVING…");const previous=lastSavedContent;
  if(previous!==content&&previous.trim()){
-  const {error:versionError}=await db.from("writing_studio_document_versions").insert({document_id:activeDocument.document_id,owner_user_id:user.id,title:activeDocument.title,content:previous,word_count:countWords(htmlToPlainText(previous))});if(versionError)throw versionError;
+  const {error:versionError}=await db.from("writing_studio_document_versions").insert({document_id:expectedDocumentId,owner_user_id:user.id,title:documentRef.title,content:previous,word_count:countWords(htmlToPlainText(previous))});if(versionError)throw versionError;
  }
  const payload={title,document_type:$("wsDocumentType").value,chapter_number:$("wsChapterNumber").value?Number($("wsChapterNumber").value):null,sequence_order:Number($("wsSequenceOrder").value||0),content,word_count:countWords(plain),quiz_questions,updated_at:new Date().toISOString()};
- const {data,error}=await db.from("writing_studio_documents").update(payload).eq("document_id",activeDocument.document_id).select().single();if(error)throw error;
- Object.assign(activeDocument,data);lastSavedContent=content;rememberLocation(activeProject?.project_id,activeDocument.document_id);$("wsQuizStatus").textContent="Quiz saved with this chapter.";documents=documents.map(d=>d.document_id===data.document_id?data:d);renderDocuments();updateEditorMetrics();status("ALL CHANGES SAVED");$("wsLastSaved").textContent="Saved "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ const {data,error}=await db.from("writing_studio_documents").update(payload).eq("document_id",expectedDocumentId).select().single();if(error)throw error;
+ Object.assign(documentRef,data);lastSavedContent=content;
+ if(activeDocument?.document_id===expectedDocumentId){
+  rememberLocation(activeProject?.project_id,expectedDocumentId);$("wsQuizStatus").textContent="Quiz saved with this chapter.";documents=documents.map(d=>d.document_id===data.document_id?data:d);renderDocuments();updateEditorMetrics();status("ALL CHANGES SAVED");$("wsLastSaved").textContent="Saved "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ }
 }
 function updateEditorMetrics(){const text=editorText(),n=countWords(text);$("wsWordCount").textContent=n.toLocaleString()+" words";$("wsReadingTime").textContent=Math.max(1,Math.ceil(n/220))+" min read";}
 function scheduleAnalysis(){clearTimeout(analysisTimer);analysisTimer=setTimeout(()=>runAnalysis(false),1200);}
