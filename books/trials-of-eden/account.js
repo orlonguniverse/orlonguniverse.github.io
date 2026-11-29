@@ -32,6 +32,8 @@ function setMode(mode){
  accountById("passwordHint").textContent=creating||recovering?"Use at least 8 characters. Choose a password you haven't used elsewhere.":"Enter the password for your existing account.";
  document.querySelectorAll("[data-mode]").forEach(button=>{button.classList.toggle("active",button.dataset.mode===accountMode);button.setAttribute("aria-pressed",String(button.dataset.mode===accountMode));});
  const switcher=accountById("authModeSwitch");if(switcher)switcher.hidden=recovering;
+ const emailLabel=accountById("emailLabel");if(emailLabel)emailLabel.hidden=recovering;
+ accountById("email").hidden=recovering;
  const resetButton=accountById("forgotPasswordButton");if(resetButton)resetButton.hidden=creating||recovering;
  const cancelRecovery=accountById("cancelRecoveryButton");if(cancelRecovery)cancelRecovery.hidden=!recovering;
  accountById("authStepOne").classList.toggle("active",!recovering);accountById("authStepTwo").classList.toggle("active",recovering);
