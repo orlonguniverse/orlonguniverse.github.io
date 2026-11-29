@@ -171,3 +171,35 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 @media(max-width:760px){.editor-controls{justify-content:flex-start}.editor-controls button{font-size:8px;padding:8px}.document-heading{gap:12px}#wsRichEditor .ql-editor{padding:30px 20px;font-size:17px}}
 
 .ws-boot-screen{max-width:680px;margin:50px auto;padding:55px 30px;text-align:center;background:linear-gradient(145deg,#101a2a,#0b1422);border:1px solid #398cff33}.ws-boot-screen h2{font-family:Cinzel,serif;font-weight:400;letter-spacing:1px}.ws-boot-screen p:not(.eyebrow){color:var(--ws-muted);font-size:11px;line-height:1.8}.ws-boot-mark{display:block;color:var(--ws-blue2);font-size:34px;margin-bottom:12px}.ws-boot-track{display:block;max-width:240px;height:3px;margin:25px auto 0;background:#ffffff18;overflow:hidden}.ws-boot-track i{display:block;width:38%;height:100%;background:var(--ws-blue2);animation:wsBootProgress 1.3s ease-in-out infinite alternate}@keyframes wsBootProgress{from{transform:translateX(-5%)}to{transform:translateX(170%)}}
+
+
+/* Stage 8I.3D.1 — accessible focus controls and persistent editorial workspace */
+.ws-focus-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px clamp(16px,3vw,32px);margin:0 0 14px;background:linear-gradient(110deg,#101f34f5,#0b1524f5);border:1px solid #6fa9ed55;border-radius:8px;box-shadow:0 12px 32px #0005;backdrop-filter:blur(14px)}
+.ws-focus-bar[hidden]{display:none!important}
+.ws-focus-brand,.ws-focus-actions{display:flex;align-items:center;gap:12px}
+.ws-focus-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #8bbdff66;border-radius:50%;color:#a9ceff;font-size:19px}
+.ws-focus-brand strong{display:block;color:#eef5ff;font:600 10px Cinzel,serif;letter-spacing:1.6px}
+.ws-focus-brand small{display:block;margin-top:4px;color:#93a8c2;font:8px Inter,sans-serif;letter-spacing:1px}
+.ws-focus-actions #wsFocusSaveState{color:#a8bdd6;font:8px Inter,sans-serif;letter-spacing:1px}
+.ws-focus-exit{padding:10px 14px;color:#f3f7ff;background:#1a3556;border:1px solid #75a9e9;border-radius:5px;font:600 9px Inter,sans-serif;letter-spacing:1px;cursor:pointer}
+.ws-focus-exit:hover{background:#244b78}
+.ws-focus-exit:focus-visible,.ws-tool:focus-visible,#wsFocusMode:focus-visible{outline:3px solid #8fc1ff;outline-offset:3px}
+.ws-shell.focus-mode{width:min(1500px,100%);max-width:1500px;padding:14px clamp(12px,2.5vw,34px) 40px}
+.ws-shell.focus-mode .ws-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px;align-items:start;border:0;background:transparent}
+.ws-shell.focus-mode .ws-main{width:auto;min-width:0}
+.ws-shell.focus-mode .ws-insights{display:block!important;position:sticky;top:82px;max-height:calc(100vh - 100px);overflow:auto;border:1px solid var(--ws-line);border-radius:7px;background:var(--ws-panel)}
+.ws-shell.focus-mode .ws-sidebar,.ws-shell.focus-mode .ws-hero,.ws-shell.focus-mode .ws-toolbar,.ws-shell.focus-mode .editor-topline{display:none!important}
+.ws-shell.focus-mode .ws-writing-tools{display:block!important;position:sticky;top:63px;z-index:30;background:#0b1524f2;box-shadow:0 8px 22px #0004;backdrop-filter:blur(12px)}
+.ws-shell.focus-mode .ws-tool-row{flex-wrap:wrap}
+.ws-shell.focus-mode .ws-tool-secondary{display:flex!important}
+.ws-shell.focus-mode .ws-find-panel:not([hidden]){display:flex!important}
+.ws-shell.focus-mode .ws-quiz-editor{display:none}
+.ws-shell.focus-mode .ws-project-context,.ws-shell.focus-mode .document-meta{display:none}
+.ws-shell.focus-mode .document-heading{max-width:900px;margin:0 auto 12px}
+.ws-shell.focus-mode .editor-paper-wrap{padding:clamp(20px,4vw,58px);border:1px solid #d6d0c4}
+.ws-shell.focus-mode #wsRichEditor .ql-editor{min-height:calc(100vh - 230px)}
+.ws-shell.focus-mode .editor-footer{max-width:900px;margin:12px auto}
+.ws-shell.focus-mode .ws-insights .insight-tabs{position:sticky;top:0;z-index:2;background:var(--ws-panel)}
+@media(max-width:1000px){.ws-shell.focus-mode .ws-layout{grid-template-columns:minmax(0,1fr) 230px;gap:12px}}
+@media(max-width:760px){.ws-shell.focus-mode .ws-layout{display:block}.ws-shell.focus-mode .ws-insights{position:static;max-height:none;margin-top:16px}.ws-focus-bar{align-items:flex-start}.ws-focus-actions{align-items:flex-end;flex-direction:column;gap:7px}}
+@media(max-width:480px){.ws-focus-brand small{display:none}.ws-focus-exit{padding:9px 10px;font-size:8px}.ws-focus-bar{padding:10px;gap:8px}.ws-shell.focus-mode{padding:8px}.ws-shell.focus-mode .editor-paper-wrap{padding:16px}}
