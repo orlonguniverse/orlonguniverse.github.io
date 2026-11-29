@@ -7,7 +7,7 @@ function quizValues(){return [1,2,3].map(n=>({question:$("wsQuizQ"+n).value.trim
 function renderQuiz(items){const a=Array.isArray(items)?items:[];[1,2,3].forEach((n,i)=>{const q=a[i]||{};$("wsQuizQ"+n).value=q.question||"";let opts=Array.isArray(q.options)?q.options:[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];for(let k=1;k<=4;k++){const o=opts[k-1]||{};$("wsQuizQ"+n+"O"+k).value=o.text||o.label||"";$("wsQuizQ"+n+"C"+k).checked=!!(o.correct??o.is_correct);}});$("wsQuizStatus").textContent="Quiz is saved with this chapter.";}
 function quizForExport(items){return (Array.isArray(items)?items:[]).map(q=>{if(Array.isArray(q.options))return q;const opts=[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];while(opts.length<4)opts.push({text:"",correct:false});return {question:q.question||"",options:opts};});}
 
-const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve(),studioEntryPromise=null,studioEntryUserId=null,studioReadyUserId=null;
+const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve(),studioEntryPromise=null,studioEntryUserId=null,studioReadyUserId=null,activeProjectRole="owner",activeDocumentRole="owner";activeProjectRole="owner";activeDocumentRole="owner";
 const status=message=>{$("wsSaveState").textContent=message;const focusState=$("wsFocusSaveState");if(focusState)focusState.textContent=message;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const words=s=>(String(s||"").match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[]);
@@ -128,6 +128,34 @@ async function enterStudio(){
  try{return await studioEntryPromise;}finally{studioEntryPromise=null;studioEntryUserId=null;}
 }
 
+
+async function applyProjectPermissions(){
+ const owner=activeProject?.owner_user_id===user?.id;
+ $("wsEditProject").hidden=!owner;
+ $("wsSaveContext").disabled=!owner;$("wsSaveIntelligence").disabled=!owner;
+ $("wsEditorialBrief").readOnly=!owner;$("wsContinuityNotes").readOnly=!owner;
+ $("wsNewDocument").disabled=!(owner||activeProjectRole==="editor");
+}
+async function applyDocumentPermissions(){
+ if(!activeDocument)return;
+ const {data,error}=await db.rpc("writing_studio_project_role",{p_project_id:activeProject.project_id,p_document_id:activeDocument.document_id});
+ if(error)throw error;
+ activeDocumentRole=data||activeProjectRole||null;
+ const canEdit=activeDocumentRole==="owner"||activeDocumentRole==="editor";
+ ["wsDocumentTitle","wsDocumentType","wsChapterNumber","wsSequenceOrder","wsSaveQuiz"].forEach(id=>{const el=$(id);if(el)el.disabled=!canEdit;});
+ document.querySelectorAll("#wsQuizEditor input").forEach(el=>el.disabled=!canEdit);
+ if(quill)quill.enable(canEdit);
+ const editor=$("wsEditorText");if(editor)editor.readOnly=!canEdit;
+ $("wsDeleteDocument").hidden=activeDocumentRole!=="owner";
+ $("wsNewDocument").disabled=!(activeProjectRole==="owner"||activeProjectRole==="editor");
+ if(!canEdit){
+  document.querySelectorAll("#wsEditor [data-format],#wsEditor .ql-toolbar button,#wsEditor .ql-toolbar select,#wsEditor #wsAiGenerate,#wsEditor #wsAiClear,#wsEditor #wsReplaceOne,#wsEditor #wsReplaceAll,#wsEditor #wsUndo,#wsEditor #wsRedo").forEach(el=>{el.disabled=true;});
+  status(activeDocumentRole==="reviewer"?"REVIEWER ACCESS · READ ONLY":"DOCUMENT ACCESS · READ ONLY");
+ }else{
+  document.querySelectorAll("#wsEditor [data-format],#wsEditor .ql-toolbar button,#wsEditor .ql-toolbar select,#wsEditor #wsAiGenerate,#wsEditor #wsAiClear,#wsEditor #wsReplaceOne,#wsEditor #wsReplaceAll,#wsEditor #wsUndo,#wsEditor #wsRedo").forEach(el=>{el.disabled=false;});
+ }
+}
+
 async function redeemStudioInvite(event){
  event.preventDefault();const code=$("wsRedeemInviteCode").value.trim();if(!code)return;
  const button=$("wsRedeemInviteButton");button.disabled=true;button.textContent="CHECKING CODE…";$("wsRedeemInviteMessage").textContent="";
@@ -191,8 +219,8 @@ async function loadProjects(){
  if(activeProject){
   const {data:docs,error:docError}=await db.from("writing_studio_documents").select("*").eq("project_id",activeProject.project_id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});
   if(docError)throw docError;documents=docs||[];renderDocuments();renderProjects();
-  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";await loadProjectInvitations();
-  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
+  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";await applyProjectPermissions();await loadProjectInvitations();
+  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();await applyProjectPermissions();$("wsEmptyProject").hidden=documents.length>0;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
   if(resume.documentId&&documents.some(d=>d.document_id===resume.documentId)){await openDocument(resume.documentId);}
   else if(resume.view==="project"){await showProjectsHome();$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsWelcome").hidden=true;studioView="project";}
  }
@@ -268,7 +296,7 @@ function renderProjectCards(){
 function renderPlanningProjects(){const s=$("wsPlanningProjectSelect"),old=s.value;s.replaceChildren();const first=document.createElement("option");first.value="";first.textContent="Choose a project…";s.append(first);projects.forEach(p=>{const o=document.createElement("option");o.value=p.project_id;o.textContent=p.title;s.append(o);});s.value=activeProject?.project_id||old||"";}
 async function savePlanningDocument(){
  const notes=$("wsPlanningNotes").value.trim(),projectId=$("wsPlanningProjectSelect").value;if(!notes){$("wsPlanningStatus").textContent="Add some planning notes first.";return;}if(!projectId){$("wsPlanningStatus").textContent="Choose a project before saving.";return;}
- const p=projects.find(x=>x.project_id===projectId);const {data,error}=await db.from("writing_studio_documents").insert({project_id:projectId,owner_user_id:user.id,title:"Planning Notes — "+new Date().toLocaleDateString(),document_type:"notes",chapter_number:null,sequence_order:0,content:plainTextToHtml(notes),word_count:countWords(notes)}).select().single();if(error)throw error;
+ const p=projects.find(x=>x.project_id===projectId);const {data,error}=await db.from("writing_studio_documents").insert({project_id:projectId,owner_user_id:p.owner_user_id,title:"Planning Notes — "+new Date().toLocaleDateString(),document_type:"notes",chapter_number:null,sequence_order:0,content:plainTextToHtml(notes),word_count:countWords(notes)}).select().single();if(error)throw error;
  $("wsPlanningStatus").textContent="Saved to "+p.title+". Opening your new project document…";await selectProject(projectId);await openDocument(data.document_id);
 }
 function renderProjects(){
@@ -283,7 +311,7 @@ async function selectProject(id){
  if(activeProject?.project_id===id&&studioView==="project")return;
  status("OPENING PROJECT…");
  const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;
- activeProject=nextProject;activeDocument=null;documents=data||[];
+ activeProject=nextProject;activeDocument=null;const roleResult=await db.rpc("writing_studio_project_role",{p_project_id:id,p_document_id:null});if(roleResult.error)throw roleResult.error;activeProjectRole=roleResult.data||null;documents=data||[];
  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";await loadProjectInvitations();
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();populateIntelChapterOptions();
@@ -763,7 +791,7 @@ async function openDocument(id){
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=target.title;$("wsDocumentType").value=target.document_type;$("wsChapterNumber").value=target.chapter_number??"";$("wsSequenceOrder").value=target.sequence_order??0;
  loadRichContent(target.content||"");lastSavedContent=editorHtml();
- $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
+ $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);await applyDocumentPermissions();rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
 async function showProject(){if(hasPendingDocumentChanges())await saveDocument();await loadProjectInvitations();studioView="project";rememberLocation(activeProject?.project_id,activeDocument?.document_id||null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();updateContextualReviewTarget();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
