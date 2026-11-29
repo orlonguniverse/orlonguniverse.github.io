@@ -56,7 +56,15 @@ values
 ('home.first-visit','home','home','First visit guide','The three-step getting started guide.',array[],true,23,false),
 ('home.discover','home','home','Discover more cards','Optional website feature preview cards.',array[],true,24,false),
 ('home.creator','home','home','Creator & universe section','Creator information and social links.',array[],true,25,false)
-on conflict (feature_id) do nothing;
+on conflict (feature_id) do update set
+  group_id=excluded.group_id,
+  parent_id=excluded.parent_id,
+  label=excluded.label,
+  description=excluded.description,
+  route_prefixes=excluded.route_prefixes,
+  sort_order=excluded.sort_order,
+  is_core=excluded.is_core,
+  updated_at=now();
 
 create or replace function public.get_public_orlong_site_features()
 returns jsonb
