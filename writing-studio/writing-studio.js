@@ -364,7 +364,7 @@ function aiEditorRange(scope){
  const value=editorText();if(!value.trim())throw new Error("Add manuscript text before requesting an AI edit.");
  let start=0,end=value.length,selected="";
  if(quill){
-  const range=quill.getSelection();
+  const range=quill.getSelection(true);
   if(range&&range.length){start=range.index;end=range.index+range.length;selected=value.slice(start,end);}
   else if(scope!=="chapter"){
    const pos=range?.index??0;
@@ -419,7 +419,7 @@ function applyAiProposal(request,proposal,button){
  if(!proposal.text?.trim())return;
  if(!confirm("Replace the selected manuscript text with this AI proposal? Your current version will remain available through Version History."))return;
  const replacement=String(proposal.text).replace(/\r\n/g,"\n");
- if(quill){quill.deleteText(request.start,request.end-request.start,"user");quill.insertText(request.start,replacement,"user");quill.setSelection(request.start+replacement.length,0,"silent");}
+ if(quill){const formatLength=Math.max(1,request.end-request.start),formats=quill.getFormat(request.start,formatLength);quill.deleteText(request.start,request.end-request.start,"user");quill.insertText(request.start,replacement,formats,"user");quill.setSelection(request.start+replacement.length,0,"silent");}
  else $("wsEditorText").setRangeText(replacement,request.start,request.end,"end");
  updateEditorMetrics();scheduleSave();scheduleAnalysis();runAnalysis(false);
  const score=readabilityAnalysis(editorText()).score;
