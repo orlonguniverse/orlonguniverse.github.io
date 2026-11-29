@@ -1,10 +1,10 @@
 (()=>{"use strict";
-const URL="https://kqfwtzrfqsfampqfzoal.supabase.co",KEY="sb_publishable_grlK63Et17pEcH5MtwazYA_awTbcfes";
+const SUPABASE_URL="https://kqfwtzrfqsfampqfzoal.supabase.co",KEY="sb_publishable_grlK63Et17pEcH5MtwazYA_awTbcfes";
 const $=id=>document.getElementById(id);
 async function boot(){
  const gate=$("arcadeGate"),message=$("gateMessage"),app=$("arcadeApp");
  try{
-  const client=window.supabase.createClient(URL,KEY);
+  const client=window.supabase.createClient(SUPABASE_URL,KEY);
   const {data,error}=await client.auth.getSession();
   if(error||!data.session){message.textContent="Please sign in with your Orlong moderator account to access this private development area.";setTimeout(()=>location.href="/books/trials-of-eden/account.html",1800);return;}
   const role=await client.rpc("is_reader_moderator");
