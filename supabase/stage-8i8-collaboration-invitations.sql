@@ -119,10 +119,21 @@ using (
 );
 
 drop policy if exists writing_studio_projects_owner_manage on public.writing_studio_projects;
-create policy writing_studio_projects_owner_manage
-on public.writing_studio_projects for all to authenticated
-using (owner_user_id=auth.uid() and public.has_writing_studio_access())
+drop policy if exists writing_studio_projects_moderator_insert on public.writing_studio_projects;
+create policy writing_studio_projects_moderator_insert
+on public.writing_studio_projects for insert to authenticated
+with check (owner_user_id=auth.uid() and coalesce(public.is_reader_moderator(),false));
+
+drop policy if exists writing_studio_projects_owner_update on public.writing_studio_projects;
+create policy writing_studio_projects_owner_update
+on public.writing_studio_projects for update to authenticated
+using (owner_user_id=auth.uid() and public.writing_studio_project_role(project_id)='owner')
 with check (owner_user_id=auth.uid() and public.writing_studio_project_role(project_id)='owner');
+
+drop policy if exists writing_studio_projects_owner_delete on public.writing_studio_projects;
+create policy writing_studio_projects_owner_delete
+on public.writing_studio_projects for delete to authenticated
+using (owner_user_id=auth.uid() and public.writing_studio_project_role(project_id)='owner');
 
 -- Documents: editors can create/update; reviewers can only read. Only the
 -- project owner/moderator can delete documents.
