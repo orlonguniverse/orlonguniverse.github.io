@@ -213,14 +213,15 @@ async function loadProjects(){
  const {data,error}=await db.from("writing_studio_projects").select("*").order("updated_at",{ascending:false});if(error)throw error;projects=data||[];
  const resume=resumeState();
  renderProjects();
- if(resume.projectId){activeProject=projects.find(p=>p.project_id===resume.projectId)||null;}else{activeProject=null;}
+ if(resume.projectId){activeProject=projects.find(p=>p.project_id===resume.projectId)||null;}else{activeProject=null;}activeProjectRole="owner";activeDocumentRole="owner";
  documents=[];activeDocument=null;
  $("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=false;$("wsNewDocument").disabled=true;
  if(activeProject){
+  const roleResult=await db.rpc("writing_studio_project_role",{p_project_id:activeProject.project_id,p_document_id:null});if(roleResult.error)throw roleResult.error;activeProjectRole=roleResult.data||null;
   const {data:docs,error:docError}=await db.from("writing_studio_documents").select("*").eq("project_id",activeProject.project_id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});
   if(docError)throw docError;documents=docs||[];renderDocuments();renderProjects();
   $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";await applyProjectPermissions();await loadProjectInvitations();
-  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();await applyProjectPermissions();$("wsEmptyProject").hidden=documents.length>0;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
+  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();await applyProjectPermissions();$("wsEmptyProject").hidden=documents.length>0;await applyProjectPermissions();$("wsExportProjectScrivener").disabled=false;
   if(resume.documentId&&documents.some(d=>d.document_id===resume.documentId)){await openDocument(resume.documentId);}
   else if(resume.view==="project"){await showProjectsHome();$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsWelcome").hidden=true;studioView="project";}
  }
@@ -312,10 +313,10 @@ async function selectProject(id){
  status("OPENING PROJECT…");
  const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;
  activeProject=nextProject;activeDocument=null;const roleResult=await db.rpc("writing_studio_project_role",{p_project_id:id,p_document_id:null});if(roleResult.error)throw roleResult.error;activeProjectRole=roleResult.data||null;documents=data||[];
- $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";await loadProjectInvitations();
+ $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";await applyProjectPermissions();await loadProjectInvitations();
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();populateIntelChapterOptions();
- $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
+ $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;await applyProjectPermissions();$("wsExportProjectScrivener").disabled=false;
  studioView="project";rememberLocation(activeProject.project_id,null,"project");updateContextualReviewTarget();status("PROJECT READY");
 }
 function renderDocuments(){
@@ -791,7 +792,7 @@ async function openDocument(id){
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=target.title;$("wsDocumentType").value=target.document_type;$("wsChapterNumber").value=target.chapter_number??"";$("wsSequenceOrder").value=target.sequence_order??0;
  loadRichContent(target.content||"");lastSavedContent=editorHtml();
- $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);await applyDocumentPermissions();rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
+ $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);await applyDocumentPermissions();rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status(activeDocumentRole==="reviewer"?"REVIEWER ACCESS · READ ONLY":activeDocumentRole==="editor"?"EDITOR ACCESS · CHANGES SAVED":"DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
 async function showProject(){if(hasPendingDocumentChanges())await saveDocument();await loadProjectInvitations();studioView="project";rememberLocation(activeProject?.project_id,activeDocument?.document_id||null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();updateContextualReviewTarget();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
