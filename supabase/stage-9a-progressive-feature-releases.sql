@@ -48,7 +48,12 @@ values
 ('easter-eggs','easter-eggs',null,'Easter eggs & discoveries','Hidden interactions, reveal animations and secret rewards.',array[],false,80,false),
 ('card-reveals','card-reveals',null,'Card reveal animations','Shared card reveal overlays and discovery effects.',array[],false,81,false),
 ('soundtrack','soundtrack',null,'Site-wide soundtrack','Global music player and ambient audio controls.',array[],false,82,false),
-('site-extras','site-extras',null,'Website extras & interactive features','Optional public-facing extras not covered by another group.',array[],false,90,false)
+('site-extras','site-extras',null,'Website extras & interactive features','Optional public-facing extras not covered by another group.',array[],false,90,false),
+('home.hero','home','home','Welcome hero','Front-page title, introduction and main calls to action.',array[],true,21,false),
+('home.book-promo','home','home','Featured book section','The featured book and Reading Room promotion.',array[],true,22,false),
+('home.first-visit','home','home','First visit guide','The three-step getting started guide.',array[],true,23,false),
+('home.discover','home','home','Discover more cards','Optional website feature preview cards.',array[],true,24,false),
+('home.creator','home','home','Creator & universe section','Creator information and social links.',array[],true,25,false)
 on conflict (feature_id) do nothing;
 
 create or replace function public.get_public_orlong_site_features()
