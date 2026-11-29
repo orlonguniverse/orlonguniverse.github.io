@@ -1,0 +1,4 @@
+project_id = "orlonguniverse"
+
+[functions.writing-studio-ai]
+verify_jwt = true
