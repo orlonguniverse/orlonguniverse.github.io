@@ -8,7 +8,7 @@ function renderQuiz(items){const a=Array.isArray(items)?items:[];[1,2,3].forEach
 function quizForExport(items){return (Array.isArray(items)?items:[]).map(q=>{if(Array.isArray(q.options))return q;const opts=[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];while(opts.length<4)opts.push({text:"",correct:false});return {question:q.question||"",options:opts};});}
 
 const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home",quill=null,documentSaveQueue=Promise.resolve(),studioEntryPromise=null,studioEntryUserId=null,studioReadyUserId=null;
-const status=message=>{$("wsSaveState").textContent=message};
+const status=message=>{$("wsSaveState").textContent=message;const focusState=$("wsFocusSaveState");if(focusState)focusState.textContent=message;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const words=s=>(String(s||"").match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[]);
 const countWords=s=>words(s).length;
@@ -20,6 +20,22 @@ async function init(){
  if(data.session){user=data.session.user;await enterStudio();}else{$("wsAccess").hidden=false;}
  db.auth.onAuthStateChange((_event,session)=>{setTimeout(async()=>{if(session?.user){user=session.user;await enterStudio().catch(showError);}else{user=null;$("wsApp").hidden=true;$("wsBootScreen").hidden=true;$("wsDenied").hidden=true;$("wsAccess").hidden=false;studioReadyUserId=null;}},0);});
  bind();
+}
+function setFocusMode(enabled){
+ const shell=document.querySelector(".ws-shell"),focusButton=$("wsFocusMode"),focusBar=$("wsFocusBar");
+ if(!shell||!focusButton||!focusBar)return;
+ const active=Boolean(enabled);
+ shell.classList.toggle("focus-mode",active);
+ focusBar.hidden=!active;
+ focusButton.setAttribute("aria-pressed",String(active));
+ focusButton.textContent=active?"✕ EXIT FOCUS":"◉ FOCUS MODE";
+ focusButton.setAttribute("aria-label",active?"Exit focus mode":"Enter focus mode");
+ if(active){
+  $("wsFocusSaveState").textContent=$("wsSaveState").textContent||"AUTOSAVE ACTIVE";
+  $("wsFocusExit").focus();
+ }else{
+  focusButton.focus();
+ }
 }
 function bind(){
  $("wsLoginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("wsLoginButton");b.disabled=true;b.textContent="SIGNING IN…";$("wsAuthMessage").textContent="";try{const {error}=await db.auth.signInWithPassword({email:$("wsEmail").value.trim(),password:$("wsPassword").value});if(error)throw error;}catch(err){$("wsAuthMessage").textContent=err.message||"Sign-in failed.";}finally{b.disabled=false;b.textContent="SIGN IN TO THE STUDIO";}});
@@ -61,7 +77,9 @@ function bind(){
  $("wsFindToggle").addEventListener("click",()=>{$("wsFindPanel").hidden=!$("wsFindPanel").hidden;if(!$("wsFindPanel").hidden)$("wsFindText").focus();});
  $("wsFindNext").addEventListener("click",findNext);$("wsReplaceOne").addEventListener("click",replaceOne);$("wsReplaceAll").addEventListener("click",replaceAll);
  $("wsFindText").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();findNext();}});
- $("wsFocusMode").addEventListener("click",()=>{document.querySelector(".ws-shell").classList.toggle("focus-mode");$("wsFocusMode").textContent=document.querySelector(".ws-shell").classList.contains("focus-mode")?"✕ EXIT FOCUS":"◉ FOCUS MODE";});
+ $("wsFocusMode").addEventListener("click",()=>setFocusMode(!document.querySelector(".ws-shell").classList.contains("focus-mode")));
+ $("wsFocusExit").addEventListener("click",()=>setFocusMode(false));
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.querySelector(".ws-shell").classList.contains("focus-mode")){e.preventDefault();setFocusMode(false);}});
  ["wsFontFamily","wsFontSize","wsLineSpacing"].forEach(id=>$(id).addEventListener("input",applyEditorPreferences));
  $("wsImportFile").addEventListener("change",e=>importDocument(e.target.files?.[0]).catch(showError).finally(()=>e.target.value=""));
  $("wsExportDocx").addEventListener("click",()=>exportDocx().catch(showError));$("wsExportMarkdown").addEventListener("click",exportMarkdown);$("wsExportPdf").addEventListener("click",exportPdf);
