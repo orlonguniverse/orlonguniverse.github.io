@@ -17,15 +17,22 @@ const setAuthMessage=message=>{
  }else if(authMessage){authMessage.textContent=message;}
 };
 function setMode(mode){
- accountMode=mode==="signup"?"signup":"signin";accountById("nameField").hidden=accountMode!=="signup";
- accountById("password").autocomplete=accountMode==="signup"?"new-password":"current-password";
- document.querySelectorAll(".account-menu-card").forEach(link=>link.addEventListener("click",()=>{
-  const target=document.querySelector(link.getAttribute("href"));
-  if(target?.matches("details"))target.open=true;
- }));
+ accountMode=mode==="signin"?"signin":"signup";
+ const creating=accountMode==="signup";
+ accountById("nameField").hidden=!creating;
+ accountById("password").autocomplete=creating?"new-password":"current-password";
+ accountById("password").placeholder=creating?"At least 8 characters":"Your password";
+ accountById("authHeading").textContent=creating?"WELCOME TO THE READING ROOM":"WELCOME BACK";
+ accountById("authIntro").textContent=creating
+  ?"Create a free account to read, save your progress and join the community. It only takes a moment."
+  :"Good to see you again. Sign in with the email address and password you used when you joined.";
+ accountById("authSubmit").textContent=creating?"CREATE MY FREE ACCOUNT":"SIGN IN TO MY ACCOUNT";
+ accountById("passwordHint").textContent=creating
+  ?"Use at least 8 characters. Keep it somewhere safe so you can sign in again."
+  ?"Enter the password for your existing account.";
  document.querySelectorAll("[data-mode]").forEach(button=>{button.classList.toggle("active",button.dataset.mode===accountMode);button.setAttribute("aria-pressed",String(button.dataset.mode===accountMode));});
- accountById("authSubmit").textContent=accountMode==="signup"?"CREATE FREE ACCOUNT":"SIGN IN";
- accountById("authHeading").textContent=accountMode==="signup"?"CREATE YOUR READER ACCOUNT":"YOUR READER ACCOUNT";
+ accountById("authStepOne").classList.add("active");
+ accountById("authStepTwo").classList.remove("active");
 }
 function addActivity(containerId,rows,emptyMessage,renderRow){
  const container=accountById(containerId);container.replaceChildren();
@@ -765,16 +772,77 @@ async function showSession(session){
   await Promise.all([loadCardCollection(session.user),loadReaderAchievements(),loadTradingPost(),loadMyAccessGrants(),loadMyWritingStudioInvitations(),loadAccessCodeAdmin(),loadFoundingReaderSettings()]);
  }
 }
+function friendlyAuthError(error,mode){
+ const message=String(error?.message||"");
+ if(/invalid login credentials/i.test(message))return "Those details don't match an account. Check your email and password, or choose Create Account if you're new here.";
+ if(/email not confirmed/i.test(message))return "Please confirm your email first. Open the confirmation email we sent when you joined, then come back here and sign in.";
+ if(/already registered|user already exists/i.test(message))return "An account with this email may already exist. Choose “I already have an account” and sign in instead.";
+ if(/password.*(least|characters|short)/i.test(message))return "Your password needs to be at least 8 characters long.";
+ if(/invalid email/i.test(message))return "Please enter a valid email address.";
+ if(/rate limit|too many requests/i.test(message))return "Too many attempts in a short time. Please wait a little and try again.";
+ return mode==="signup"?"We couldn't create your account just yet. Please check your details and try again.":"We couldn't sign you in. Please check your details and try again.";
+}
 async function submitAccount(event){
- event.preventDefault();const email=accountById("email").value.trim(),password=accountById("password").value;
- if(accountMode==="signin"){const {data,error}=await accountClient.auth.signInWithPassword({email,password});if(error){setAuthMessage(error.message);return;}await showSession(data.session);return;}
- const displayName=accountById("displayName").value.trim()||"Reader";
- const {data,error}=await accountClient.auth.signUp({email,password,options:{data:{display_name:displayName},emailRedirectTo:window.location.origin+window.location.pathname}});
- if(error){setAuthMessage(error.message);return;}if(data.session)await showSession(data.session);else setAuthMessage("Account created! Check your email and confirm your address before signing in.");
+ event.preventDefault();
+ const email=accountById("email").value.trim(),password=accountById("password").value;
+ const button=accountById("authSubmit");
+ if(!email||!accountById("email").checkValidity()){accountById("email").reportValidity();return;}
+ if(!password){accountById("password").focus();setAuthMessage("Please enter a password to continue.");return;}
+ if(accountMode==="signup"&&password.length<8){accountById("password").focus();setAuthMessage("Choose a password with at least 8 characters.");return;}
+ button.disabled=true;
+ button.textContent=accountMode==="signup"?"CREATING YOUR ACCOUNT…":"SIGNING YOU IN…";
+ accountById("authMessage").dataset.state="";
+ try{
+  if(accountMode==="signin"){
+   const {data,error}=await accountClient.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   accountById("authStepTwo").classList.add("active");
+   await showSession(data.session);
+   return;
+  }
+  const displayName=accountById("displayName").value.trim()||"Reader";
+  const {data,error}=await accountClient.auth.signUp({email,password,options:{data:{display_name:displayName},emailRedirectTo:window.location.origin+window.location.pathname}});
+  if(error)throw error;
+  if(data.session){
+   accountById("authMessage").dataset.state="success";
+   accountById("authStepTwo").classList.add("active");
+   await showSession(data.session);
+  }else if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
+   setMode("signin");
+   accountById("authMessage").dataset.state="success";
+   setAuthMessage("An account with this email may already exist. Choose Sign In and enter your existing password.");
+   accountById("email").value=email;
+  }else{
+   setMode("signin");
+   accountById("authMessage").dataset.state="success";
+   setAuthMessage("Your account has been created. Check your inbox for the confirmation email, open the link inside it, then return here and sign in with the same email and password. You only need to create your account once.");
+   accountById("email").value=email;
+   accountById("password").value="";
+  }
+ }catch(error){
+  console.error("Reader account authentication:",error);
+  accountById("authMessage").dataset.state="error";
+  setAuthMessage(friendlyAuthError(error,accountMode));
+ }finally{
+  button.disabled=false;
+  button.textContent=accountMode==="signup"?"CREATE MY FREE ACCOUNT":"SIGN IN TO MY ACCOUNT";
+ }
 }
 async function signOutAccount(){const {error}=await accountClient.auth.signOut();if(error){setAuthMessage("We couldn't sign you out. Please try again.");return;}window.updateOrlongAccountLabel?.(null);lastDashboardUserId=null;accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;setMode("signin");setAuthMessage("You have signed out.");}
 document.addEventListener("DOMContentLoaded",async()=>{
  document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>setMode(button.dataset.mode)));
+ accountById("togglePassword")?.addEventListener("click",()=>{
+  const input=accountById("password"),visible=input.type==="password";
+  input.type=visible?"text":"password";
+  const toggle=accountById("togglePassword");
+  toggle.textContent=visible?"HIDE":"SHOW";
+  toggle.setAttribute("aria-label",visible?"Hide password":"Show password");
+  toggle.setAttribute("aria-pressed",String(visible));
+ });
+ document.querySelectorAll(".account-menu-card").forEach(link=>link.addEventListener("click",()=>{
+  const target=document.querySelector(link.getAttribute("href"));
+  if(target?.matches("details"))target.open=true;
+ }));
  accountById("authForm").addEventListener("submit",submitAccount);accountById("signOutButton").addEventListener("click",signOutAccount);accountById("uploadAvatarButton")?.addEventListener("click",openAvatarCrop);
  accountById("accountAvatarInput")?.addEventListener("change",openAvatarCrop);
  accountById("avatarCropZoom")?.addEventListener("input",event=>{avatarCropZoom=Number(event.target.value)||1;renderAvatarCrop();});
@@ -783,7 +851,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const cropCanvas=accountById("avatarCropCanvas");
  cropCanvas?.addEventListener("pointerdown",event=>{if(!avatarCropImage)return;avatarCropPointer={x:event.clientX,y:event.clientY};cropCanvas.setPointerCapture(event.pointerId);});
  cropCanvas?.addEventListener("pointermove",event=>{if(!avatarCropPointer||!avatarCropImage)return;const rect=cropCanvas.getBoundingClientRect(),cropSize=Math.min(avatarCropImage.naturalWidth,avatarCropImage.naturalHeight)/avatarCropZoom;avatarCropCenterX-=(event.clientX-avatarCropPointer.x)*cropSize/rect.width;avatarCropCenterY-=(event.clientY-avatarCropPointer.y)*cropSize/rect.height;avatarCropPointer={x:event.clientX,y:event.clientY};renderAvatarCrop();});
- ["pointerup","pointercancel","lostpointercapture"].forEach(name=>cropCanvas?.addEventListener(name,()=>{avatarCropPointer=null;}));accountById("foundingReaderOptIn")?.addEventListener("click",()=>setFoundingReaderListing(true));accountById("foundingReaderOptOut")?.addEventListener("click",()=>setFoundingReaderListing(false));accountById("redeemAccessCodeButton")?.addEventListener("click",redeemReaderAccessCode);accountById("redeemWritingStudioInviteButton")?.addEventListener("click",redeemWritingStudioInvitation);accountById("createAccessCodeButton")?.addEventListener("click",createReaderAccessCode);accountById("copyCreatedAccessCode")?.addEventListener("click",async()=>{const code=accountById("createdAccessCode")?.textContent||"";try{await navigator.clipboard.writeText(code);accountById("createAccessCodeMessage").textContent="Access code copied. Keep it somewhere safe."; }catch(error){accountById("createAccessCodeMessage").textContent="Select and copy the code shown above.";}});accountById("accessCodeInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();redeemReaderAccessCode();}});setMode("signin");
+ ["pointerup","pointercancel","lostpointercapture"].forEach(name=>cropCanvas?.addEventListener(name,()=>{avatarCropPointer=null;}));accountById("foundingReaderOptIn")?.addEventListener("click",()=>setFoundingReaderListing(true));accountById("foundingReaderOptOut")?.addEventListener("click",()=>setFoundingReaderListing(false));accountById("redeemAccessCodeButton")?.addEventListener("click",redeemReaderAccessCode);accountById("redeemWritingStudioInviteButton")?.addEventListener("click",redeemWritingStudioInvitation);accountById("createAccessCodeButton")?.addEventListener("click",createReaderAccessCode);accountById("copyCreatedAccessCode")?.addEventListener("click",async()=>{const code=accountById("createdAccessCode")?.textContent||"";try{await navigator.clipboard.writeText(code);accountById("createAccessCodeMessage").textContent="Access code copied. Keep it somewhere safe."; }catch(error){accountById("createAccessCodeMessage").textContent="Select and copy the code shown above.";}});accountById("accessCodeInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();redeemReaderAccessCode();}});setMode("signup");
  if(window.EDEN_STRUCTURE_READY) await window.EDEN_STRUCTURE_READY;
  const {data}=await accountClient.auth.getSession();await showSession(data.session);
  accountClient.auth.onAuthStateChange((_event,session)=>window.setTimeout(()=>showSession(session),0));
