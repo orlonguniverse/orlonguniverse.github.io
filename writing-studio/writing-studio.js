@@ -1345,12 +1345,12 @@ function runContinuity(show=true){
 async function loadVersions(){
  if(!activeDocument)return;const {data,error}=await db.from("writing_studio_document_versions").select("*").eq("document_id",activeDocument.document_id).order("created_at",{ascending:false}).limit(30);if(error)throw error;
  const host=$("wsHistoryDialogList");host.replaceChildren();if(!data?.length)host.textContent="No previous versions yet. A version is created whenever you save changes over an earlier draft.";
- (data||[]).forEach(v=>{const row=document.createElement("div");row.className="version-row";const h=document.createElement("strong");h.textContent=v.title;const small=document.createElement("small");small.textContent=formatDate(v.created_at)+" · "+countWords(htmlToPlainText(v.content))+" words";const b=document.createElement("button");b.type="button";b.textContent="RESTORE THIS VERSION";b.addEventListener("click",()=>restoreVersion(v).catch(showError));row.append(h,small,b);host.append(row);});
+ (data||[]).forEach(v=>{const row=document.createElement("div");row.className="version-row";const h=document.createElement("strong");h.textContent=v.title;const small=document.createElement("small");small.textContent=formatDate(v.created_at)+" · "+countWords(htmlToPlainText(v.content))+" words";const b=document.createElement("button");b.type="button";b.textContent="RESTORE THIS VERSION";b.disabled=!(activeDocumentRole==="owner"||activeDocumentRole==="editor");b.addEventListener("click",()=>restoreVersion(v).catch(showError));row.append(h,small,b);host.append(row);});
  $("wsHistoryDialog").showModal();
 }
 async function restoreVersion(v){
  if(!confirm("Restore this earlier draft? Your current saved draft will be kept in version history."))return;
- await saveDocument();const current=editorHtml();if(editorText().trim()){const {error}=await db.from("writing_studio_document_versions").insert({document_id:activeDocument.document_id,owner_user_id:user.id,title:activeDocument.title,content:current,word_count:countWords(editorText())});if(error)throw error;}
+ await saveDocument();const current=editorHtml();if(editorText().trim()){const {error}=await db.from("writing_studio_document_versions").insert({document_id:activeDocument.document_id,owner_user_id:activeDocument.owner_user_id,title:activeDocument.title,content:current,word_count:countWords(editorText())});if(error)throw error;}
  loadRichContent(v.content);$("wsDocumentTitle").value=v.title;lastSavedContent="";await saveDocument();$("wsHistoryDialog").close();runAnalysis(false);status("PREVIOUS VERSION RESTORED");
 }
 function exportText(){if(!activeDocument)return;const blob=new Blob([editorText()],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(($("wsDocumentTitle").value||"document").replace(/[^a-z0-9-_ ]/gi,"").trim()||"document")+".txt";a.click();URL.revokeObjectURL(url);}
