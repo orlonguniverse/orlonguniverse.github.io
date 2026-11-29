@@ -20,7 +20,8 @@ const fallback=[
  {feature_id:"explore-eden",parent_id:null,enabled:false,route_prefixes:["/explore-eden/"]},
  {feature_id:"eden-archive",parent_id:"explore-eden",enabled:true,route_prefixes:["/eden-archive/"]},
  {feature_id:"events",parent_id:null,enabled:false,route_prefixes:["/events.html","/event/"]},
- {feature_id:"community",parent_id:null,enabled:false,route_prefixes:["/community/"]}
+ {feature_id:"community",parent_id:null,enabled:false,route_prefixes:["/community/"]},
+ {feature_id:"early-access",parent_id:null,enabled:false,route_prefixes:["/early-access/"]}
 ];
 function ownEnabled(id){return byId.get(id)?.enabled===true;}
 function enabled(id){let item=byId.get(id),guard=0;if(!item)return false;while(item&&guard++<20){if(item.enabled!==true)return false;item=item.parent_id?byId.get(item.parent_id):null;}return true;}
