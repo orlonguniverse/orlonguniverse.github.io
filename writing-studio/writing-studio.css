@@ -246,3 +246,8 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .issue-apply{color:#a8e1bf;background:#123124;border:1px solid #56b77a66}.issue-dismiss{margin-left:auto;color:#c0c9d5;background:transparent;border:1px solid #ffffff24}
 .issue-applied-label{color:#86d5a4;font-size:7px;letter-spacing:.7px}.issue-item.is-active .issue-item-heading strong{color:var(--issue-colour,#b69af5)}
 @media(max-width:700px){.issue-list{max-height:390px}.issue-actions button{min-height:32px}}
+
+.ws-issue-legend{display:flex;gap:7px 11px;flex-wrap:wrap;margin:8px 0;color:var(--ws-muted);font-size:7px}
+.ws-issue-legend span{display:inline-flex;align-items:center;gap:4px}
+.ws-issue-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
+.legend-grammar{background:#ef7777}.legend-clarity{background:#72a9f5}.legend-style{background:#b69af5}.legend-fiction{background:#efa66d}.legend-punctuation{background:#e8bd64}.legend-formatting{background:#67c8d6}
