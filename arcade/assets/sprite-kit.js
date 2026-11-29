@@ -15,7 +15,53 @@ const raw={
  flower:{label:"Glow Bloom",kind:"collectible",palette:{".":null,"g":"#2e795d","p":"#bd78e8","P":"#f0c4ff","y":"#ffe38b"},rows:[".......P........","......pPp.......",".....pPyPp......","......pPp.......",".......p........","......ggg.......",".....ggggg......",".......g........",".......g........","......gg........","................","................","................","................","................","................"]},
  floor:{label:"Floor Tile",kind:"tile",palette:{".":null,"d":"#17233a","s":"#233450","l":"#2d4263"},rows:["dddddddddddddddd","dssdddsdddsddssd","dssdddsdddsddssd","dddddddddddddddd","dddddddddddddddd","dssdddsdddsddssd","dssdddsdddsddssd","dddddddddddddddd","dddddddddddddddd","dssdddsdddsddssd","dssdddsdddsddssd","dddddddddddddddd","dddddddddddddddd","dssdddsdddsddssd","dssdddsdddsddssd","dddddddddddddddd"]},
  wall:{label:"Wall Tile",kind:"solid",palette:{".":null,"d":"#101a2c","s":"#2b3e5c","l":"#536986"},rows:["ssssssssssssssss","sdddsdddsdddsdds","sdddsdddsdddsdds","ssssssssssssssss","ssssssssssssssss","sdddsdddsdddsdds","sdddsdddsdddsdds","ssssssssssssssss","ssssssssssssssss","sdddsdddsdddsdds","sdddsdddsdddsdds","ssssssssssssssss","ssssssssssssssss","sdddsdddsdddsdds","sdddsdddsdddsdds","ssssssssssssssss"]}
+
 };
+function makeMangaPerson(hair,highlight,coat,accent,skin="#e8b596"){
+ const g=Array.from({length:24},()=>Array(24).fill("."));
+ const put=(x,y,c)=>{if(x>=0&&x<24&&y>=0&&y<24)g[y][x]=c;};
+ const rect=(x1,y1,x2,y2,c)=>{for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)put(x,y,c);};
+ const ellipse=(cx,cy,rx,ry,c)=>{for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)put(x,y,c);};
+ const poly=(pts,c)=>{for(let y=0;y<24;y++)for(let x=0;x<24;x++){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))inside=!inside;}if(inside)put(x,y,c);}};
+ ellipse(12,8,8,7,"o");ellipse(12,8,7,6,"h"); // hair silhouette
+ ellipse(12,9,5,6,"o");ellipse(12,9,4,5,"s"); // face
+ ellipse(12,5,8,4,"o");ellipse(12,5,7,3,"h"); // crown
+ poly([[5,5],[8,3],[11,6],[12,8],[10,7],[8,9],[7,7],[5,8]],"h");
+ poly([[11,4],[15,3],[19,5],[17,7],[15,6],[14,9],[12,7]],"h");
+ put(8,4,"H");put(9,3,"H");put(15,4,"H");put(16,5,"H");
+ // side locks and expressive eyes
+ rect(6,8,7,14,"h");rect(17,7,18,13,"h");
+ put(9,8,"o");put(14,8,"o");put(9,9,"w");put(10,9,"b");put(14,9,"w");put(15,9,"b");put(10,10,"o");put(15,10,"o");
+ put(11,12,"o");put(12,12,"s");put(13,12,"o");
+ // neck and outfit
+ rect(10,14,13,16,"s");poly([[8,15],[16,15],[19,22],[5,22]],"o");poly([[9,16],[15,16],[17,21],[7,21]],"c");
+ poly([[9,15],[12,18],[15,15],[14,20],[10,20]],"a");
+ rect(4,16,7,20,"o");rect(17,16,20,20,"o");rect(5,17,7,19,"c");rect(17,17,19,19,"c");
+ rect(8,22,10,23,"o");rect(14,22,16,23,"o");rect(8,22,10,22,"d");rect(14,22,16,22,"d");
+ put(8,17,"C");put(15,18,"C");put(7,19,"C");
+ const palette={".":null,o:"#20263d",h:hair,H:highlight,s:skin,w:"#fff9ee",b:"#35b9ed",c:coat,C:"#ffffff",a:accent,d:"#26304b"};
+ return {palette,rows:g.map(row=>row.join(""))};
+}
+function makeMangaCreature(){
+ const g=Array.from({length:24},()=>Array(24).fill(".")),put=(x,y,c)=>{if(x>=0&&x<24&&y>=0&&y<24)g[y][x]=c;};
+ const ellipse=(cx,cy,rx,ry,c)=>{for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)put(x,y,c);};
+ const poly=(pts,c)=>{for(let y=0;y<24;y++)for(let x=0;x<24;x++){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))inside=!inside;}if(inside)put(x,y,c);}};
+ poly([[4,9],[3,2],[9,6],[14,5],[20,2],[19,10],[22,13],[19,19],[15,22],[7,21],[3,17],[2,12]],"o");
+ poly([[5,9],[4,4],[9,8],[14,7],[19,4],[18,10],[21,13],[18,18],[14,20],[8,20],[4,16],[3,12]],"v");
+ ellipse(12,13,8,6,"V");ellipse(12,14,6,4,"v");
+ put(8,12,"w");put(9,12,"e");put(10,12,"o");put(15,12,"w");put(14,12,"e");put(13,12,"o");
+ put(11,16,"o");put(12,17,"o");put(13,16,"o");
+ put(6,17,"V");put(7,18,"V");put(17,17,"V");put(16,18,"V");
+ put(8,7,"L");put(9,8,"L");put(15,7,"L");put(14,8,"L");
+ const palette={".":null,o:"#171528",v:"#463b72",V:"#8069bd",w:"#ffffff",e:"#8dfff1",L:"#c4b1ff"};
+ return {palette,rows:g.map(row=>row.join(""))};
+}
+for(const [id,label,kind,hair,highlight,coat,accent] of [
+ ["maya","Maya · Manga Blue Eel","character","#24233d","#4f83d9","#216cae","#6ee8ff"],
+ ["kiera","Kiera · Manga Violet","character","#3b284e","#9a70c6","#67468f","#d9b4ff"],
+ ["ethan","Ethan · Manga Guide","character","#4b3026","#a8754d","#4c6d65","#b9d6b9"]
+]){const a=makeMangaPerson(hair,highlight,coat,accent);raw[id]={label,kind,...a};}
+raw.hound={label:"Shadowvine Hound · Manga",kind:"enemy",...makeMangaCreature()};
 const CUSTOM_STORE="orlong_custom_sprites_v1";
 function customAll(){try{return JSON.parse(localStorage.getItem(CUSTOM_STORE)||"{}");}catch(e){return {};}}
 function asset(id){return raw[id]||customAll()[id]||null;}
