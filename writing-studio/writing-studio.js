@@ -453,6 +453,15 @@ function getIssueContext(text,it){
 }
 function buildSpecificProposal(it,text){
  const type=String(it.type||"").toLowerCase(),current=text.slice(it.start??0,(it.start??0)+(it.length||0));
+ if(/comma splice/i.test(type)){
+  const context=getIssueContext(text,it);
+  if(!context)return {replacement:null,preview:"Review the full sentence manually; the editor could not safely isolate both clauses."};
+  const relative=it.start-context.start;
+  const sentence=text.slice(context.start,context.start+context.length);
+  if(sentence[relative]!==",")return {replacement:null,preview:"The original comma has changed. Run Writing Analysis again before applying a correction."};
+  const rewritten=sentence.slice(0,relative)+";"+sentence.slice(relative+1);
+  return {replacement:";",start:it.start,length:1,preview:"Replace the comma between the two independent clauses with a semicolon: “"+rewritten+"”"};
+ }
  if(it.replacement!==null){
   const replacement=it.replacement;
   if(/passive construction/.test(type))return {replacement,preview:"Use this active-voice version: “"+replacement+"”"};
