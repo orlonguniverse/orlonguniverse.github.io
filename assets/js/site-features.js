@@ -1,0 +1,49 @@
+(()=>{"use strict";
+const URL="https://kqfwtzrfqsfampqfzoal.supabase.co",KEY="sb_publishable_grlK63Et17pEcH5MtwazYA_awTbcfes";
+const path=location.pathname;
+const isModerator=path.startsWith("/moderator/");
+if(isModerator)return;
+document.body.style.visibility="hidden";
+let records=[],byId=new Map();
+const fallback=[
+ {feature_id:"reading-room",parent_id:null,enabled:true,route_prefixes:["/books/trials-of-eden/","/reading-room/"]},
+ {feature_id:"reading-room.contents",parent_id:"reading-room",enabled:true,route_prefixes:["/books/trials-of-eden/contents.html"]},
+ {feature_id:"reading-room.reader-account",parent_id:"reading-room",enabled:true,route_prefixes:["/books/trials-of-eden/account.html"]},
+ {feature_id:"reading-room.statistics",parent_id:"reading-room",enabled:true,route_prefixes:[]},
+ {feature_id:"reading-room.discussions",parent_id:"reading-room",enabled:true,route_prefixes:[]},
+ {feature_id:"reading-room.companion",parent_id:"reading-room",enabled:true,route_prefixes:[]},
+ {feature_id:"reading-room.soundtrack",parent_id:"reading-room",enabled:true,route_prefixes:[]},
+ {feature_id:"reading-room.achievements",parent_id:"reading-room",enabled:true,route_prefixes:[]}
+];
+function ownEnabled(id){return byId.get(id)?.enabled===true;}
+function enabled(id){let item=byId.get(id),guard=0;if(!item)return false;while(item&&guard++<20){if(item.enabled!==true)return false;item=item.parent_id?byId.get(item.parent_id):null;}return true;}
+window.orlongFeatureEnabled=enabled;
+function routeFeature(){
+ let matches=records.filter(item=>(item.route_prefixes||[]).some(route=>route==="/" ? path==="/"||path==="/index.html" : path===route||path.startsWith(route))).sort((a,b)=>Math.max(...(b.route_prefixes||[]).map(x=>x.length),0)-Math.max(...(a.route_prefixes||[]).map(x=>x.length),0));
+ return matches[0]||null;
+}
+function unavailable(item){
+ document.body.style.visibility="visible";
+ document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;padding:32px;background:#080e18;color:#f1f5fb;font-family:Inter,Arial,sans-serif;text-align:center"><section style="max-width:620px"><p style="letter-spacing:4px;color:#a8ceff;font-size:10px">A NEW DISCOVERY AWAITS</p><h1 style="font:500 clamp(30px,6vw,48px) Cinzel,Georgia,serif">NOT YET REVEALED</h1><p style="color:#a8b5c8;line-height:1.9">This part of the Orlong Universe has not been released yet. Keep exploring the story — new discoveries will appear here when the time is right.</p><a href="/books/trials-of-eden/" style="display:inline-block;margin-top:18px;padding:14px 20px;background:#2675d6;color:white;text-decoration:none;font-size:11px;letter-spacing:1px">RETURN TO THE READING ROOM</a></section></main>';
+ document.title="Not Yet Revealed | Orlong Universe";
+}
+async function start(){
+ let client=window.supabase?.createClient?.(URL,KEY);
+ if(client){
+  try{const {data,error}=await client.rpc("get_public_orlong_site_features");if(!error&&Array.isArray(data))records=data;}
+  catch(e){console.warn("Orlong feature settings unavailable; using launch-safe defaults.",e);}
+ }
+ if(!records.length)records=fallback;
+ byId=new Map(records.map(item=>[item.feature_id,item]));
+ const current=routeFeature();
+ if(current&&!enabled(current.feature_id)){unavailable(current);return;}
+ // Hide independently switchable modules embedded inside a page.
+ document.querySelectorAll("[data-site-feature]").forEach(el=>{
+  const id=el.getAttribute("data-site-feature");
+  if(!enabled(id))el.hidden=true;
+ });
+ document.body.style.visibility="visible";
+ window.dispatchEvent(new CustomEvent("orlong:features-ready",{detail:{features:records}}));
+}
+window.orlongSiteFeaturesReady=start();
+})();
