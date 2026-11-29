@@ -46,14 +46,41 @@
 <div id="wsProjectView" hidden><div class="project-header"><div><p class="eyebrow" id="wsProjectTypeLabel">FICTION PROJECT</p><h2 id="wsProjectTitle">Project</h2><p id="wsProjectDescription" class="muted"></p></div><button id="wsEditProject" class="secondary" type="button">PROJECT SETTINGS</button></div>
 <details class="project-context ws-accordion"><summary><span><strong>PROJECT GUIDANCE</strong><small>Editorial brief and continuity watchlist · optional but useful</small></span><span class="accordion-action">OPEN GUIDANCE</span></summary><div class="ws-accordion-content"><label>EDITORIAL BRIEF <span>Set style preferences, point of view, tone, reading level, genre conventions and anything the editor should preserve.</span><textarea id="wsEditorialBrief" rows="2" placeholder="e.g. Third-person past tense; preserve a distinctive character voice; favour vivid but controlled description; avoid over-explaining the world."></textarea></label><label>CONTINUITY WATCHLIST <span>One consistency group per line. Separate accepted variants with |. Example: Maya Garcia | Maya García</span><textarea id="wsContinuityNotes" rows="2" placeholder="Maya Garcia | Maya García&#10;Aquanox | Aquanox City"></textarea></label><div class="context-actions"><span id="wsContextStatus" class="muted">Saved with this project; advanced analysis will use it.</span><button id="wsSaveContext" class="secondary" type="button">SAVE PROJECT GUIDANCE</button></div></div></details>
 <details class="ws-accordion ws-intelligence" id="wsManuscriptIntelligence">
- <summary><span><strong>MANUSCRIPT INTELLIGENCE</strong><small>Characters · canon facts · timeline · plot threads</small></span><span class="accordion-action">OPEN INTELLIGENCE</span></summary>
+ <summary><span><strong>MANUSCRIPT INTELLIGENCE</strong><small>Character tracking · continuity · timeline · plot threads</small></span><span class="accordion-action">OPEN INTELLIGENCE</span></summary>
  <div class="ws-accordion-content">
-  <div class="ws-intel-intro"><strong>Build a reference guide the editor can check against your manuscript.</strong><span>These notes are saved privately with this project. Use one entry per line and separate fields with a vertical bar |. The analysis reports evidence and gaps; it will not assume that an unexplained detail is automatically a mistake.</span></div>
-  <label>CHARACTER DOSSIERS <span>Name | role | motivation | fear / conflict | development | voice notes</span><textarea id="wsIntelCharacters" rows="5" placeholder="Maya Garcia | protagonist | uncover the truth about Eden | fears losing the people she loves | learns to trust her judgement | direct, observant, dry humour&#10;Kiera | close friend | survive the Trials | hides how frightened she is | ..."></textarea></label>
-  <label>CANON FACTS & RULES <span>One established fact per line. Include the relevant character, place, object or rule and the chapter where it is established.</span><textarea id="wsIntelCanon" rows="5" placeholder="Maya's ability is blue energy harnessing | established in Chapter 1&#10;The Trials are held in Eden | established in Chapter 1&#10;Kiera and Maya are friends before the Trials | established in Chapter 2"></textarea></label>
-  <label>TIMELINE & EVENT ORDER <span>Order | event | evidence phrase to look for in the manuscript</span><textarea id="wsIntelTimeline" rows="4" placeholder="1 | Maya arrives at Eden | arrives at Eden&#10;2 | The first assessment begins | first assessment&#10;3 | Maya saves Kiera | saves Kiera"></textarea></label>
-  <label>OPEN PLOT THREADS & PAYOFFS <span>Thread | where it begins | intended payoff / current status</span><textarea id="wsIntelThreads" rows="4" placeholder="Who is controlling the Trials? | Chapter 1 | reveal the organisers in the final act&#10;The strange blue mark | Chapter 2 | explain its origin in a later book"></textarea></label>
-  <div class="ws-intel-actions"><button id="wsSaveIntelligence" class="secondary" type="button">SAVE REFERENCE GUIDE</button><button id="wsRunIntelligence" class="primary" type="button">✧ ANALYSE MANUSCRIPT</button><span id="wsIntelStatus" role="status">Not analysed yet.</span></div>
+  <div class="ws-intel-top">
+   <div><span class="ws-intel-kicker">PROJECT REFERENCE</span><h3>Your manuscript, understood in context.</h3><p>Keep the important facts in one place. The studio checks them against your chapters and shows you where to look next.</p></div>
+   <div class="ws-intel-top-actions"><button id="wsSaveIntelligence" class="secondary" type="button">SAVE GUIDE</button><button id="wsRunIntelligence" class="primary" type="button">✧ RUN ANALYSIS</button></div>
+  </div>
+  <div class="ws-intel-tabs" role="tablist" aria-label="Manuscript reference categories">
+   <button type="button" class="active" data-intel-tab="characters" role="tab" aria-selected="true">CHARACTERS <span id="wsIntelCharacterCount">0</span></button>
+   <button type="button" data-intel-tab="canon" role="tab" aria-selected="false">CANON <span id="wsIntelCanonCount">0</span></button>
+   <button type="button" data-intel-tab="timeline" role="tab" aria-selected="false">TIMELINE <span id="wsIntelTimelineCount">0</span></button>
+   <button type="button" data-intel-tab="threads" role="tab" aria-selected="false">PLOT THREADS <span id="wsIntelThreadCount">0</span></button>
+  </div>
+  <div class="ws-intel-editor">
+   <section class="ws-intel-panel active" data-intel-panel="characters" role="tabpanel">
+    <div class="ws-intel-panel-heading"><div><h4>Character reference</h4><p>Track who they are, what drives them and how their voice should sound.</p></div><span>ONE CHARACTER PER LINE</span></div>
+    <label class="ws-intel-field"><span>CHARACTER DOSSIERS</span><textarea id="wsIntelCharacters" rows="5" placeholder="Maya Garcia | protagonist | uncover the truth | fears losing loved ones | learns to trust herself | direct, observant, dry humour | Maya&#10;Kiera | close friend | survive the Trials | hides her fear | ..."></textarea></label>
+    <p class="ws-intel-hint">Format: Name | role | motivation | conflict | development | voice | aliases (optional). Existing entries remain compatible.</p>
+   </section>
+   <section class="ws-intel-panel" data-intel-panel="canon" role="tabpanel" hidden>
+    <div class="ws-intel-panel-heading"><div><h4>Established canon</h4><p>Rules, relationships, descriptions and facts the editor must preserve.</p></div><span>ONE FACT PER LINE</span></div>
+    <label class="ws-intel-field"><span>CANON FACTS & RULES</span><textarea id="wsIntelCanon" rows="6" placeholder="Maya's ability is blue energy harnessing | Maya uses blue energy&#10;The Trials take place in Eden | the Trials are held in Eden&#10;Kiera and Maya are friends before the Trials | Kiera and Maya"></textarea></label>
+    <p class="ws-intel-hint">Format: established fact | distinctive wording or evidence phrase (optional). The second field makes the check more precise.</p>
+   </section>
+   <section class="ws-intel-panel" data-intel-panel="timeline" role="tabpanel" hidden>
+    <div class="ws-intel-panel-heading"><div><h4>Event sequence</h4><p>Check whether recorded events appear in the intended order across your manuscript.</p></div><span>CHRONOLOGICAL ORDER</span></div>
+    <label class="ws-intel-field"><span>TIMELINE EVENTS</span><textarea id="wsIntelTimeline" rows="6" placeholder="1 | Maya arrives at Eden | arrives at Eden&#10;2 | The first assessment begins | first assessment begins&#10;3 | Maya saves Kiera | saves Kiera"></textarea></label>
+    <p class="ws-intel-hint">Format: order | event | distinctive evidence phrase. Flashbacks and deliberate non-linear scenes may trigger a review, not an automatic error.</p>
+   </section>
+   <section class="ws-intel-panel" data-intel-panel="threads" role="tabpanel" hidden>
+    <div class="ws-intel-panel-heading"><div><h4>Unresolved plot threads</h4><p>Keep mysteries, promises, foreshadowing and planned payoffs visible.</p></div><span>ONE THREAD PER LINE</span></div>
+    <label class="ws-intel-field"><span>PLOT THREADS & PAYOFFS</span><textarea id="wsIntelThreads" rows="6" placeholder="Who controls the Trials? | Chapter 1 | reveal in the final act | controls the Trials&#10;The strange blue mark | Chapter 2 | explain its origin in a later book | blue mark"></textarea></label>
+    <p class="ws-intel-hint">Format: thread | where it begins | intended payoff / status | evidence phrase (optional). Open threads are not treated as mistakes.</p>
+   </section>
+  </div>
+  <div class="ws-intel-footer"><span id="wsIntelStatus" role="status">Your reference guide is saved with this project.</span><span>PRIVATE TO THIS PROJECT</span></div>
   <div id="wsIntelReport" class="ws-intel-report" hidden aria-live="polite"></div>
  </div>
 </details>
