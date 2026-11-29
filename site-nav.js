@@ -159,9 +159,11 @@ document.addEventListener("DOMContentLoaded",()=>{
      await window.updateOrlongModeratorLink?.(sessionResult.data?.session?.user||null,navClient);
      return;
     }
-    const items=data.links.filter(item=>item.enabled!==false).sort((a,b)=>(a.group||"").localeCompare(b.group||"")||(a.order??0)-(b.order??0));
+    const pathIsEnabled=href=>{try{const target=new URL(href,location.origin).pathname;const feature=window.orlongFeatureForPath?.(target);return !feature||window.orlongFeatureEnabled?.(feature)===true;}catch(error){return false;}};
+    const items=data.links.filter(item=>item.enabled!==false&&pathIsEnabled(item.href)).sort((a,b)=>(a.group||"").localeCompare(b.group||"")||(a.order??0)-(b.order??0));
     const makeManagedLink=item=>{const a=makeLink(item.label,item.href,location.pathname===item.href||location.pathname===item.href.replace(/index\\.html$/,""));a.dataset.navigationId=item.id;return a;};
-    const primary=[makeManagedLink({id:"book-collection",label:"BOOK COLLECTION",href:"/book-collection/"}),...items.filter(item=>item.group==="primary"&&item.href!=="/book-collection/").map(makeManagedLink)];
+    const bookCollectionLink=pathIsEnabled("/book-collection/")?makeManagedLink({id:"book-collection",label:"BOOK COLLECTION",href:"/book-collection/"}):null;
+    const primary=[...(bookCollectionLink?[bookCollectionLink]:[]),...items.filter(item=>item.group==="primary"&&item.href!=="/book-collection/").map(makeManagedLink)];
     const bookItems=items.filter(item=>item.group==="book").map(item=>[item.label,item.href,location.pathname===item.href]);
     const discoverItems=items.filter(item=>item.group==="discover").map(item=>({label:item.label,href:item.href,current:location.pathname===item.href,section:item.section||""}));
     const menuSettings=Array.isArray(data.menus)?data.menus:[{id:"discover",label:"DISCOVER",enabled:true}];
@@ -169,7 +171,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     mainSummary.textContent=mainSettings.label||"MAIN MENU";
     panel.replaceChildren();
     if(mainSettings.showGuide!==false)panel.append(guideLink);
-    (mainSettings.links||[]).forEach(item=>{const customLink=makeLink(item.label,item.href,location.pathname===item.href);customLink.classList.add("nav-menu-statistics");panel.append(customLink);});
+    (mainSettings.links||[]).filter(item=>pathIsEnabled(item.href)).forEach(item=>{const customLink=makeLink(item.label,item.href,location.pathname===item.href);customLink.classList.add("nav-menu-statistics");panel.append(customLink);});
     if(mainSettings.showTheme!==false||mainSettings.showBookOnly!==false){
      panel.append(settingsLabel);
      if(mainSettings.showTheme!==false)panel.append(theme);
@@ -183,7 +185,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(mainSettings.enabled!==false)topLevel.set("main-menu",main);
     primary.slice(1).forEach(link=>topLevel.set("link:"+link.dataset.navigationId,link));
     enabledMenuSettings.forEach((item,index)=>topLevel.set("menu:"+item.id,managedMenus[index]));
-    const fallbackOrder=["main-menu","book-collection",...primary.slice(1).map(link=>"link:"+link.dataset.navigationId),...enabledMenuSettings.map(item=>"menu:"+item.id)];
+    const fallbackOrder=["main-menu","book-collection",...primary.filter(link=>link!==bookCollectionLink).map(link=>"link:"+link.dataset.navigationId),...enabledMenuSettings.map(item=>"menu:"+item.id)];
     const savedOrder=Array.isArray(data.navigationOrder)?data.navigationOrder:[];
     const orderedIds=[...savedOrder.filter(id=>topLevel.has(id)),...fallbackOrder.filter(id=>!savedOrder.includes(id)&&topLevel.has(id))];
     const orderedElements=orderedIds.map(id=>topLevel.get(id)).filter(Boolean);
