@@ -54,6 +54,7 @@ function bind(){
  document.querySelectorAll("[data-plan-prompt]").forEach(b=>b.addEventListener("click",()=>insertPlanningPrompt(b.dataset.planPrompt)));$("wsSignOutDenied").addEventListener("click",()=>db.auth.signOut());
  $("wsRedeemInviteForm").addEventListener("submit",redeemStudioInvite);
  $("wsInviteForm").addEventListener("submit",createStudioInvite);
+ $("wsMarkActivityRead").addEventListener("click",markProjectActivityRead);
  $("wsInviteScope").addEventListener("change",()=>{$("wsInviteDocumentWrap").hidden=$("wsInviteScope").value!=="document";});
  $("wsCopyInviteCode").addEventListener("click",async()=>{const code=$("wsInviteCodeValue").textContent;try{await navigator.clipboard.writeText(code);$("wsInviteStatus").textContent="Invitation code copied. Send it privately to your collaborator.";}catch{$("wsInviteStatus").textContent="Clipboard unavailable. Select and copy the code manually.";}});
  ["wsNewProject","wsWelcomeNewProject"].forEach(id=>$(id).addEventListener("click",()=>openProjectDialog()));
@@ -261,37 +262,56 @@ async function redeemStudioInvite(event){
 }
 async function loadProjectInvitations(){
  const panel=$("wsCollaborationPanel");if(!panel||!activeProject)return;
- const canManage=activeProjectRole==="owner";
- panel.hidden=!canManage;if(!canManage)return;
+ const canViewActivity=Boolean(activeProjectRole),canManage=activeProjectRole==="owner";
+ panel.hidden=!canViewActivity;if(!canViewActivity)return;
+ $("wsInviteManagement").hidden=!canManage;$("wsCollabMembersSection").hidden=!canManage;
+ await loadProjectCollaborationOverview();if(!canManage)return;
  const select=$("wsInviteDocument");select.replaceChildren();const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a document…";select.append(placeholder);
  documents.forEach(doc=>{const option=document.createElement("option");option.value=doc.document_id;option.textContent=doc.title;select.append(option);});
  $("wsInviteDocumentWrap").hidden=$("wsInviteScope").value!=="document";
- $("wsInviteList").innerHTML='<p class="muted">Loading invitations…</p>';
+ $("wsInviteList").replaceChildren();const loading=document.createElement("p");loading.className="muted";loading.textContent="Loading invitations…";$("wsInviteList").append(loading);
  const {data,error}=await db.rpc("list_writing_studio_invites",{p_project_id:activeProject.project_id});if(error){$("wsInviteList").textContent=error.message;return;}
  renderProjectInvitations(Array.isArray(data)?data:[]);
 }
-function renderProjectInvitations(items){
- const host=$("wsInviteList");host.replaceChildren();
- if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="No invitations have been created for this project.";host.append(p);return;}
+async function loadProjectCollaborationOverview(){
+ if(!activeProject||!activeProjectRole)return;
+ const calls=[db.rpc("list_writing_studio_activity",{p_project_id:activeProject.project_id,p_limit:30})];
+ if(activeProjectRole==="owner")calls.push(db.rpc("list_writing_studio_collaborators",{p_project_id:activeProject.project_id}));
+ const results=await Promise.all(calls);if(results[0].error)throw results[0].error;renderProjectActivity(results[0].data||{});
+ if(activeProjectRole==="owner"){if(results[1].error)throw results[1].error;renderProjectCollaborators(Array.isArray(results[1].data)?results[1].data:[]);}
+}
+function activityDescription(item){
+ const actor=item.actor_email||"A collaborator",doc=item.document_title?" · "+item.document_title:"";
+ const labels={comment_added:"added a comment",suggestion_submitted:"submitted a tracked suggestion",suggestion_accepted:"accepted a tracked suggestion",suggestion_rejected:"rejected a tracked suggestion",invitation_created:"created an invitation",invitation_revoked:"revoked an invitation",member_role_changed:"changed a collaborator’s role",member_access_revoked:"revoked a collaborator’s access"};
+ return {title:actor+" "+(labels[item.event_type]||"updated the project"),detail:doc,date:formatDate(item.created_at)};
+}
+function renderProjectActivity(data){
+ const host=$("wsActivityList");host.replaceChildren();const items=Array.isArray(data.items)?data.items:[],unread=Number(data.unread_count||0);
+ $("wsActivityUnread").hidden=unread===0;$("wsActivityUnread").textContent=unread+" UNREAD";$("wsMarkActivityRead").disabled=unread===0;
+ if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="No shared activity yet. Comments and suggestions will appear here.";host.append(p);return;}
+ items.forEach(item=>{const row=document.createElement("article");row.className="ws-activity-item";const marker=document.createElement("span");marker.className="ws-activity-marker";const content=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small"),date=document.createElement("time");const copy=activityDescription(item);title.textContent=copy.title;detail.textContent=copy.detail||"Project activity";date.textContent=copy.date;content.append(title,detail);row.append(marker,content,date);host.append(row);});
+}
+function renderProjectCollaborators(items){
+ const host=$("wsCollaboratorsList");host.replaceChildren();$("wsCollaboratorCount").textContent=items.length+" ACCESS GRANTS";
+ if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="No one has redeemed an invitation for this project yet.";host.append(p);return;}
  items.forEach(item=>{
-  const row=document.createElement("div");row.className="ws-invite-item";
-  const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small"),state=document.createElement("small");
-  title.textContent=item.label||"Private invitation";
-  const doc=documents.find(d=>d.document_id===item.document_id);
-  detail.textContent=(item.scope==="project"?"Entire project":("Document: "+(doc?.title||"Selected document")))+" · "+String(item.access_role||"reviewer").toUpperCase()+" · "+item.redemption_count+"/"+item.max_uses+" used"+(item.expires_at?" · Expires "+formatDate(item.expires_at):" · No expiry");
-  state.className="ws-invite-state"+(item.is_active?"":" revoked");state.textContent=item.is_active?"ACTIVE":"REVOKED";
-  info.append(title,detail,state);row.append(info);
-  if(item.is_active){
-   const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="REVOKE";
-   revoke.addEventListener("click",async()=>{if(!confirm("Revoke this invitation? Anyone who redeemed it will immediately lose the access granted by this code."))return;revoke.disabled=true;try{const {error}=await db.rpc("revoke_writing_studio_invite",{p_invitation_id:item.invitation_id});if(error)throw error;await loadProjectInvitations();}catch(err){revoke.disabled=false;$("wsInviteStatus").textContent=err.message;}});
-   row.append(revoke);
-  }else{
-   const remove=document.createElement("button");remove.type="button";remove.className="secondary danger";remove.textContent="DELETE HISTORY";
-   remove.addEventListener("click",async()=>{if(!confirm("Permanently delete this revoked invitation and its old membership records? Access has already been removed. This cannot be undone."))return;remove.disabled=true;remove.textContent="DELETING…";try{const {data:result,error}=await db.rpc("delete_revoked_writing_studio_invite",{p_invitation_id:item.invitation_id});if(error)throw error;if(!result?.success)throw new Error(result?.message||"The invitation could not be deleted.");await loadProjectInvitations();}catch(err){remove.disabled=false;remove.textContent="DELETE HISTORY";$("wsInviteStatus").textContent=err.message||"Unable to delete this invitation."; }});
-   row.append(remove);
+  const card=document.createElement("article");card.className="ws-collaborator-card";const info=document.createElement("div"),email=document.createElement("strong"),scope=document.createElement("small"),joined=document.createElement("small"),state=document.createElement("span");
+  email.textContent=item.email||"Orlong account";scope.textContent=item.document_id?"Document access · "+(item.document_title||"Shared document"):"Entire project";joined.textContent="Joined "+formatDate(item.joined_at);
+  const active=Boolean(item.is_active);state.className="ws-collaborator-status"+(active?"":" revoked");state.textContent=active?"ACTIVE":"REVOKED";info.append(email,scope,joined,state);card.append(info);
+  if(active){
+   const controls=document.createElement("div");controls.className="ws-collaborator-controls";const role=document.createElement("select");role.setAttribute("aria-label","Permission for "+(item.email||"collaborator"));
+   ["reviewer","editor"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value==="editor"?"Editor":"Reviewer";role.append(option);});role.value=item.access_role;
+   const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="SAVE ROLE";save.addEventListener("click",async()=>{save.disabled=true;try{const {data,error}=await db.rpc("set_writing_studio_member_role",{p_membership_id:item.membership_id,p_access_role:role.value});if(error)throw error;if(!data?.success)throw new Error(data?.message||"Role was not changed.");$("wsCollaboratorStatus").textContent="Permission updated for "+(item.email||"the collaborator")+".";await loadProjectCollaborationOverview();}catch(err){$("wsCollaboratorStatus").textContent=err.message||"Unable to update permission.";save.disabled=false;}});
+   const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary danger";revoke.textContent="REVOKE ACCESS";revoke.addEventListener("click",async()=>{if(!confirm("Revoke this person’s access grant? Other active invitations they hold will remain unchanged."))return;revoke.disabled=true;try{const {data,error}=await db.rpc("revoke_writing_studio_member",{p_membership_id:item.membership_id});if(error)throw error;if(!data?.success)throw new Error(data?.message||"Access was not revoked.");$("wsCollaboratorStatus").textContent="This access grant has been revoked.";await loadProjectCollaborationOverview();}catch(err){$("wsCollaboratorStatus").textContent=err.message||"Unable to revoke access.";revoke.disabled=false;}});
+   controls.append(role,save,revoke);card.append(controls);
   }
-  host.append(row);
+  host.append(card);
  });
+}
+async function markProjectActivityRead(){
+ if(!activeProject)return;const button=$("wsMarkActivityRead");button.disabled=true;
+ try{const {error}=await db.rpc("mark_writing_studio_activity_read",{p_project_id:activeProject.project_id});if(error)throw error;await loadProjectCollaborationOverview();$("wsActivityStatus").textContent="Project activity marked as read.";}
+ catch(err){$("wsActivityStatus").textContent=err.message||"Unable to update activity status.";button.disabled=false;}
 }
 async function createStudioInvite(event){
  event.preventDefault();if(!activeProject)return;
