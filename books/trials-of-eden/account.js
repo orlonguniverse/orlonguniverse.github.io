@@ -35,6 +35,7 @@ function setMode(mode){
  const emailLabel=accountById("emailLabel");if(emailLabel)emailLabel.hidden=recovering;
  accountById("email").hidden=recovering;
  const resetButton=accountById("forgotPasswordButton");if(resetButton)resetButton.hidden=creating||recovering;
+ const resendButton=accountById("resendConfirmationButton");if(resendButton)resendButton.hidden=creating||recovering;
  const cancelRecovery=accountById("cancelRecoveryButton");if(cancelRecovery)cancelRecovery.hidden=!recovering;
  accountById("authStepOne").classList.toggle("active",!recovering);accountById("authStepTwo").classList.toggle("active",recovering);
 }
@@ -799,6 +800,23 @@ async function sendPasswordReset(){
  }catch(error){console.error("Reader password reset request:",error);accountById("authMessage").dataset.state="error";setAuthMessage(friendlyAuthError(error,"signin"));}
  finally{button.disabled=false;button.textContent="FORGOT YOUR PASSWORD?";}
 }
+async function resendConfirmationEmail(){
+ const email=accountById("email").value.trim().toLowerCase();
+ if(!email||!accountById("email").checkValidity()){accountById("email").reportValidity();setAuthMessage("Enter the email address you used to create your account, then choose Resend confirmation email.");return;}
+ const button=accountById("resendConfirmationButton");button.disabled=true;button.textContent="SENDING CONFIRMATION…";
+ try{
+  const {data,error}=await accountClient.auth.resend({type:"signup",email,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
+  if(error)throw error;
+  accountById("authMessage").dataset.state="success";
+  setAuthMessage("A new confirmation request has been sent for "+email+". Check Inbox, Spam, Junk and Promotions. Use only the newest confirmation email; older links may have expired. If no email arrives within a few minutes, the Supabase email sender needs attention.");
+ }catch(error){
+  console.error("Reader confirmation resend:",error);
+  accountById("authMessage").dataset.state="error";
+  const message=String(error?.message||"");
+  if(/rate limit|too many requests/i.test(message))setAuthMessage("Supabase is temporarily limiting confirmation emails. Wait before trying again. Repeated requests can extend the delay.");
+  else setAuthMessage(friendlyAuthError(error,"signup"));
+ }finally{button.disabled=false;button.textContent="RESEND CONFIRMATION EMAIL";}
+}
 async function submitAccount(event){
  event.preventDefault();
  const email=accountById("email").value.trim().toLowerCase(),password=accountById("password").value,button=accountById("authSubmit");
@@ -843,7 +861,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const target=document.querySelector(link.getAttribute("href"));
   if(target?.matches("details"))target.open=true;
  }));
- accountById("authForm").addEventListener("submit",submitAccount);accountById("signOutButton").addEventListener("click",signOutAccount);accountById("uploadAvatarButton")?.addEventListener("click",openAvatarCrop);
+ accountById("authForm").addEventListener("submit",submitAccount);accountById("resendConfirmationButton")?.addEventListener("click",resendConfirmationEmail);accountById("signOutButton").addEventListener("click",signOutAccount);accountById("uploadAvatarButton")?.addEventListener("click",openAvatarCrop);
  accountById("accountAvatarInput")?.addEventListener("change",openAvatarCrop);
  accountById("avatarCropZoom")?.addEventListener("input",event=>{avatarCropZoom=Number(event.target.value)||1;renderAvatarCrop();});
  accountById("cancelAvatarCrop")?.addEventListener("click",()=>accountById("avatarCropDialog").close());
@@ -865,6 +883,20 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const {data}=await accountClient.auth.getSession();
  const hashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
  if(hashParams.get("type")==="recovery")passwordRecoveryPending=true;
+ const authError=hashParams.get("error_code")||hashParams.get("error");
+ if(authError){
+  const description=hashParams.get("error_description")||"";
+  setMode("signin");
+  accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;
+  if(authError==="otp_expired"||/expired|invalid/i.test(description)){
+   accountById("authMessage").dataset.state="error";
+   setAuthMessage("That confirmation link has expired or has already been used. Enter the same email address below and choose RESEND CONFIRMATION EMAIL. Then open the newest email on this device.");
+  }else{
+   accountById("authMessage").dataset.state="error";
+   setAuthMessage("We couldn't complete email confirmation ("+authError+"). Please request a fresh confirmation email and use the newest link.");
+  }
+  history.replaceState(null,"",window.location.pathname+window.location.search);
+ }
  if(passwordRecoveryPending){setMode("recovery");accountById("authPanel").hidden=false;accountById("dashboard").hidden=true;setAuthMessage("Password reset link verified. Enter your new password below.");}
  else{await showSession(data.session);}
 });
