@@ -324,3 +324,18 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-continuity-item p{margin:5px 0;color:#b8c6d8;font:9px/1.6 Inter,sans-serif;overflow-wrap:anywhere}
 .ws-continuity-docs{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .ws-continuity-docs button{padding:5px 6px;color:#b9d8ff;background:#142b47;border:1px solid #398cff55;font:700 7px Inter,sans-serif}
+
+
+/* 8I.6c — readability suggestions are presented as actionable manuscript edits. */
+.ws-readability-coach{padding:15px}
+.ws-readability-head h4{font-size:14px}
+.ws-readability-summary{font-size:10px;line-height:1.7}
+.ws-readability-action{display:grid;gap:8px;padding:12px;background:#0b1726;border:1px solid #ffffff18;border-radius:5px}
+.ws-readability-action>strong{font-size:10px;line-height:1.5;color:#eaf2fc}
+.ws-readability-action p{font-size:10px;line-height:1.7;color:#c7d4e4}
+.ws-readability-before,.ws-readability-after{padding:9px;background:#101d2d;border-radius:3px;font-size:10px;line-height:1.75;overflow-wrap:anywhere}
+.ws-readability-before{border-left:2px solid #d5b58a;color:#e7d8c3}
+.ws-readability-after{border-left:2px solid #72c995;color:#c3f0d1}
+.ws-readability-action button{justify-self:start;min-height:34px;padding:8px 12px;font-size:9px}
+.ws-readability-actions{gap:9px}
+.ws-readability-note{line-height:1.7}
