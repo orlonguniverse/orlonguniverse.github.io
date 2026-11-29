@@ -354,3 +354,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-issue-controls label{font-size:9px;letter-spacing:.6px}
 .ws-continuity-item{line-height:1.65}
 @media(max-width:700px){.ws-analysis-overview{padding:10px}.ws-analysis-category-chip{min-height:34px}}
+
+.ws-analysis-jumpbar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.ws-analysis-jumpbar button{flex:1 1 105px;min-height:34px;padding:7px 8px;color:#d5e7ff;background:#172b43;border:1px solid #45678b;border-radius:4px;font-size:8px;font-weight:700;letter-spacing:.4px;cursor:pointer}
+.ws-analysis-jumpbar button:hover,.ws-analysis-jumpbar button:focus-visible{background:#234568;border-color:#83b8f2;outline:none}
