@@ -65,7 +65,9 @@ function bind(){
  $("wsBackToProject").addEventListener("click",()=>showProject().catch(showError));
  $("wsDocumentTitle").addEventListener("input",scheduleSave);$("wsDocumentType").addEventListener("change",scheduleSave);$("wsChapterNumber").addEventListener("input",scheduleSave);$("wsSequenceOrder").addEventListener("input",scheduleSave);
  $("wsEditorText").addEventListener("input",()=>{updateEditorMetrics();scheduleSave();scheduleAnalysis();});
- $("wsRunAnalysis").addEventListener("click",()=>runAnalysis(true));$("wsRunContinuity").addEventListener("click",()=>runContinuity(true));
+ $("wsRunAnalysis").addEventListener("click",()=>runAnalysis(true));
+ $("wsIssueFilter")?.addEventListener("change",()=>runAnalysis(false));
+ $("wsRestoreDismissed")?.addEventListener("click",()=>{dismissedIssueKeys.clear();runAnalysis(false);status("DISMISSED SUGGESTIONS RESTORED");});$("wsRunContinuity").addEventListener("click",()=>runContinuity(true));
  $("wsHistoryButton").addEventListener("click",()=>loadVersions().catch(showError));$("wsCloseHistory").addEventListener("click",()=>$("wsHistoryDialog").close());
  $("wsExportText").addEventListener("click",exportText);
  $("wsExportScrivener").addEventListener("click",()=>exportScrivenerRtf().catch(showError));$("wsExportChapterHtml").addEventListener("click",exportChapterHtml);$("wsExportProjectScrivener").addEventListener("click",()=>exportProjectScrivener().catch(showError));$("wsExportProjectHtml").addEventListener("click",()=>exportProjectHtml().catch(showError));
@@ -148,7 +150,10 @@ function initRichEditor(){
   getSelection:()=>quill?.getSelection()||null
  });
 }
-function editorHtml(){return quill?quill.getSemanticHTML():plainTextToHtml($("wsEditorText").value);}
+function editorHtml(){
+ if(!quill)return plainTextToHtml($("wsEditorText").value);
+ return quill.getSemanticHTML().replace(/background-color:\\s*(?:rgb\\([^)]*\\)|#[\\da-f]{3,8})\\s*;?/gi,"");
+}
 function editorText(){return quill?quill.getText().replace(/\n$/,""):$("wsEditorText").value;}
 function syncEditorBuffer(){$("wsEditorText").value=editorText();}
 function escHtml(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
@@ -303,8 +308,29 @@ async function saveDocumentNow(expectedDocumentId){
 }
 function updateEditorMetrics(){const text=editorText(),n=countWords(text);$("wsWordCount").textContent=n.toLocaleString()+" words";$("wsReadingTime").textContent=Math.max(1,Math.ceil(n/220))+" min read";}
 function scheduleAnalysis(){clearTimeout(analysisTimer);analysisTimer=setTimeout(()=>runAnalysis(false),1200);}
+const dismissedIssueKeys=new Set();let activeEditorialIssues=[];
+function issueKey(it){return [it.type,it.category,it.excerpt,it.replacement??"",it.start===null?"":String(it.start)].join("|");}
+function improvementForIssue(it){
+ if(it.replacement!==null&&it.replacement!=="")return "Try replacing the highlighted wording with the suggested wording. Read the full sentence again to make sure the meaning and rhythm still work.";
+ if(it.replacement==="")return "Try removing the highlighted wording, then reread the sentence. Keep it if it provides deliberate emphasis, voice or rhythm.";
+ const t=(it.type+" "+it.category).toLowerCase();
+ if(/long sentence|multi-clause/.test(t))return "Try separating the sentence at its natural change of thought. Give each important action or idea its own space, then check that the connection remains clear.";
+ if(/passive/.test(t))return "Try naming the person or thing performing the action, then putting that actor before a stronger active verb. Keep passive voice when the actor is unknown or less important.";
+ if(/telling verb|filter/.test(t))return "Try rewriting from the character's immediate experience: show the sound, movement, physical reaction or observation rather than reporting that the character noticed or felt it.";
+ if(/dialogue tag/.test(t))return "Try letting the spoken words, action beat or surrounding description communicate the emotion. Use an adverb only when it adds information the dialogue cannot convey.";
+ if(/fragment|short paragraph/.test(t))return "Check whether this is an intentional dramatic beat or a missing grammatical connection. If accidental, connect it to the sentence or paragraph that completes the thought.";
+ if(/comma splice/.test(t))return "Try a full stop, semicolon, or a comma followed by a coordinating conjunction. Choose the option that best matches the pause and relationship between the ideas.";
+ if(/repeated|echo/.test(t))return "Keep repetition where it creates emphasis, rhythm or a deliberate motif. Otherwise, restructure the sentence or choose a more precise word rather than swapping in an arbitrary synonym.";
+ if(/sensory|show/.test(t))return "Try grounding the moment in a specific physical detail the viewpoint character could perceive. Choose a detail that changes the mood or reveals something, not a sensory detail added only to satisfy a checklist.";
+ if(/cliché|familiar phrase/.test(t))return "Try replacing the familiar expression with an image specific to this character, setting and moment. Ask what this character would uniquely notice.";
+ if(/filler/.test(t))return "Read the sentence without this word. If meaning, emphasis and character voice remain intact, consider removing it; otherwise keep it.";
+ if(/wordy|nominalisation|hidden verb|indirect verb/.test(t))return "Try expressing the idea with a direct verb and fewer helper words. Preserve longer wording if it conveys hesitation, effort or deliberate rhythm.";
+ if(/punctuation/.test(t))return "Check the pause and grammatical relationship between the surrounding words. Apply the suggested punctuation only if it matches the sentence's intended structure.";
+ return "Consider a more specific, direct construction. Keep the original if intentional; otherwise try changing the highlighted phrase and compare both versions aloud.";
+}
 function issue(type,severity,detail,excerpt,start,length,replacement,category){
- return {type,severity,detail,excerpt,start:Number.isInteger(start)?start:null,length:Number.isInteger(length)?length:0,replacement:typeof replacement==="string"?replacement:null,category:category||"style"};
+ const item={type,severity,detail,excerpt,start:Number.isInteger(start)?start:null,length:Number.isInteger(length)?length:0,replacement:typeof replacement==="string"?replacement:null,category:category||"style"};
+ item.improvement=improvementForIssue(item);return item;
 }
 function runAnalysis(show=true){
  if(!activeDocument)return;
@@ -322,34 +348,49 @@ function runAnalysis(show=true){
  const syllables=allWords.reduce((sum,w)=>sum+Math.max(1,(w.toLowerCase().match(/[aeiouy]+/g)||[]).length),0),readability=sentences.length&&allWords.length?Math.round(206.835-1.015*(allWords.length/sentences.length)-84.6*(syllables/allWords.length)):null;
  $("wsMetricWords").textContent=allWords.length.toLocaleString();$("wsMetricSentences").textContent=sentences.length.toLocaleString();$("wsMetricReadability").textContent=readability===null?"—":String(Math.max(0,Math.min(100,readability)));
  $("wsAnalysisEmpty").hidden=true;$("wsAnalysisResults").hidden=false;
- const counts={warning:issues.filter(x=>x.severity==="warning").length,review:issues.filter(x=>x.severity==="review").length,suggestion:issues.filter(x=>x.severity==="suggestion").length,note:issues.filter(x=>x.severity==="note").length};
- $("wsIssueSummary").textContent=issues.length?issues.length+" review points · "+counts.warning+" checks · "+counts.review+" style reviews · "+counts.suggestion+" suggestions · "+counts.note+" notes":"No issues detected by the current local checks.";
- const list=$("wsIssueList");list.replaceChildren();
- if(!issues.length){const p=document.createElement("p");p.className="muted";p.textContent="Nothing flagged by the current checks. This is not a guarantee that the document is error-free.";list.append(p);}
- issues.forEach((it,index)=>{
-  const row=document.createElement("article");row.className="issue-item";row.dataset.issueIndex=String(index);
+ activeEditorialIssues=issues;
+ const dismissed=issues.filter(x=>dismissedIssueKeys.has(issueKey(x))),visible=issues.filter(x=>!dismissedIssueKeys.has(issueKey(x)));
+ $("wsIssueSummary").textContent=visible.length?visible.length+" suggestions to review · "+dismissed.length+" dismissed":"No active suggestions"+(dismissed.length?" · "+dismissed.length+" dismissed":"");
+ const list=$("wsIssueList"),filter=$("wsIssueFilter")?.value||"all";list.replaceChildren();
+ const filtered=visible.filter(x=>filter==="all"||x.category===filter);
+ if(!filtered.length){const p=document.createElement("p");p.className="muted";p.textContent=visible.length?"No suggestions in this category. Choose another category or show all.":dismissed.length?"All current suggestions have been dismissed. You can restore them if you want to review them again.":"Nothing flagged by the current checks. This is not a guarantee that the document is error-free.";list.append(p);}
+ filtered.forEach(it=>{
+  const key=issueKey(it),row=document.createElement("article");row.className="issue-item category-"+(it.category||"style");row.dataset.issueKey=key;
   const head=document.createElement("div");head.className="issue-item-heading";
   const title=document.createElement("strong");title.textContent=it.type;
-  const tag=document.createElement("span");tag.className="issue-category";tag.textContent=it.category.toUpperCase();
-  head.append(title,tag);
-  const detail=document.createElement("p");detail.textContent=it.detail;row.append(head,detail);
-  if(it.excerpt){const excerpt=document.createElement("small");excerpt.className="issue-excerpt";excerpt.textContent=it.excerpt;row.append(excerpt);}
-  if(it.replacement!==null){const preview=document.createElement("div");preview.className="issue-suggestion-preview";const label=document.createElement("strong");label.textContent="SUGGESTED CHANGE";const value=document.createElement("span");value.textContent=it.replacement||"(Remove this wording)";preview.append(label,value);row.append(preview);}
+  const tag=document.createElement("span");tag.className="issue-category";tag.textContent=(it.category||"style").toUpperCase();head.append(title,tag);
+  const detail=document.createElement("p");detail.className="issue-detail";detail.textContent=it.detail;row.append(head,detail);
+  if(it.excerpt){const ex=document.createElement("small");ex.className="issue-excerpt";ex.textContent="IN YOUR TEXT: "+it.excerpt;row.append(ex);}
+  const coach=document.createElement("div");coach.className="issue-coaching";
+  const ct=document.createElement("strong");ct.textContent="HOW TO IMPROVE IT";
+  const cp=document.createElement("p");cp.textContent=it.improvement||improvementForIssue(it);coach.append(ct,cp);
+  if(it.replacement!==null){const proposal=document.createElement("div");proposal.className="issue-proposed";const label=document.createElement("strong");label.textContent="POSSIBLE REWRITE";const value=document.createElement("span");value.textContent=it.replacement||"(Remove this wording)";proposal.append(label,value);coach.append(proposal);}
+  else {const note=document.createElement("p");note.className="issue-example-note";note.textContent="No automatic rewrite is offered here because the best wording depends on your intended meaning and voice. Use the guidance above to shape a revision.";coach.append(note);}
+  row.append(coach);
   const actions=document.createElement("div");actions.className="issue-actions";
-  if(it.start!==null){const review=document.createElement("button");review.type="button";review.className="issue-review";review.textContent="REVIEW IN TEXT";review.addEventListener("click",()=>reviewIssue(it));actions.append(review);}
-  if(it.replacement!==null){const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY SUGGESTION";apply.addEventListener("click",()=>applyIssueSuggestion(it,row));actions.append(apply);}
+  if(it.start!==null){const review=document.createElement("button");review.type="button";review.className="issue-review";review.textContent="FIND IN MANUSCRIPT";review.addEventListener("click",()=>reviewIssue(it,row));actions.append(review);}
+  if(it.replacement!==null){const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY CHANGE";apply.addEventListener("click",()=>applyIssueSuggestion(it,row));actions.append(apply);}
+  const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="issue-dismiss";dismiss.textContent="DISMISS";dismiss.addEventListener("click",()=>{dismissedIssueKeys.add(key);runAnalysis(false);status("SUGGESTION DISMISSED");});actions.append(dismiss);
   row.append(actions);list.append(row);
  });
- if(show)status("ANALYSIS COMPLETE · "+issues.length+" REVIEW POINTS");return {issues,wordCount:allWords.length,sentences:sentences.length,readability};
+ const restore=$("wsRestoreDismissed");if(restore){restore.hidden=!dismissed.length;restore.textContent=dismissed.length?"RESTORE "+dismissed.length+" DISMISSED":"";}
+ applyEditorialHighlights(visible);
+ if(show)status("ANALYSIS COMPLETE · "+visible.length+" SUGGESTIONS");return {issues,wordCount:allWords.length,sentences:sentences.length,readability};
 }
-function reviewIssue(it){
- if(!quill||it.start===null)return;
- const length=Math.min(it.length,Math.max(0,quill.getLength()-1-it.start));
- quill.focus();quill.setSelection(it.start,length,"user");
- if(typeof quill.scrollSelectionIntoView==="function")quill.scrollSelectionIntoView();
+let editorialHighlightRanges=[];
+function clearEditorialHighlights(){if(!quill||!editorialHighlightRanges.length)return;quill.formatText(0,Math.max(0,quill.getLength()-1),"background",false,"silent");editorialHighlightRanges=[];}
+function applyEditorialHighlights(issues){
+ if(!quill)return;clearEditorialHighlights();
+ issues.filter(x=>x.start!==null&&x.length>0).forEach(it=>{const start=Math.max(0,Math.min(it.start,quill.getLength()-1)),length=Math.min(it.length,quill.getLength()-1-start);if(!length)return;const palette={grammar:"#ef7777",usage:"#76c99a",punctuation:"#e8bd64",formatting:"#67c8d6",clarity:"#72a9f5",style:"#b69af5",fiction:"#efa66d",diction:"#ed8bc1",structure:"#70c7b1"};quill.formatText(start,length,"background",(palette[it.category]||palette.style)+"33","silent");editorialHighlightRanges.push({start,length});});
+}
+function reviewIssue(it,row){
+ if(!quill||it.start===null)return;const length=Math.min(it.length,Math.max(0,quill.getLength()-1-it.start));
+ quill.focus();quill.setSelection(it.start,length,"silent");if(typeof quill.scrollSelectionIntoView==="function")quill.scrollSelectionIntoView();
+ document.querySelectorAll(".issue-item.is-active").forEach(x=>x.classList.remove("is-active"));row?.classList.add("is-active");
 }
 function applyIssueSuggestion(it,row){
  if(!quill||it.start===null||it.replacement===null)return;
+ clearEditorialHighlights();
  const current=quill.getText(it.start,it.length);
  if(current!==editorText().slice(it.start,it.start+it.length)){status("TEXT CHANGED · RUN ANALYSIS AGAIN");return;}
  const formats=it.length?quill.getFormat(it.start,it.length):{};
