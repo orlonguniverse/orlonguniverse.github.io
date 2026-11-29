@@ -422,6 +422,11 @@ function buildSpecificProposal(it,text){
   return {replacement:it.replacement,preview:it.replacement===""?"Remove “"+current+"” from this sentence.": "Replace “"+current+"” with “"+it.replacement+"”."};
  }
  const current=text.slice(it.start??0,(it.start??0)+(it.length||0)),type=(it.type||"").toLowerCase(),context=getIssueContext(text,it);
+ if(it.start===null){
+  if(/adverb density/.test(type))return {replacement:null,preview:"Review each listed -ly word. Where it only repeats the verb, replace the verb phrase with one precise verb (for example, “walked slowly” → “strolled”). Keep adverbs that add real meaning or voice."};
+  if(/short paragraphs/.test(type))return {replacement:null,preview:"If this is not an intentional dramatic beat, merge the short paragraph with the paragraph immediately before it."};
+  return {replacement:null,preview:"Review the listed examples in their surrounding sentences and revise only where the wording weakens clarity, meaning or rhythm."};
+ }
  if(/comma splice/.test(type))return {replacement:";",start:it.start,length:1,preview:"Replace the comma joining these clauses with a semicolon; alternatively, split them into two sentences."};
  if(/cliché|familiar phrase/.test(type)){
   const alternatives={"time stood still":"The seconds stretched thin.","at the end of the day":"When everything else fell away","once in a blue moon":"Only on the rarest nights","a heart of gold":"a kindness that never asked to be noticed","the calm before the storm":"the uneasy quiet before everything changed","light at the end of the tunnel":"a thin line of light ahead","needless to say":"(remove this phrase)"};
@@ -445,12 +450,12 @@ function buildSpecificProposal(it,text){
   return {replacement:"",preview:"Remove “"+current+"” and rewrite the sentence so the action or sensation is experienced directly."};
  }
  if(/dialogue tag/.test(type))return {replacement:current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly)\b/i,""),preview:"Remove the explanatory adverb from this dialogue tag; let the dialogue or a physical action carry the emotion."};
- if(/repeated sentence opening/.test(type))return {replacement:null,preview:"Change the opening of this sentence. Try starting with the character, action or setting instead of repeating the previous sentence's first word."};
+ if(/repeated sentence opening/.test(type)){const first=(current.match(/^\s*\S+/)||[""])[0];return {replacement:null,preview:"This sentence repeats the opening “"+first+"”. Try beginning it with “A moment later,” or lead with the character’s action instead."};}
  if(/nearby word echo/.test(type)){
   const synonyms={looked:"glanced",walked:"moved",said:"replied",quickly:"swiftly",dark:"shadowed",bright:"brilliant",small:"little",large:"vast",turned:"twisted",smiled:"grinned"};
   const fix=synonyms[current.toLowerCase()];return {replacement:fix||null,preview:fix?"Replace “"+current+"” with “"+fix+"” if the meaning fits.":"Replace the second “"+current+"” with a more precise verb or noun that describes the action in this specific moment."};
  }
- if(/adverbial dialogue tag/.test(type))return {replacement:null,preview:"Replace the adverbial tag with a physical beat that reveals the emotion, e.g. “she said nervously” → “she twisted the ring around her finger.”"};
+ if(/adverbial dialogue tag/.test(type)){const replacement=current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly|quickly|slowly)\b/i,"");return {replacement,start:it.start,length:it.length,preview:"Try removing the explanatory adverb: “"+current+"” → “"+replacement+"”. Add a physical action only if the scene needs it."};}
  if(/comma|punctuation/.test(type))return {replacement:";",preview:"Try a semicolon here to connect the two closely related clauses."};
  if(/repeated word/.test(type))return {replacement:"",preview:"Remove the second occurrence of “"+current+"”."};
  return {replacement:"",preview:"Try removing “"+current+"” and rereading the complete sentence. Keep it only if it adds a clear meaning, voice or emphasis."};
