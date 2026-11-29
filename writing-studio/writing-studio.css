@@ -339,3 +339,18 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-readability-action button{justify-self:start;min-height:34px;padding:8px 12px;font-size:9px}
 .ws-readability-actions{gap:9px}
 .ws-readability-note{line-height:1.7}
+
+
+/* 8I.6d — plain-language editorial navigation and manuscript overview. */
+.ws-analysis-overview{display:grid;gap:6px;margin:12px 0;padding:12px;background:#12243a;border:1px solid #4779b555;border-left:3px solid #78aee9;border-radius:5px}
+.ws-analysis-overview>span{color:#b9d8ff;font-size:9px;font-weight:800;letter-spacing:.8px}
+.ws-analysis-overview p{margin:0;color:#d1deed;font-size:10px;line-height:1.65}
+.ws-analysis-category-summary{display:flex;gap:6px;flex-wrap:wrap}
+.ws-analysis-category-chip{padding:6px 8px;color:#d5e7ff;background:#1a3657;border:1px solid #6ea8e855;border-radius:4px;font-size:9px;cursor:pointer}
+.ws-analysis-category-chip:hover{background:#25486e}
+.ws-continuity-help{margin:7px 0;color:var(--ws-muted);font-size:9px;line-height:1.7}
+.ws-analysis-target{outline:2px solid #83b8f2;outline-offset:4px;transition:outline-color .8s}
+.ws-analysis-overview,#wsReadabilityCoach,#wsIssueList,.cross-chapter{scroll-margin-top:18px}
+.ws-issue-controls label{font-size:9px;letter-spacing:.6px}
+.ws-continuity-item{line-height:1.65}
+@media(max-width:700px){.ws-analysis-overview{padding:10px}.ws-analysis-category-chip{min-height:34px}}
