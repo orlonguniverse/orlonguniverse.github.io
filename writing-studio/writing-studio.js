@@ -66,7 +66,7 @@ function bind(){
  $("wsDocumentTitle").addEventListener("input",scheduleSave);$("wsDocumentType").addEventListener("change",scheduleSave);$("wsChapterNumber").addEventListener("input",scheduleSave);$("wsSequenceOrder").addEventListener("input",scheduleSave);
  $("wsEditorText").addEventListener("input",()=>{updateEditorMetrics();scheduleSave();scheduleAnalysis();});
  $("wsRunAnalysis").addEventListener("click",()=>runAnalysis(true));
- $("wsAiGenerate").addEventListener("click",()=>runAiEdits().catch(showAiError));$("wsAiClear").addEventListener("click",clearAiResults);$("wsAiTarget").addEventListener("input",()=>{$("wsAiTargetLabel").textContent=$("wsAiTarget").value+" / 100";if(lastAiRequest)renderAiProposals(lastAiRequest);});$("wsAiTask").addEventListener("change",()=>{$("wsAiInstructions").placeholder=$("wsAiTask").value==="custom"?"Describe exactly what you want changed.":"Add any extra requirements, voice notes or details the AI should preserve.";});
+ $("wsAiLoadModel").addEventListener("click",()=>loadLocalAiModel().catch(showAiError));$("wsAiGenerate").addEventListener("click",()=>runAiEdits().catch(showAiError));$("wsAiClear").addEventListener("click",clearAiResults);$("wsAiTarget").addEventListener("input",()=>{$("wsAiTargetLabel").textContent=$("wsAiTarget").value+" / 100";if(lastAiRequest)renderAiProposals(lastAiRequest);});$("wsAiTask").addEventListener("change",()=>{$("wsAiInstructions").placeholder=$("wsAiTask").value==="custom"?"Describe exactly what you want changed.":"Add any extra requirements, voice notes or details the AI should preserve.";});
  document.querySelectorAll("[data-analysis-jump]").forEach(button=>button.addEventListener("click",()=>{
   const target=$(button.dataset.analysisJump);if(!target)return;
   target.scrollIntoView({behavior:"smooth",block:"start"});
@@ -357,11 +357,48 @@ function issue(type,severity,detail,excerpt,start,length,replacement,category){
 
 function countSyllables(word){const s=String(word||"").toLowerCase().replace(/[^a-z]/g,"");if(!s)return 1;if(s.length<=3)return 1;const cleaned=s.replace(/(?:e|es|ed)$/,"").replace(/^y/,"");return Math.max(1,(cleaned.match(/[aeiouy]+/g)||[]).length);}
 
-let lastAiRequest=null;
-function showAiError(err){console.error("Writing Studio AI:",err);$("wsAiStatus").textContent="AI REQUEST FAILED";$("wsAiScopeHint").textContent=err?.message||"The AI service could not complete this request. Check the setup instructions and try again.";status("AI EDITORIAL REQUEST FAILED");}
-function clearAiResults(){lastAiRequest=null;$("wsAiResults").innerHTML='<p class="ws-ai-empty">AI proposals will appear here with side-by-side wording, reasons and individual Apply buttons.</p>';$("wsAiStatus").textContent="READY FOR A NEW REQUEST";}
+let lastAiRequest=null,localAiGenerator=null,localAiLoadPromise=null,localAiRuntime="";
+function showAiError(err){console.error("Writing Studio local editor:",err);$("wsAiStatus").textContent="LOCAL EDITOR ERROR";$("wsAiScopeHint").textContent=err?.message||"The on-device model could not complete this request. Try reloading the model or use the local proofreading tools.";status("LOCAL EDITOR REQUEST FAILED");}
+function clearAiResults(){lastAiRequest=null;$("wsAiResults").innerHTML='<p class="ws-ai-empty">Your proposals will appear here with the original wording, specific reasons, editable alternatives and individual Apply buttons.</p>';$("wsAiStatus").textContent=localAiGenerator?"LOCAL MODEL READY · "+localAiRuntime:"MODEL NOT LOADED";}
+async function loadLocalAiModel(){
+ if(localAiGenerator){$("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="The model is already loaded in this browser session. Your manuscript stays on this device during generation.";return localAiGenerator;}
+ if(localAiLoadPromise)return localAiLoadPromise;
+ const button=$("wsAiLoadModel"),generate=$("wsAiGenerate");
+ button.disabled=true;button.textContent="LOADING MODEL…";$("wsAiStatus").textContent="PREPARING LOCAL MODEL";$("wsAiScopeHint").textContent="Connecting to the public model repository. The model files are downloaded and cached by your browser; this may take several minutes on first use.";
+ localAiLoadPromise=(async()=>{
+  const {pipeline}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+  const modelId="onnx-community/Qwen2.5-0.5B-Instruct";
+  const progress_callback=info=>{
+   if(info?.status==="progress"&&Number.isFinite(info.progress)){
+    const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
+    $("wsAiStatus").textContent="DOWNLOADING MODEL · "+pct+"%";
+    $("wsAiScopeHint").textContent="Downloading model files into your browser cache. Keep this tab open until loading finishes.";
+   }else if(info?.status==="initiate"){
+    $("wsAiScopeHint").textContent="Preparing "+(info.file||"a model file")+"…";
+   }
+  };
+  let runtime=navigator.gpu?"WEBGPU":"WASM / CPU";
+  try{
+   localAiGenerator=await pipeline("text-generation",modelId,{dtype:"q4",device:navigator.gpu?"webgpu":"wasm",progress_callback});
+  }catch(webgpuError){
+   if(!navigator.gpu)throw webgpuError;
+   console.warn("WebGPU model load failed; retrying with WASM.",webgpuError);
+   $("wsAiStatus").textContent="RETRYING WITH CPU";
+   $("wsAiScopeHint").textContent="This browser or graphics device could not load the GPU model. Retrying with the browser's CPU/WASM engine.";
+   localAiGenerator=await pipeline("text-generation",modelId,{dtype:"q4",device:"wasm",progress_callback});
+   runtime="WASM / CPU";
+  }
+  localAiRuntime=runtime;
+  $("wsAiStatus").textContent="LOCAL MODEL READY · "+runtime;
+  $("wsAiScopeHint").textContent="Ready. Your manuscript text is processed locally in this browser. The model is cached for future visits unless browser data is cleared.";
+  generate.disabled=false;
+  return localAiGenerator;
+ })();
+ try{return await localAiLoadPromise;}
+ finally{localAiLoadPromise=null;button.disabled=false;button.textContent=localAiGenerator?"✓ LOCAL MODEL LOADED":"↓ LOAD FREE LOCAL MODEL";}
+}
 function aiEditorRange(scope){
- const value=editorText();if(!value.trim())throw new Error("Add manuscript text before requesting an AI edit.");
+ const value=editorText();if(!value.trim())throw new Error("Add manuscript text before requesting an edit.");
  let start=0,end=value.length,selected="";
  if(quill){
   const range=quill.getSelection(true);
@@ -376,42 +413,62 @@ function aiEditorRange(scope){
   const el=$("wsEditorText");if(el.selectionEnd>el.selectionStart){start=el.selectionStart;end=el.selectionEnd;selected=value.slice(start,end);}else if(scope!=="chapter"){const pos=el.selectionStart;if(scope==="paragraph"){start=value.lastIndexOf("\n",Math.max(0,pos-1))+1;const n=value.indexOf("\n",pos);end=n<0?value.length:n;}else{start=Math.max(value.lastIndexOf(".",pos-1),value.lastIndexOf("!",pos-1),value.lastIndexOf("?",pos-1),value.lastIndexOf("\n",pos-1))+1;let right=value.length;for(const ch of [".","!","?","\n"]){const n=value.indexOf(ch,pos);if(n>=0)right=Math.min(right,n+(ch==="\n"?0:1));}end=right;}while(start<end&&/\s/.test(value[start]))start++;while(end>start&&/\s/.test(value[end-1]))end--;selected=value.slice(start,end);}
  }
  if(scope==="chapter"){start=0;end=value.length;selected=value;}
- else if(scope==="selection"&&!selected.trim())throw new Error("Select the exact text you want the AI to edit first.");
+ else if(scope==="selection"&&!selected.trim())throw new Error("Select the exact text you want the editor to change first.");
  if(!selected.trim())throw new Error("Place your cursor inside a sentence or paragraph, or select text first.");
- if(scope==="chapter"&&selected.length>18000)throw new Error("This chapter is longer than the current 18,000-character chapter-edit limit. Work through it in sections.");if(scope!=="chapter"&&selected.length>6000)throw new Error("For three complete alternatives, select a smaller passage (6,000 characters maximum). Choose Entire chapter for a single chapter-wide rewrite.");
+ if(selected.length>6000)throw new Error("This local model works best on passages of 6,000 characters or fewer. Select a smaller section and work through the chapter in parts.");
  return {start,end,selected,whole:value};
 }
+function extractLocalAiText(result){
+ const generated=result?.[0]?.generated_text??result?.generated_text??"";
+ if(Array.isArray(generated)){const last=[...generated].reverse().find(x=>x?.role==="assistant")||generated[generated.length-1];return String(last?.content||"");}
+ return String(generated||"");
+}
+function parseLocalAiProposals(raw,scope){
+ let text=String(raw||"").trim().replace(/^\s*```(?:json)?/i,"").replace(/```\s*$/,"").trim();
+ const first=text.indexOf("{"),last=text.lastIndexOf("}");
+ if(first>=0&&last>first){try{const parsed=JSON.parse(text.slice(first,last+1));const proposals=Array.isArray(parsed.proposals)?parsed.proposals.filter(p=>typeof p?.text==="string"&&p.text.trim()).slice(0,scope==="chapter"?1:3):[];if(proposals.length)return {proposals,note:String(parsed.note||"Compare the alternatives. Check every change before applying it.")};}catch(e){console.warn("Local model did not return valid proposal JSON.",e);}}
+ const cleaned=text.replace(/^(?:Here is|Here are|Edited version:|Revised passage:)/i,"").trim();
+ if(cleaned.length>0)return {proposals:[{label:"LOCAL MODEL DRAFT",focus:"REVIEW CAREFULLY",reason:"The compact local model returned an unstructured edit. Review it closely and adjust it before applying.",text:cleaned}],note:"One draft was returned. The model did not format multiple alternatives correctly."};
+ throw new Error("The local model did not return a usable edit. Try a shorter passage or a simpler instruction.");
+}
 async function runAiEdits(){
- if(!activeDocument)throw new Error("Open a document before using the AI editor.");
+ if(!activeDocument)throw new Error("Open a document before using the local editor.");
+ if(!localAiGenerator)throw new Error("First click LOAD FREE LOCAL MODEL. You only need to do this after the model is not already loaded.");
  const scope=$("wsAiScope").value,range=aiEditorRange(scope),task=$("wsAiTask").value;
  const brief=$("wsAiUseBrief").checked?String(activeProject?.editorial_brief||""):"";
  const continuity=$("wsAiProtectTerms").checked?String(activeProject?.continuity_notes||$("wsContinuityNotes").value||""):"";
- const payload={text:range.selected,task,scope,intensity:$("wsAiIntensity").value,target_readability:Number($("wsAiTarget").value),instructions:$("wsAiInstructions").value.trim(),editorial_brief:brief,continuity_watchlist:continuity,document_title:$("wsDocumentTitle").value,project_title:activeProject?.title||"",audience:projectProfile(activeProject).audience||"",genre:projectProfile(activeProject).genre||""};
- const button=$("wsAiGenerate");button.disabled=true;button.textContent="✧ THINKING…";$("wsAiStatus").textContent="GENERATING PROPOSALS";$("wsAiScopeHint").textContent="Reviewing "+range.selected.length.toLocaleString()+" characters. Your manuscript has not been changed.";
+ const tasks={balanced:"Improve the writing while preserving meaning and voice.",readability:"Improve readability with clear, natural sentences and familiar words where appropriate.",clarity:"Improve clarity, references and logical flow without changing meaning.",concise:"Remove genuine wordiness without removing meaningful detail.",voice:"Strengthen the distinctive narrator or character voice; do not make it generic.",dialogue:"Improve dialogue naturalness, subtext and character distinction.",description:"Improve sensory specificity and atmosphere without inventing story facts.",pacing:"Improve pacing, transitions and sentence rhythm.",grammar:"Correct grammar, spelling and punctuation with the smallest necessary changes.",custom:"Follow the writer's specific instructions."};
+ const intensity=$("wsAiIntensity").value,target=Number($("wsAiTarget").value);
+ const chapter=scope==="chapter";
+ const outputInstruction=chapter?'Return one complete replacement for the entire supplied passage.':'Return exactly three genuinely different complete replacement alternatives for the entire supplied passage.';
+ const systemPrompt="You are a careful literary and academic editor. Follow the user's task precisely. "+outputInstruction+" Return JSON only in this exact shape: {\"proposals\":[{\"label\":\"short label\",\"focus\":\"short focus tag\",\"reason\":\"one specific concise reason\",\"text\":\"complete replacement text\"}],\"note\":\"brief note\"}. Never invent plot events, character thoughts, motives, relationships, world rules, evidence or citations. Preserve proper nouns, invented terms, chronology, point of view, tense, paragraph breaks and meaningful style. Preserve the author's voice; avoid generic phrasing, stock metaphors, filler and over-polishing. Do not flatten deliberate fragments, repetition, dialect or unusual syntax. Readability goal "+target+"/100 is a guide, not a command to make prose childish or monotonous. Editing intensity: "+intensity+".";
+ const userPrompt=["PROJECT: "+String(activeProject?.title||"Untitled project"),"DOCUMENT: "+String($("wsDocumentTitle").value||"Untitled document"),"GENRE: "+String(projectProfile(activeProject).genre||"Not specified"),"AUDIENCE: "+String(projectProfile(activeProject).audience||"Not specified"),"EDITORIAL BRIEF: "+(brief||"None supplied"),"PROTECTED TERMS / CONTINUITY: "+(continuity||"None supplied"),"TASK: "+(tasks[task]||tasks.balanced),"ADDITIONAL INSTRUCTIONS: "+String($("wsAiInstructions").value.trim()||"None supplied"),"PASSAGE TO EDIT — replace this entire passage in each proposal:",range.selected].join("\n\n");
+ const button=$("wsAiGenerate");button.disabled=true;button.textContent="✧ WORKING LOCALLY…";$("wsAiStatus").textContent="GENERATING ON THIS DEVICE";$("wsAiScopeHint").textContent="The local model is editing "+range.selected.length.toLocaleString()+" characters. No manuscript text is being sent to an AI provider.";
  try{
-  const {data,error}=await db.functions.invoke("writing-studio-ai",{body:payload});if(error)throw new Error(error.message||"AI service request failed.");
-  if(!data||!Array.isArray(data.proposals)||!data.proposals.length)throw new Error(data?.error||"The AI returned no usable edit proposals.");
-  lastAiRequest={...range,proposals:data.proposals,createdAt:Date.now()};
+  const messages=[{role:"system",content:systemPrompt},{role:"user",content:userPrompt}];
+  const result=await localAiGenerator(messages,{max_new_tokens:chapter?1500:1200,do_sample:false,repetition_penalty:1.08});
+  const parsed=parseLocalAiProposals(extractLocalAiText(result),scope);
+  lastAiRequest={...range,proposals:parsed.proposals,createdAt:Date.now()};
   renderAiProposals(lastAiRequest);
-  $("wsAiStatus").textContent=data.model?"AI READY · "+data.model:"AI PROPOSALS READY";
-  $("wsAiScopeHint").textContent=data.note||data.proposals.length+" alternatives generated. Choose the version that best serves the scene.";
- }finally{button.disabled=false;button.textContent="✧ GENERATE AI EDITS";}
+  $("wsAiStatus").textContent="LOCAL EDITS READY · "+localAiRuntime;
+  $("wsAiScopeHint").textContent=parsed.note||"Compare the alternatives and apply only a version you prefer.";
+ }finally{button.disabled=false;button.textContent="✧ GENERATE EDITS";}
 }
 function renderAiProposals(request){
  const host=$("wsAiResults");host.replaceChildren();
- request.proposals.slice(0,4).forEach((p,index)=>{
+ request.proposals.slice(0,3).forEach((p,index)=>{
   const card=document.createElement("article");card.className="ws-ai-proposal";
   const top=document.createElement("div");top.className="ws-ai-proposal-top";
   const title=document.createElement("strong");title.textContent=p.label||("OPTION "+(index+1));
-  const tag=document.createElement("span");tag.textContent=p.focus||"EDITORIAL EDIT";top.append(title,tag);
-  const reason=document.createElement("p");reason.className="ws-ai-reason";reason.textContent=p.reason||"A possible alternative for this passage.";
+  const tag=document.createElement("span");tag.textContent=p.focus||"LOCAL EDIT";top.append(title,tag);
+  const reason=document.createElement("p");reason.className="ws-ai-reason";reason.textContent=p.reason||"A possible alternative. Check it against the original.";
   const before=document.createElement("div");before.className="ws-ai-version";const beforeLabel=document.createElement("strong");beforeLabel.textContent="ORIGINAL";const beforeText=document.createElement("p");beforeText.textContent=request.selected;before.append(beforeLabel,beforeText);
-  const after=document.createElement("div");after.className="ws-ai-version proposed";const afterLabel=document.createElement("strong");afterLabel.textContent="EDIT THIS PROPOSAL BEFORE APPLYING";const afterText=document.createElement("textarea");afterText.className="ws-ai-proposal-text";afterText.value=String(p.text||"");afterText.rows=Math.min(12,Math.max(4,afterText.value.split("\\n").length));after.append(afterLabel,afterText);
+  const after=document.createElement("div");after.className="ws-ai-version proposed";const afterLabel=document.createElement("strong");afterLabel.textContent="EDIT THIS PROPOSAL BEFORE APPLYING";const afterText=document.createElement("textarea");afterText.className="ws-ai-proposal-text";afterText.value=String(p.text||"");afterText.rows=Math.min(12,Math.max(4,afterText.value.split("\n").length));after.append(afterLabel,afterText);
   const score=document.createElement("p");score.className="ws-ai-projected-score";
-  const updateScore=()=>{p.text=afterText.value;const projected=readabilityAnalysis(request.whole.slice(0,request.start)+p.text+request.whole.slice(request.end)).score;const baseline=readabilityAnalysis(request.whole).score;score.textContent="PROJECTED DOCUMENT READABILITY · "+(projected===null?"—":projected+"/100")+(baseline===null?"":" · "+(projected-baseline>=0?"+":"")+(projected-baseline)+" POINTS")+(projected!==null&&projected>=Number($("wsAiTarget").value)?" · GOAL REACHED":"");apply.disabled=!p.text.trim();};
   const controls=document.createElement("div");controls.className="ws-ai-proposal-actions";
   const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS VERSION";apply.disabled=!p.text?.trim();apply.addEventListener("click",()=>applyAiProposal(request,p,apply).catch(err=>{apply.disabled=false;showAiError(err);}));
-  const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="COPY";copy.addEventListener("click",()=>navigator.clipboard?.writeText(p.text||"").then(()=>{$("wsAiScopeHint").textContent="Proposal copied."}).catch(()=>{$("wsAiScopeHint").textContent="Clipboard unavailable."}));
+  const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="COPY";copy.addEventListener("click",()=>navigator.clipboard?.writeText(p.text||"").then(()=>$("wsAiScopeHint").textContent="Proposal copied.").catch(()=>$("wsAiScopeHint").textContent="Clipboard unavailable."));
+  const updateScore=()=>{p.text=afterText.value;const projected=readabilityAnalysis(request.whole.slice(0,request.start)+p.text+request.whole.slice(request.end)).score;const baseline=readabilityAnalysis(request.whole).score;score.textContent="PROJECTED DOCUMENT READABILITY · "+(projected===null?"—":projected+"/100")+(baseline===null?"":" · "+(projected-baseline>=0?"+":"")+(projected-baseline)+" POINTS")+(projected!==null&&projected>=Number($("wsAiTarget").value)?" · GOAL REACHED":"");apply.disabled=!p.text.trim();};
   afterText.addEventListener("input",updateScore);controls.append(apply,copy);card.append(top,reason,before,after,score,controls);updateScore();host.append(card);
  });
 }
@@ -419,8 +476,8 @@ async function applyAiProposal(request,proposal,button){
  const current=editorText();
  if(current!==request.whole){$("wsAiScopeHint").textContent="The manuscript changed after these proposals were generated. Generate fresh proposals before applying an edit.";button.disabled=true;return;}
  if(!proposal.text?.trim())return;
- const formattingWarning=request.start===0&&request.end===request.whole.length?"\\n\\nBecause this replaces the entire document, mixed bold/italic formatting inside the passage may be simplified. Paragraph breaks and your saved original will remain.":"";
- if(!confirm("Replace the selected manuscript text with this AI proposal? The Studio will save the current draft to Version History first."+formattingWarning))return;
+ const formattingWarning=request.start===0&&request.end===request.whole.length?"\n\nBecause this replaces the entire document, mixed bold/italic formatting inside the passage may be simplified. Paragraph breaks and your saved original will remain.":"";
+ if(!confirm("Replace the selected manuscript text with this local-model proposal? The Studio will save the current draft to Version History first."+formattingWarning))return;
  button.disabled=true;button.textContent="SAVING CURRENT VERSION…";await saveDocument();
  if(editorText()!==request.whole){$("wsAiScopeHint").textContent="The manuscript changed while saving. Generate fresh proposals before applying an edit.";button.disabled=true;return;}
  const replacement=String(proposal.text).replace(/\r\n/g,"\n");
