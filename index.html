@@ -16,7 +16,7 @@
 .home-hero{position:relative;isolation:isolate;min-height:590px;display:grid;place-items:center;text-align:center;padding:90px 22px 80px;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#1b579455,transparent 48%),linear-gradient(145deg,#12233b,#080e18 72%)}
 .home-hero:before,.home-hero:after{content:"";position:absolute;z-index:-1;border:1px solid #8bbdff20;border-radius:50%;aspect-ratio:1;pointer-events:none}.home-hero:before{width:min(76vw,660px);box-shadow:0 0 100px #398cff18}.home-hero:after{width:min(55vw,470px)}
 .hero-inner{max-width:850px}.hero-kicker,.eyebrow{color:var(--ice);font-size:10px;letter-spacing:3px;text-transform:uppercase}.hero-kicker{margin:0 0 24px}.home-hero h1{margin:0;font:500 clamp(42px,8vw,82px)/1.12 Cinzel,serif;letter-spacing:clamp(2px,1vw,8px);text-shadow:0 0 38px #398cff55}.hero-subtitle{margin:18px 0 0;color:#c7dcf5;font:400 clamp(16px,2.6vw,22px) Cinzel,serif;letter-spacing:3px}.hero-copy{max-width:640px;margin:27px auto 34px;color:#c0cada;font-size:15px;line-height:1.9}
-.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.button{display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:14px 22px;border:1px solid #8bbdff88;color:#eaf4ff;background:#10223a;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;transition:transform .2s,border-color .2s,background .2s}.button:hover{transform:translateY(-2px);border-color:var(--ice);background:#1b3b62}.button.primary{background:linear-gradient(120deg,#2675d6,#398cff);border-color:#65aaff;color:#fff;box-shadow:0 8px 26px #176bd044}.button.primary:hover{background:#4b9aff}
+.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.button{display:inline-flex;justify-content:center;align-items:center;cursor:pointer;min-height:48px;padding:14px 22px;border:1px solid #8bbdff88;color:#eaf4ff;background:#10223a;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;transition:transform .2s,border-color .2s,background .2s}.button:hover{transform:translateY(-2px);border-color:var(--ice);background:#1b3b62}.button.primary{background:linear-gradient(120deg,#2675d6,#398cff);border-color:#65aaff;color:#fff;box-shadow:0 8px 26px #176bd044}.button.primary:hover{background:#4b9aff}
 .hero-note{margin:17px 0 0;color:#9baec5;font-size:11px}
 main{overflow:hidden}.section{padding:76px 22px}.section-inner{max-width:1080px;margin:auto}.section-heading{text-align:center;max-width:700px;margin:0 auto 38px}.section-heading .eyebrow{margin-bottom:13px}.section-heading h2{margin:0 0 15px;font:500 clamp(25px,4vw,36px) Cinzel,serif;letter-spacing:2px}.section-heading p{margin:0;color:var(--muted);font-size:14px;line-height:1.9}
 .book-section{padding-top:68px;padding-bottom:78px;background:linear-gradient(125deg,#101e32,#0b1320)}.book-feature{display:grid;grid-template-columns:minmax(220px,.8fr) 1.2fr;gap:clamp(30px,6vw,70px);align-items:center;max-width:950px;margin:auto}.book-cover{position:relative;display:grid;place-items:center;min-height:410px;padding:30px;text-align:center;overflow:hidden;border:1px solid #9bcaff77;background:radial-gradient(ellipse at 50% 42%,#1762b9aa,transparent 62%),linear-gradient(145deg,#132b49,#050a12);box-shadow:0 20px 60px #0007}.book-cover:before{content:"";position:absolute;inset:15px;border:1px solid #c5dfff55}.cover-copy{position:relative}.cover-house{font-size:9px;letter-spacing:3px;color:#d8eaff}.cover-title{margin:35px 0;font:500 clamp(25px,3vw,37px)/1.45 Cinzel,serif;letter-spacing:3px;color:#c0ddff}.cover-series{font-size:9px;letter-spacing:2px;color:#d8eaff}
@@ -45,7 +45,7 @@ footer{padding:28px 20px;text-align:center;border-top:1px solid var(--line);colo
 <h1 id="homeHeroTitle">THE TRIALS<br>OF EDEN</h1>
 <p class="hero-subtitle" id="homeHeroSubtitle">EDEN TRILOGY · BOOK ONE</p>
 <p class="hero-copy" id="homeHeroCopy">Twenty contestants enter a competition built to test the limits of human potential. But in a world where every move is watched, the greatest danger may be what lies beyond the Trials.</p>
-<div class="actions"><a class="button primary" id="homeHeroPrimary" href="/book-collection/" data-site-feature="book-collection">EXPLORE THE BOOK COLLECTION</a><button class="button" type="button" id="homeHeroFocusButton" aria-label="Open The Trials of Eden in distraction-free reading mode">READ WITHOUT DISTRACTIONS</button><a class="button" id="homeHeroSecondary" href="#your-first-visit">HOW IT WORKS</a></div>
+<div class="actions"><a class="button primary" id="homeHeroPrimary" href="/book-collection/" data-site-feature="book-collection">EXPLORE THE BOOK COLLECTION</a><a class="button" id="homeHeroFocusButton" href="/books/trials-of-eden/?bookOnly=1#chapter" aria-label="Open The Trials of Eden in distraction-free reading mode">READ WITHOUT DISTRACTIONS</a><a class="button" id="homeHeroSecondary" href="#your-first-visit">HOW IT WORKS</a></div>
 <p class="hero-note" id="homeHeroNote">Your story starts here. You can explore the wider world whenever you're ready.</p>
 </div>
 </header>
@@ -78,14 +78,6 @@ footer{padding:28px 20px;text-align:center;border-top:1px solid var(--line);colo
 <script>
 document.getElementById("year").textContent=new Date().getFullYear();
 document.getElementById("homeBookOnlyButton")?.addEventListener("click",()=>window.enterBookOnlyMode());
-document.getElementById("homeHeroFocusButton")?.addEventListener("click",()=>{
-  // Carry the reader's choice into the Reading Room before navigation.
-  try {
-    localStorage.setItem("orlongBookOnlyMode","true");
-    localStorage.setItem("edenBookOnlyMode","true");
-  } catch (_) {}
-  window.location.href="/books/trials-of-eden/#chapter";
-});
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/site-design.js?v=stage-8d12" data-orlong-site-design="true"></script>
