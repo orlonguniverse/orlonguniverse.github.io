@@ -51,62 +51,48 @@ function activityCard(title,detail,body){
  if(body){const paragraph=document.createElement("p");paragraph.textContent=body;card.appendChild(paragraph);}return card;
 }
 async function loadPersonalDashboard(user,cachedData=null,silent=false){
- let profile,completionsResult,reactionsResult,commentsResult,preferencesResult,quizResult;
+ let profile,completionsResult,quizResult;
  if(cachedData){
   profile={data:cachedData.profile};
   completionsResult={data:cachedData.completions||[]};
-  reactionsResult={data:cachedData.reactions||[]};
-  commentsResult={data:cachedData.comments||[]};
-  preferencesResult={data:cachedData.preferences||[]};
   quizResult={data:cachedData.quizAttempts||[]};
  }else{
-  [profile,completionsResult,reactionsResult,commentsResult,preferencesResult,quizResult]=await Promise.all([
+  [profile,completionsResult,quizResult]=await Promise.all([
    accountClient.from("reader_profiles").select("display_name,avatar_url").eq("user_id",user.id).maybeSingle(),
    accountClient.from("chapter_completions").select("chapter_id,completed_at").eq("user_id",user.id).order("completed_at",{ascending:false}),
-   accountClient.from("chapter_reactions").select("chapter_id,reaction,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false}),
-   accountClient.from("chapter_comments").select("id,chapter_id,body,moderation_status,created_at,contains_spoiler").eq("user_id",user.id).order("created_at",{ascending:false}),
-   accountClient.from("reader_content_interests").select("interest_id,other_detail,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false}),
    accountClient.from("chapter_quiz_attempts").select("id,chapter_id,answers,score,total_questions,submitted_at").eq("user_id",user.id).order("submitted_at",{ascending:false})
   ]);
-  const errors=[completionsResult,reactionsResult,commentsResult,preferencesResult,quizResult].filter(result=>result.error);
-  if(errors.length){if(!silent)setAuthMessage("We couldn't load all your statistics. Please refresh and try again.");console.error(errors);return;}
+  const errors=[profile,completionsResult,quizResult].filter(result=>result.error);
+  if(errors.length){if(!silent)setAuthMessage("We couldn't load your reading statistics. Please refresh and try again.");console.error(errors);return;}
   try{
    sessionStorage.setItem("edenDashboard:"+user.id,JSON.stringify({
-    profile:profile.data,completions:completionsResult.data||[],reactions:reactionsResult.data||[],
-    comments:commentsResult.data||[],preferences:preferencesResult.data||[],quizAttempts:quizResult.data||[]
+    profile:profile.data,completions:completionsResult.data||[],quizAttempts:quizResult.data||[]
    }));
   }catch(cacheError){console.warn("Could not cache the statistics dashboard.",cacheError);}
  }
- const completions=completionsResult.data||[],reactions=reactionsResult.data||[],comments=commentsResult.data||[],preferences=preferencesResult.data||[],quizAttempts=quizResult.data||[];
- accountById("profileName").textContent=(profile.data?.display_name||"Reader").toUpperCase();
+ const completions=completionsResult.data||[],quizAttempts=quizResult.data||[];
+ const displayName=profile.data?.display_name||user.user_metadata?.display_name||"Reader";
+ accountById("profileName").textContent=String(displayName).toUpperCase();
+ const usernameInput=accountById("accountDisplayName");
+ if(usernameInput&&document.activeElement!==usernameInput)usernameInput.value=displayName;
  const avatarPreview=accountById("accountAvatarPreview");
  if(avatarPreview){if(profile.data?.avatar_url){avatarPreview.src=profile.data.avatar_url;avatarPreview.hidden=false;}else{avatarPreview.removeAttribute("src");avatarPreview.hidden=true;}}
-
- const approved=comments.filter(x=>x.moderation_status==="approved").length,pending=comments.filter(x=>x.moderation_status==="pending").length,hidden=comments.filter(x=>x.moderation_status==="hidden").length;
- const reactionCounts=reactions.reduce((counts,item)=>{counts[item.reaction]=(counts[item.reaction]||0)+1;return counts;},{});
- const statGroups=[
-  {title:"READING",description:"Your progress through the released manuscript.",items:[[completions.length,"CHAPTERS COMPLETED"],[quizAttempts.length,"CHALLENGE ATTEMPTS"]]},
-  {title:"COMMUNITY",description:"How you've joined the conversation.",items:[[reactions.length,"CHAPTER REACTIONS"],[comments.length,"COMMENTS SUBMITTED"],[approved,"COMMENTS APPROVED"],[pending,"COMMENTS PENDING"],[hidden,"COMMENTS HIDDEN"]]},
-  {title:"PREFERENCES",description:"The interests and reactions you've shared.",items:[[preferences.length,"CONTENT PREFERENCES"],[Object.keys(reactionCounts).length,"REACTION TYPES USED"]]}
- ];
- const statsRoot=accountById("personalStats");statsRoot.replaceChildren();
- statGroups.forEach(group=>{
-  const section=document.createElement("section");section.className="stats-category";
-  const heading=document.createElement("h3");heading.textContent=group.title;
-  const description=document.createElement("p");description.className="stats-category-description";description.textContent=group.description;
-  const grid=document.createElement("div");grid.className="stats-grid";
-  group.items.forEach(([value,label])=>{
-   const card=document.createElement("div");card.className="stat";
-   const number=document.createElement("strong");number.textContent=value.toLocaleString();
-   const caption=document.createElement("span");caption.textContent=label;
-   card.append(number,caption);grid.appendChild(card);
-  });
-  section.append(heading,description,grid);statsRoot.appendChild(section);
- });
  const released=(window.EDEN_CHAPTERS||[]).filter(chapter=>chapter.available);
  const completedIds=new Set(completions.map(item=>item.chapter_id));
  const completedReleased=released.filter(chapter=>completedIds.has(chapter.id)).length;
  const percent=released.length?Math.round(completedReleased/released.length*100):0;
+ const statsRoot=accountById("personalStats");statsRoot.replaceChildren();
+ const section=document.createElement("section");section.className="stats-category";
+ const heading=document.createElement("h3");heading.textContent="READING AT A GLANCE";
+ const description=document.createElement("p");description.className="stats-category-description";description.textContent="A snapshot of your progress through the chapters currently available.";
+ const grid=document.createElement("div");grid.className="stats-grid";
+ [[completedReleased,"CHAPTERS COMPLETED"],[percent+"%","RELEASED READING PROGRESS"],[quizAttempts.length,"CHALLENGE ATTEMPTS"]].forEach(([value,label])=>{
+  const card=document.createElement("div");card.className="stat";
+  const number=document.createElement("strong");number.textContent=String(value);
+  const caption=document.createElement("span");caption.textContent=label;
+  card.append(number,caption);grid.appendChild(card);
+ });
+ section.append(heading,description,grid);statsRoot.appendChild(section);
  const progressText=accountById("progressSummary");
  if(progressText)progressText.textContent=released.length?completedReleased+" of "+released.length+" released chapters completed · "+percent+"%":"No chapters have been released yet.";
  const progressFill=accountById("accountProgressFill");
@@ -127,68 +113,18 @@ async function loadPersonalDashboard(user,cachedData=null,silent=false){
      ? await accountClient.from("chapter_completions").delete().eq("user_id",user.id).eq("chapter_id",chapter.id)
      : await accountClient.from("chapter_completions").upsert({user_id:user.id,chapter_id:chapter.id},{onConflict:"user_id,chapter_id",ignoreDuplicates:true});
     if(result.error){setAuthMessage("We couldn't update that chapter milestone. Please try again.");action.disabled=false;return;}
+    try{sessionStorage.removeItem("edenDashboard:"+user.id);}catch(_){}
     await loadPersonalDashboard(user);
    });
    card.appendChild(action);progressList.appendChild(card);
   });
  }
-
-  const reactionLabels={like:"👍 Like",love:"❤️ Love",shocked:"😮 Shocked",sad:"😢 Sad",excited:"⚡ Excited"};
-  addActivity("reactionList",reactions,"You haven't reacted to any chapters yet.",item=>{
-    const c=chapterInfo(item.chapter_id),card=activityCard(c?c.number+" — "+c.title:item.chapter_id,(reactionLabels[item.reaction]||item.reaction)+" · "+safeDate(item.updated_at));
-    const remove=document.createElement("button");remove.type="button";remove.className="personal-remove-button";remove.textContent="REMOVE REACTION";
-    remove.addEventListener("click",async()=>{
-      if(remove.disabled)return;
-      remove.disabled=true;
-      remove.textContent="REMOVING…";
-      setAuthMessage("Removing your reaction…");
-      try{
-        const {data:removed,error}=await accountClient.rpc("remove_own_chapter_reaction",{
-          target_chapter_id:item.chapter_id
-        });
-        if(error)throw error;
-        if(removed!==true){
-          throw new Error("No matching saved reaction was removed. Refresh your statistics and try again.");
-        }
-
-        try {
-          await loadPersonalDashboard(user);
-          setAuthMessage("Your reaction has been removed.");
-        } catch(refreshError) {
-          console.error("Reaction removed, but statistics could not refresh:",refreshError);
-          setAuthMessage("Your reaction was removed, but your statistics could not refresh. Please reload this page.");
-        }
-      }catch(error){
-        console.error("Could not remove chapter reaction:",error);
-        setAuthMessage(error && error.message && error.message.includes("remove_own_chapter_reaction")
-          ? "The reaction-removal database update has not been installed yet. Please run the SQL migration supplied with this update in Supabase."
-          : "We couldn't remove that reaction. Your other statistics are still safe. Please try again.");
-        remove.disabled=false;
-        remove.textContent="REMOVE REACTION";
-      }
-    });
-    card.appendChild(remove);return card;
-  });
-  const breakdown=accountById("reactionBreakdown");breakdown.replaceChildren();
-  Object.entries(reactionCounts).sort((a,b)=>b[1]-a[1]).forEach(([key,count])=>{const row=document.createElement("div");row.className="activity-item";const label=document.createElement("strong");label.textContent=(reactionLabels[key]||key)+" — "+count;const note=document.createElement("small");note.textContent="Across your chapter reactions";row.append(label,note);breakdown.appendChild(row);});
-  if(!Object.keys(reactionCounts).length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Your reaction breakdown will appear here once you react to chapters.";breakdown.appendChild(empty);}
- addActivity("commentList",comments,"You haven't submitted any comments yet.",item=>{const c=chapterInfo(item.chapter_id),status={approved:"APPROVED",pending:"AWAITING REVIEW",hidden:"HIDDEN"}[item.moderation_status]||item.moderation_status.toUpperCase();return activityCard(c?c.number+" — "+c.title:item.chapter_id,status+" · "+safeDate(item.created_at),item.body);});
  addActivity("quizAttemptList",quizAttempts,"You haven't completed any chapter challenges yet.",item=>{
   const c=chapterInfo(item.chapter_id);
-  const card=activityCard(c?c.number+" — "+c.title:item.chapter_id,"SCORE: "+item.score+" / "+item.total_questions+" · "+safeDate(item.submitted_at),"Your submitted answers are saved as a locked attempt.");
-  return card;
+  return activityCard(c?c.number+" — "+c.title:item.chapter_id,"SCORE: "+item.score+" / "+item.total_questions+" · "+safeDate(item.submitted_at),"Your submitted answers are saved as a locked attempt.");
  });
- const labels={characters:"Characters",plot:"Plot and twists",worldbuilding:"Worldbuilding and lore",relationships:"Relationships",action:"Action and challenges",other:"Other"},container=accountById("preferenceList");container.replaceChildren();
- if(!preferences.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="You haven't saved any content preferences yet.";container.appendChild(empty);}
-  preferences.forEach(item=>{
-    const wrap=document.createElement("div");wrap.className="activity-item";
-    const tag=document.createElement("strong");tag.textContent=labels[item.interest_id]||item.interest_id;wrap.appendChild(tag);
-    if(item.other_detail){const detail=document.createElement("small");detail.textContent=item.other_detail;wrap.appendChild(detail);}
-    const remove=document.createElement("button");remove.type="button";remove.className="personal-remove-button";remove.textContent="REMOVE SELECTION";
-    remove.addEventListener("click",async()=>{const {error}=await accountClient.from("reader_content_interests").delete().eq("user_id",user.id).eq("interest_id",item.interest_id);if(error){setAuthMessage("We couldn't remove that preference. Please try again.");return;}await loadPersonalDashboard(user);});
-    wrap.appendChild(remove);container.appendChild(wrap);
-  });
 }
+
 
 
 async function loadCardCollection(user){
@@ -508,6 +444,34 @@ async function saveAvatarCrop(){
  }catch(error){console.error("Could not save cropped profile picture:",error);message.textContent=error.message||"We could not prepare that image. Please try again.";}
  finally{button.disabled=false;}
 }
+async function saveDisplayName(event){
+ event.preventDefault();
+ const input=accountById("accountDisplayName"),button=accountById("saveDisplayNameButton"),message=accountById("displayNameMessage");
+ const displayName=String(input?.value||"").trim();
+ if(!displayName||displayName.length>40){message.textContent="Enter a username between 1 and 40 characters.";input?.focus();return;}
+ button.disabled=true;button.textContent="SAVING…";message.textContent="Updating your username…";
+ try{
+  const {data:userData,error:userError}=await accountClient.auth.getUser();
+  if(userError)throw userError;
+  const user=userData?.user;
+  if(!user)throw new Error("Please sign in again before changing your username.");
+  const {error:profileError}=await accountClient.from("reader_profiles").update({display_name:displayName}).eq("user_id",user.id);
+  if(profileError)throw profileError;
+  const {data:updated,error:authError}=await accountClient.auth.updateUser({data:{display_name:displayName}});
+  if(authError){
+   console.error("Username saved to reader profile but auth metadata did not sync:",authError);
+   message.textContent="Your public profile name was saved. The navigation name may take a refresh to update.";
+  }else{
+   window.updateOrlongAccountLabel?.(updated?.user||{...user,user_metadata:{...(user.user_metadata||{}),display_name:displayName}});
+   message.textContent="Your username has been updated across your reader profile.";
+  }
+  accountById("profileName").textContent=displayName.toUpperCase();
+  try{sessionStorage.removeItem("edenDashboard:"+user.id);}catch(_){}
+ }catch(error){
+  console.error("Could not update reader username:",error);
+  message.textContent=error.message||"We couldn't update your username. Please try again.";
+ }finally{button.disabled=false;button.textContent="SAVE USERNAME";}
+}
 async function uploadProfilePicture(blob){
  const button=accountById("uploadAvatarButton"),message=accountById("avatarUploadMessage");
  const result=await accountClient.auth.getUser(),user=result.data.user;
@@ -757,7 +721,7 @@ async function showSession(session){
  const userId=signedIn?session.user.id:null;
  if(userId===lastDashboardUserId){
   if(signedIn){
-   await Promise.all([loadMyAccessGrants(),loadMyWritingStudioInvitations(),loadAccessCodeAdmin(),loadFoundingReaderSettings()]);
+   await Promise.all([loadMyAccessGrants(),loadMyWritingStudioInvitations(),loadFoundingReaderSettings()]);
   }
   return;
  }
@@ -774,7 +738,7 @@ async function showSession(session){
   }else{
    await loadPersonalDashboard(session.user);
   }
-  await Promise.all([loadCardCollection(session.user),loadReaderAchievements(),loadTradingPost(),loadMyAccessGrants(),loadMyWritingStudioInvitations(),loadAccessCodeAdmin(),loadFoundingReaderSettings()]);
+  await Promise.all([loadMyAccessGrants(),loadMyWritingStudioInvitations(),loadFoundingReaderSettings()]);
  }
 }
 function friendlyAuthError(error,mode){
@@ -872,7 +836,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const target=document.querySelector(link.getAttribute("href"));
   if(target?.matches("details"))target.open=true;
  }));
- accountById("authForm").addEventListener("submit",submitAccount);accountById("resendConfirmationButton")?.addEventListener("click",resendConfirmationEmail);accountById("signOutButton").addEventListener("click",signOutAccount);accountById("uploadAvatarButton")?.addEventListener("click",openAvatarCrop);
+ accountById("authForm").addEventListener("submit",submitAccount);accountById("displayNameForm")?.addEventListener("submit",saveDisplayName);accountById("resendConfirmationButton")?.addEventListener("click",resendConfirmationEmail);accountById("signOutButton").addEventListener("click",signOutAccount);accountById("uploadAvatarButton")?.addEventListener("click",openAvatarCrop);
  accountById("accountAvatarInput")?.addEventListener("change",openAvatarCrop);
  accountById("avatarCropZoom")?.addEventListener("input",event=>{avatarCropZoom=Number(event.target.value)||1;renderAvatarCrop();});
  accountById("cancelAvatarCrop")?.addEventListener("click",()=>accountById("avatarCropDialog").close());
