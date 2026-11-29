@@ -120,6 +120,19 @@ begin
   if target_parent_id is not null and not exists(select 1 from public.orlong_site_features where feature_id=target_parent_id) then
     raise exception 'Choose an existing parent feature.';
   end if;
+  if exists(select 1 from unnest(coalesce(target_routes,'{}'::text[])) as r(route) where route='/' or route !~ '^/[A-Za-z0-9._/-]*
+  insert into public.orlong_site_features(feature_id,group_id,parent_id,label,description,route_prefixes,enabled,sort_order)
+  values(target_feature_id,target_group_id,target_parent_id,trim(target_label),coalesce(target_description,''),coalesce(target_routes,'{}'),coalesce(target_enabled,false),
+    coalesce((select max(sort_order)+1 from public.orlong_site_features),100))
+  returning * into created;
+  return created;
+end;
+$$;
+revoke all on function public.create_orlong_site_feature(text,text,text,text,text,text[],boolean) from public;
+grant execute on function public.create_orlong_site_feature(text,text,text,text,text,text[],boolean) to authenticated;
+) then
+    raise exception 'Route paths must start with / and contain only letters, numbers, dots, underscores, hyphens or slashes. The root path / is reserved.';
+  end if;
   insert into public.orlong_site_features(feature_id,group_id,parent_id,label,description,route_prefixes,enabled,sort_order)
   values(target_feature_id,target_group_id,target_parent_id,trim(target_label),coalesce(target_description,''),coalesce(target_routes,'{}'),coalesce(target_enabled,false),
     coalesce((select max(sort_order)+1 from public.orlong_site_features),100))
