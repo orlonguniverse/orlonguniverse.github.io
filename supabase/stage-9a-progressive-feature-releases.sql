@@ -48,7 +48,7 @@ values
 ('easter-eggs','easter-eggs',null,'Easter eggs & discoveries','Hidden interactions, reveal animations and secret rewards.',array[],false,80,false),
 ('cards.reveals','explore-eden','explore-eden','Card reveal animations','Shared card reveal overlays and discovery effects.',array[],true,48,false),
 ('soundtrack','soundtrack',null,'Site-wide soundtrack','Global music player and ambient audio controls.',array[],false,82,false),
-('site-extras','site-extras',null,'Website extras & interactive features','Optional public-facing extras not covered by another group.',array[],false,90,false),
+('site-extras','site-extras',null,'Website extras & interactive features','Optional public-facing extras not covered by another group.',array[],false,90,false),\n('site-extras.announcements','site-extras','site-extras','Site announcements & banners','Public announcement strips and managed content blocks.',array[],true,91,false),
 ('home.hero','home','home','Welcome hero','Front-page title, introduction and main calls to action.',array[],true,21,false),
 ('home.book-promo','home','home','Featured book section','The featured book and Reading Room promotion.',array[],true,22,false),
 ('home.first-visit','home','home','First visit guide','The three-step getting started guide.',array[],true,23,false),
