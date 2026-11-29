@@ -314,6 +314,17 @@ function dismissedStorageKey(){return "orlong-editorial-dismissed:"+String(user?
 function loadDismissedIssues(){dismissedIssueKeys.clear();try{const saved=JSON.parse(localStorage.getItem(dismissedStorageKey())||"[]");if(Array.isArray(saved))saved.forEach(x=>dismissedIssueKeys.add(x));}catch{}}
 function saveDismissedIssues(){try{localStorage.setItem(dismissedStorageKey(),JSON.stringify([...dismissedIssueKeys]));}catch{}}
 
+function readerGuidanceForIssue(it){
+ const profile=[String(activeProject?.description||""),String(activeProject?.editorial_brief||""),String(activeProject?.project_type||"")].join(" ").toLowerCase();
+ if(/academic|thesis|dissertation|scholarly|research/.test(profile))return "For an academic reader, make the claim-evidence-reasoning link explicit and prefer precise, supportable wording over emphasis.";
+ if(/children|middle grade|middle-grade|ages? (?:[6-9]|1[0-2])|young readers/.test(profile))return "For younger readers, keep the action and emotional stakes vivid while making references, sentence relationships and unfamiliar terms easy to follow.";
+ if(/young adult|\bya\b|teen|adolescent|ages? 13|ages? 14|ages? 15|ages? 16|ages? 17|ages? 18/.test(profile))return "For a YA audience, balance clear momentum and emotional immediacy with complexity; do not flatten the characters or over-explain the world.";
+ if(/technical|manual|instruction|documentation/.test(profile))return "For a practical or technical reader, prioritise unambiguous terms, logical sequence and wording that can be acted on without guesswork.";
+ if(/mystery|thriller|suspense/.test(profile))return "For a suspense-focused reader, preserve intentional uncertainty while ensuring the sentence itself is clear about what the viewpoint character can perceive and know.";
+ if(/fantasy|science fiction|sci-fi|speculative/.test(profile))return "For speculative-fiction readers, keep invented terminology consistent and anchor unfamiliar concepts in concrete context without pausing the scene to over-explain.";
+ if(/romance/.test(profile))return "For romance readers, preserve emotional specificity, character chemistry and the meaning beneath the dialogue rather than polishing away distinctive voice.";
+ return "Judge this change against the intended reader, purpose and voice in your project profile; clarity is useful, but not at the cost of the effect you want.";
+}
 function improvementForIssue(it){
  if(it.replacement!==null&&it.replacement!=="")return "Try replacing the highlighted wording with the suggested wording. Read the full sentence again to make sure the meaning and rhythm still work.";
  if(it.replacement==="")return "Try removing the highlighted wording, then reread the sentence. Keep it if it provides deliberate emphasis, voice or rhythm.";
@@ -367,7 +378,7 @@ function runAnalysis(show=true){
   if(it.excerpt){const ex=document.createElement("small");ex.className="issue-excerpt";ex.textContent="IN YOUR TEXT: "+it.excerpt;row.append(ex);}
   const coach=document.createElement("div");coach.className="issue-coaching";
   const ct=document.createElement("strong");ct.textContent="HOW TO IMPROVE IT";
-  const cp=document.createElement("p");cp.textContent=it.improvement||improvementForIssue(it);coach.append(ct,cp);const readerProfile=String(activeProject?.description||"").trim();if(readerProfile){const lens=document.createElement("p");lens.className="issue-reader-lens";lens.textContent="Reader lens: "+readerProfile.slice(0,220);coach.append(lens);}
+  const cp=document.createElement("p");cp.textContent=it.improvement||improvementForIssue(it);coach.append(ct,cp);const lens=document.createElement("p");lens.className="issue-reader-lens";lens.textContent="AUDIENCE-SPECIFIC CHECK: "+readerGuidanceForIssue(it);coach.append(lens);
   if(it.replacement!==null){const proposal=document.createElement("div");proposal.className="issue-proposed";const label=document.createElement("strong");label.textContent="POSSIBLE REWRITE";const value=document.createElement("span");value.textContent=it.replacement||"(Remove this wording)";proposal.append(label,value);coach.append(proposal);}
   else {const note=document.createElement("p");note.className="issue-example-note";note.textContent="No automatic rewrite is offered here because the best wording depends on your intended meaning and voice. Use the guidance above to shape a revision.";coach.append(note);}
   row.append(coach);
