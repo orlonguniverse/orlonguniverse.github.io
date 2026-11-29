@@ -21,7 +21,7 @@ window.updateOrlongModeratorLink=async function(user,client){
  const nav=document.querySelector(".topbar-right, .top-actions, .rr-links");
  if(!nav)return;
  const remove=(selector)=>nav.querySelector(selector)?.remove();
- if(!user){remove(".nav-moderator-icon");remove(".nav-writing-studio-icon");return;}
+ if(!user){remove(".nav-moderator-icon");remove(".nav-arcade-icon");remove(".nav-writing-studio-icon");return;}
  let isModerator=false,hasStudioAccess=false;
  try{
   const [moderatorResult,studioResult]=await Promise.all([
@@ -39,6 +39,14 @@ window.updateOrlongModeratorLink=async function(user,client){
    moderator.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>';
   }
  }else{moderator?.remove();}
+ let arcade=nav.querySelector(".nav-arcade-icon");
+ if(isModerator){
+  if(!arcade){
+   arcade=document.createElement("a");arcade.href="/arcade/";arcade.className="nav-arcade-icon";
+   arcade.setAttribute("aria-label","Orlong Arcade");arcade.title="Orlong Arcade";
+   arcade.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8h11a4.5 4.5 0 0 1 4.3 5.8l-1 3.1a2.5 2.5 0 0 1-4.1 1.1L14.5 16h-5l-2.2 2a2.5 2.5 0 0 1-4.1-1.1l-1-3.1A4.5 4.5 0 0 1 6.5 8Z"/><path d="M7 11v4M5 13h4M16.5 12h.01M19 14.5h.01"/></svg>';
+  }
+ }else{arcade?.remove();}
  let studio=nav.querySelector(".nav-writing-studio-icon");
  if(hasStudioAccess){
   if(!studio){
@@ -51,6 +59,7 @@ window.updateOrlongModeratorLink=async function(user,client){
  // Newly-created links are detached until we append them. Do not gate insertion
  // on isConnected: that made every first-time icon silently disappear.
  if(moderator){if(instagram)nav.insertBefore(moderator,instagram);else if(moderator.parentElement!==nav)nav.append(moderator);}
+ if(arcade){if(instagram)nav.insertBefore(arcade,instagram);else if(arcade.parentElement!==nav)nav.append(arcade);}
  if(studio){if(instagram)nav.insertBefore(studio,instagram);else if(studio.parentElement!==nav)nav.append(studio);}
 };
 window.enterBookOnlyMode=function(){
