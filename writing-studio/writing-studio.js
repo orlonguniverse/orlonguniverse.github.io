@@ -344,7 +344,7 @@ function reviewIssue(it){
  if(!quill||it.start===null)return;
  const length=Math.min(it.length,Math.max(0,quill.getLength()-1-it.start));
  quill.focus();quill.setSelection(it.start,length,"user");
- const bounds=quill.getBounds(it.start,Math.max(1,length));if(bounds)$( "wsRichEditor").scrollIntoView({behavior:"smooth",block:"center"});
+ if(typeof quill.scrollSelectionIntoView==="function")quill.scrollSelectionIntoView();
 }
 function applyIssueSuggestion(it,row){
  if(!quill||it.start===null||it.replacement===null)return;
