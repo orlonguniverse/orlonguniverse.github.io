@@ -83,8 +83,8 @@ document.addEventListener("DOMContentLoaded",()=>{
  const navLinks=document.querySelector(".topbar-right, .top-actions");
  if(navLinks&&!navLinks.dataset.orlongGrouped){
   const accountButton=navLinks.querySelector("#openAccountButton, #mainAccountButton, .nav-account-button");
-  const statsLink=[...navLinks.querySelectorAll("a")].find(a=>/MY STATISTICS/i.test(a.textContent)||/account\.html(?:#dashboard|\?)/i.test(a.getAttribute("href")||""))||document.createElement("a");
-  statsLink.textContent="MY STATISTICS";
+  const statsLink=[...navLinks.querySelectorAll("a")].find(a=>/ACCOUNT & STATISTICS/i.test(a.textContent)||/account\.html(?:#dashboard|\?)/i.test(a.getAttribute("href")||""))||document.createElement("a");
+  statsLink.textContent="ACCOUNT & STATISTICS";
   statsLink.href="/books/trials-of-eden/account.html#dashboard";
   statsLink.classList.add("nav-menu-statistics");
   const makeLink=(label,href,current=false)=>{
