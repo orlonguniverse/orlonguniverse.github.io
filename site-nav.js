@@ -163,7 +163,7 @@ document.addEventListener("DOMContentLoaded",()=>{
      await window.updateOrlongModeratorLink?.(sessionResult.data?.session?.user||null,navClient);
      return;
     }
-    const pathIsEnabled=href=>{try{const target=new URL(href,location.origin);if(target.origin!==location.origin)return true;const feature=window.orlongFeatureForPath?.(target.pathname);return Boolean(feature)&&window.orlongFeatureEnabled?.(feature)===true;}catch(error){return false;}};
+    const pathIsEnabled=href=>{try{const target=new URL(href,location.origin);if(target.origin!==location.origin)return true;if(!window.orlongFeatureForPath)return true;const feature=window.orlongFeatureForPath(target.pathname);return Boolean(feature)&&window.orlongFeatureEnabled?.(feature)===true;}catch(error){return false;}};
     const items=data.links.filter(item=>item.enabled!==false&&pathIsEnabled(item.href)).sort((a,b)=>(a.group||"").localeCompare(b.group||"")||(a.order??0)-(b.order??0));
     const makeManagedLink=item=>{const a=makeLink(item.label,item.href,location.pathname===item.href||location.pathname===item.href.replace(/index\\.html$/,""));a.dataset.navigationId=item.id;return a;};
     const bookCollectionLink=pathIsEnabled("/book-collection/")?makeManagedLink({id:"book-collection",label:"BOOK COLLECTION",href:"/book-collection/"}):null;
