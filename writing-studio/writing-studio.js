@@ -259,6 +259,20 @@ async function saveProjectContext(){
  try{const {error}=await db.from("writing_studio_projects").update({editorial_brief:$("wsEditorialBrief").value,continuity_notes:$("wsContinuityNotes").value,updated_at:new Date().toISOString()}).eq("project_id",activeProject.project_id);if(error)throw error;activeProject.editorial_brief=$("wsEditorialBrief").value;activeProject.continuity_notes=$("wsContinuityNotes").value;$("wsContextStatus").textContent="Saved · applied to project analysis";status("PROJECT GUIDANCE SAVED");runContinuity(false);}finally{b.disabled=false;}
 }
 
+function buildAiManuscriptContext(passage){
+ const data=projectProfile(activeProject).intelligence||manuscriptIntelValues();
+ const text=String(passage||"").toLocaleLowerCase();
+ const characters=intelRows(data.characters||"").filter(row=>row[0]&&text.includes(row[0].toLocaleLowerCase())).slice(0,5);
+ const canon=intelRows(data.canon||"").filter(row=>row[0]&&row[0].split(/\\s+/).some(term=>term.length>4&&text.includes(term.toLocaleLowerCase()))).slice(0,8);
+ const threads=intelRows(data.threads||"").slice(0,5);
+ const timeline=intelRows(data.timeline||"").slice(0,6);
+ return [
+  characters.length?"RELEVANT CHARACTER DOSSIERS:\\n"+characters.map(x=>x.join(" | ")).join("\\n"):"",
+  canon.length?"RELEVANT CANON FACTS:\\n"+canon.map(x=>x.join(" | ")).join("\\n"):"",
+  timeline.length?"PROJECT EVENT ORDER:\\n"+timeline.map(x=>x.slice(0,2).join(" | ")).join("\\n"):"",
+  threads.length?"OPEN PLOT THREADS (do not resolve or spoil these):\\n"+threads.map(x=>x.join(" | ")).join("\\n"):""
+ ].filter(Boolean).join("\\n\\n").slice(0,6500);
+}
 function manuscriptIntelValues(){return {characters:$("wsIntelCharacters").value,canon:$("wsIntelCanon").value,timeline:$("wsIntelTimeline").value,threads:$("wsIntelThreads").value};}
 function loadManuscriptIntelligence(){
  const data=projectProfile(activeProject).intelligence||{};
@@ -528,12 +542,14 @@ async function runAiEdits(){
  const scope=$("wsAiScope").value,range=aiEditorRange(scope),task=$("wsAiTask").value;
  const brief=$("wsAiUseBrief").checked?String(activeProject?.editorial_brief||""):"";
  const continuity=$("wsAiProtectTerms").checked?String(activeProject?.continuity_notes||$("wsContinuityNotes").value||""):"";
+ const manuscriptContext=buildAiManuscriptContext(range.selected);
+
  const tasks={balanced:"Improve the writing while preserving meaning and voice.",readability:"Improve readability with clear, natural sentences and familiar words where appropriate.",clarity:"Improve clarity, references and logical flow without changing meaning.",concise:"Remove genuine wordiness without removing meaningful detail.",voice:"Strengthen the distinctive narrator or character voice; do not make it generic.",dialogue:"Improve dialogue naturalness, subtext and character distinction.",description:"Improve sensory specificity and atmosphere without inventing story facts.",pacing:"Improve pacing, transitions and sentence rhythm.",grammar:"Correct grammar, spelling and punctuation with the smallest necessary changes.",custom:"Follow the writer's specific instructions."};
  const intensity=$("wsAiIntensity").value,target=Number($("wsAiTarget").value);
  const chapter=scope==="chapter";
  const outputInstruction=chapter?'Return one complete replacement for the entire supplied passage.':'Return exactly three genuinely different complete replacement alternatives for the entire supplied passage.';
- const systemPrompt="You are a careful literary and academic editor. Follow the user's task precisely. "+outputInstruction+" Return JSON only in this exact shape: {\"proposals\":[{\"label\":\"short label\",\"focus\":\"short focus tag\",\"reason\":\"one specific concise reason\",\"text\":\"complete replacement text\"}],\"note\":\"brief note\"}. Never invent plot events, character thoughts, motives, relationships, world rules, evidence or citations. Preserve proper nouns, invented terms, chronology, point of view, tense, paragraph breaks and meaningful style. Preserve the author's voice; avoid generic phrasing, stock metaphors, filler and over-polishing. Do not flatten deliberate fragments, repetition, dialect or unusual syntax. Readability goal "+target+"/100 is a guide, not a command to make prose childish or monotonous. Editing intensity: "+intensity+".";
- const userPrompt=["PROJECT: "+String(activeProject?.title||"Untitled project"),"DOCUMENT: "+String($("wsDocumentTitle").value||"Untitled document"),"GENRE: "+String(projectProfile(activeProject).genre||"Not specified"),"AUDIENCE: "+String(projectProfile(activeProject).audience||"Not specified"),"EDITORIAL BRIEF: "+(brief||"None supplied"),"PROTECTED TERMS / CONTINUITY: "+(continuity||"None supplied"),"TASK: "+(tasks[task]||tasks.balanced),"ADDITIONAL INSTRUCTIONS: "+String($("wsAiInstructions").value.trim()||"None supplied"),"PASSAGE TO EDIT — replace this entire passage in each proposal:",range.selected].join("\n\n");
+ const systemPrompt="You are a careful literary and academic editor. Follow the user's task precisely. "+outputInstruction+" Return JSON only in this exact shape: {\"proposals\":[{\"label\":\"short label\",\"focus\":\"short focus tag\",\"reason\":\"one specific concise reason\",\"text\":\"complete replacement text\"}],\"note\":\"brief note\"}. Use the supplied manuscript intelligence as project canon where relevant. Preserve character motivation, established relationships, timeline, unresolved plot threads and voice notes. If the reference guide is ambiguous, preserve the original rather than guessing. Never invent plot events, character thoughts, motives, relationships, world rules, evidence or citations. Preserve proper nouns, invented terms, chronology, point of view, tense, paragraph breaks and meaningful style. Preserve the author's voice; avoid generic phrasing, stock metaphors, filler and over-polishing. Do not flatten deliberate fragments, repetition, dialect or unusual syntax. Readability goal "+target+"/100 is a guide, not a command to make prose childish or monotonous. Editing intensity: "+intensity+".";
+ const userPrompt=["PROJECT: "+String(activeProject?.title||"Untitled project"),"DOCUMENT: "+String($("wsDocumentTitle").value||"Untitled document"),"GENRE: "+String(projectProfile(activeProject).genre||"Not specified"),"AUDIENCE: "+String(projectProfile(activeProject).audience||"Not specified"),"EDITORIAL BRIEF: "+(brief||"None supplied"),"PROTECTED TERMS / CONTINUITY: "+(continuity||"None supplied"),"MANUSCRIPT INTELLIGENCE (use as reference, do not invent beyond it): "+(manuscriptContext||"No structured character/canon context supplied"),"TASK: "+(tasks[task]||tasks.balanced),"ADDITIONAL INSTRUCTIONS: "+String($("wsAiInstructions").value.trim()||"None supplied"),"PASSAGE TO EDIT — replace this entire passage in each proposal:",range.selected].join("\n\n");
  const button=$("wsAiGenerate");button.disabled=true;button.textContent="✧ WORKING LOCALLY…";$("wsAiStatus").textContent="GENERATING ON THIS DEVICE";$("wsAiScopeHint").textContent="The local model is reading "+range.selected.length.toLocaleString()+" characters. Live token progress will appear here. You can continue using the rest of the website; no manuscript text is sent to an AI provider.";
  try{
   const messages=[{role:"system",content:systemPrompt},{role:"user",content:userPrompt}];
