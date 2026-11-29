@@ -1,13 +1,13 @@
 (()=>{"use strict";
 const SUPABASE_URL="https://kqfwtzrfqsfampqfzoal.supabase.co",SUPABASE_KEY="sb_publishable_grlK63Et17pEcH5MtwazYA_awTbcfes";
 const RESUME_KEY="orlong-writing-studio-last:";
-function resumeState(){const p=new URLSearchParams(location.search);let s={};try{s=JSON.parse(localStorage.getItem(RESUME_KEY+(user?.id||""))||"{}")}catch{}return {projectId:p.get("project")||s.projectId||null,documentId:p.get("document")||s.documentId||null};}
-function rememberLocation(projectId=activeProject?.project_id||null,documentId=activeDocument?.document_id||null){if(!user)return;try{localStorage.setItem(RESUME_KEY+user.id,JSON.stringify({projectId,documentId,updatedAt:Date.now()}))}catch{}const u=new URL(location.href);projectId?u.searchParams.set("project",projectId):u.searchParams.delete("project");documentId?u.searchParams.set("document",documentId):u.searchParams.delete("document");history.replaceState({writingStudio:true},"",u.pathname+u.search+u.hash);}
+function resumeState(){const p=new URLSearchParams(location.search);let s={};try{s=JSON.parse(localStorage.getItem(RESUME_KEY+(user?.id||""))||"{}")}catch{}return {projectId:p.get("project")||s.projectId||null,documentId:p.get("document")||s.documentId||null,view:p.get("view")||s.view||"home"};}
+function rememberLocation(projectId=activeProject?.project_id||null,documentId=activeDocument?.document_id||null,view=studioView){if(!user)return;try{localStorage.setItem(RESUME_KEY+user.id,JSON.stringify({projectId,documentId,view,updatedAt:Date.now()}))}catch{}const u=new URL(location.href);projectId?u.searchParams.set("project",projectId):u.searchParams.delete("project");documentId?u.searchParams.set("document",documentId):u.searchParams.delete("document");u.searchParams.set("view",view);history.replaceState({writingStudio:true},"",u.pathname+u.search+u.hash);}
 function quizValues(){return [1,2,3].map(n=>({question:$("wsQuizQ"+n).value.trim(),options:[1,2,3,4].map(k=>({text:$("wsQuizQ"+n+"O"+k).value.trim(),correct:$("wsQuizQ"+n+"C"+k).checked}))}));}
 function renderQuiz(items){const a=Array.isArray(items)?items:[];[1,2,3].forEach((n,i)=>{const q=a[i]||{};$("wsQuizQ"+n).value=q.question||"";let opts=Array.isArray(q.options)?q.options:[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];for(let k=1;k<=4;k++){const o=opts[k-1]||{};$("wsQuizQ"+n+"O"+k).value=o.text||o.label||"";$("wsQuizQ"+n+"C"+k).checked=!!(o.correct??o.is_correct);}});$("wsQuizStatus").textContent="Quiz is saved with this chapter.";}
 function quizForExport(items){return (Array.isArray(items)?items:[]).map(q=>{if(Array.isArray(q.options))return q;const opts=[{text:q.answer||"",correct:!!String(q.answer||"").trim()}];while(opts.length<4)opts.push({text:"",correct:false});return {question:q.question||"",options:opts};});}
 
-const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null;
+const $=id=>document.getElementById(id);let db,user,projects=[],documents=[],activeProject=null,activeDocument=null,saveTimer=null,lastSavedContent="",analysisTimer=null,studioView="home";
 const status=message=>{$("wsSaveState").textContent=message};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const words=s=>(String(s||"").match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[]);
@@ -22,13 +22,20 @@ async function init(){
 }
 function bind(){
  $("wsLoginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("wsLoginButton");b.disabled=true;b.textContent="SIGNING IN…";$("wsAuthMessage").textContent="";try{const {error}=await db.auth.signInWithPassword({email:$("wsEmail").value.trim(),password:$("wsPassword").value});if(error)throw error;}catch(err){$("wsAuthMessage").textContent=err.message||"Sign-in failed.";}finally{b.disabled=false;b.textContent="SIGN IN TO THE STUDIO";}});
- $("wsSignOut").addEventListener("click",()=>db.auth.signOut());$("wsSignOutDenied").addEventListener("click",()=>db.auth.signOut());
+ $("wsSignOut").addEventListener("click",()=>db.auth.signOut());
+ $("wsHomeButton").addEventListener("click",()=>showStudioHome().catch(showError));
+ $("wsChooseRevise").addEventListener("click",()=>showProjectsHome());
+ $("wsChoosePlan").addEventListener("click",()=>showPlanningView());
+ $("wsPlanningHome").addEventListener("click",()=>showStudioHome().catch(showError));
+ $("wsPlanningProjects").addEventListener("click",()=>showProjectsHome());
+ $("wsCopyPlanningNotes").addEventListener("click",()=>{const v=$("wsPlanningNotes").value;if(!v.trim()){$("wsPlanningStatus").textContent="Add some notes first.";return;}navigator.clipboard?.writeText(v).then(()=>$("wsPlanningStatus").textContent="Planning notes copied.").catch(()=>$("wsPlanningStatus").textContent="Clipboard unavailable; select and copy your notes manually.");});
+ document.querySelectorAll("[data-plan-prompt]").forEach(b=>b.addEventListener("click",()=>insertPlanningPrompt(b.dataset.planPrompt)));$("wsSignOutDenied").addEventListener("click",()=>db.auth.signOut());
  ["wsNewProject","wsWelcomeNewProject"].forEach(id=>$(id).addEventListener("click",()=>openProjectDialog()));
  $("wsNewDocument").addEventListener("click",()=>createDocument());$("wsFirstDocument").addEventListener("click",()=>createDocument());
  $("wsCancelNewDocument").addEventListener("click",()=>$("wsCreateDocumentDialog").close());
  $("wsNewDocumentType").addEventListener("change",()=>{$("wsNewChapterNumberLabel").hidden=$("wsNewDocumentType").value!=="chapter";});
  $("wsCreateDocumentForm").addEventListener("submit",e=>{e.preventDefault();createDocumentNow().catch(showError);});
- document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>insertWritingPrompt(b.dataset.prompt)));
+
  $("wsCancelProject").addEventListener("click",()=>$("wsProjectDialog").close());
  $("wsProjectForm").addEventListener("submit",saveProject);
  $("wsEditProject").addEventListener("click",()=>openProjectDialog(activeProject));
@@ -66,11 +73,32 @@ async function enterStudio(){
 function showError(err){console.error("Writing Studio:",err);status("ERROR");$("wsAuthMessage").textContent=err.message||"Something went wrong.";}
 async function loadProjects(){
  const {data,error}=await db.from("writing_studio_projects").select("*").order("updated_at",{ascending:false});if(error)throw error;projects=data||[];
- if(activeProject)activeProject=projects.find(p=>p.project_id===activeProject.project_id)||null;
- const resume=resumeState();if(resume.projectId)activeProject=projects.find(p=>p.project_id===resume.projectId)||null;if(!activeProject&&projects.length)activeProject=projects[0];
+ const resume=resumeState();
  renderProjects();
- if(activeProject){await selectProject(activeProject.project_id);if(resume.documentId&&documents.some(d=>d.document_id===resume.documentId))await openDocument(resume.documentId);else rememberLocation(activeProject.project_id,null);}else{documents=[];activeDocument=null;$("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsWelcome").hidden=false;$("wsNewDocument").disabled=true;renderDocuments();}
+ if(resume.projectId){activeProject=projects.find(p=>p.project_id===resume.projectId)||null;}else{activeProject=null;}
+ documents=[];activeDocument=null;
+ $("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=false;$("wsNewDocument").disabled=true;
+ if(activeProject){
+  const {data:docs,error:docError}=await db.from("writing_studio_documents").select("*").eq("project_id",activeProject.project_id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});
+  if(docError)throw docError;documents=docs||[];renderDocuments();renderProjects();
+  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=activeProject.description||"";$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
+  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";$("wsEmptyProject").hidden=documents.length>0;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
+  if(resume.documentId&&documents.some(d=>d.document_id===resume.documentId)){await openDocument(resume.documentId);}
+  else if(resume.view==="project"){showProjectsHome();$("wsProjectView").hidden=false;$("wsWelcome").hidden=true;studioView="project";}
+ }
+ if(!activeProject)renderDocuments();
+ updateHomeRecent();
+ if(!activeProject&&projects.length===0){$("wsWelcomeNewProject").textContent="CREATE YOUR FIRST PROJECT";}
+ if(resume.view==="planning")showPlanningView();
+ else if(resume.view!=="document"&&resume.view!=="project"&&resume.view!=="planning"){showStudioHome();}
+ status("PRIVATE WORKSPACE · READY");
 }
+function showProjectsHome(){studioView="projects";$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsEditor").hidden=true;$("wsProjectView").hidden=true;renderProjects();rememberLocation(activeProject?.project_id||null,null,"projects");}
+async function showStudioHome(){if(hasPendingDocumentChanges())await saveDocument();studioView="home";activeDocument=null;$("wsEditor").hidden=true;$("wsProjectView").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=false;$("wsNewDocument").disabled=true;renderProjects();updateHomeRecent();rememberLocation(activeProject?.project_id||null,null,"home");status("WRITING STUDIO HOME");}
+function showPlanningView(){if(hasPendingDocumentChanges())saveDocument().catch(showError);studioView="planning";$("wsWelcome").hidden=true;$("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsPlanningView").hidden=false;rememberLocation(activeProject?.project_id||null,null,"planning");}
+function updateHomeRecent(){const host=$("wsHomeRecent");if(!host)return;host.replaceChildren();if(!projects.length)return;const label=document.createElement("p");label.className="eyebrow";label.textContent="RECENT PROJECTS";host.append(label);projects.slice(0,4).forEach(p=>{const b=document.createElement("button");b.type="button";b.textContent=p.title;b.addEventListener("click",()=>selectProject(p.project_id).catch(showError));host.append(b);});}
+function planningPrompt(kind){const map={scene:"SCENE DEVELOPMENT\nPurpose: What changes by the end?\nPoint of view: What does the viewpoint character want?\nConflict: What stands in the way?\nTurning point: What changes the direction?\nConsequence: What is different afterward?",character:"CHARACTER DEVELOPMENT\nObjective: What does this character want?\nNeed: What do they need but refuse to admit?\nContradiction: Where do their beliefs and actions conflict?\nArc: What pressure could change them?",dialogue:"DIALOGUE PLANNING\nSpeakers: What does each person want?\nSubtext: What are they avoiding saying?\nVoice: What distinguishes their rhythm and vocabulary?\nShift: What changes during the exchange?",world:"WORLD & SETTING\nSensory anchors: What can be seen, heard, felt, smelled or tasted?\nAtmosphere: What mood does the place create?\nRules: What constraints govern this place?\nContinuity: What details must remain consistent?",academic:"ACADEMIC ARGUMENT\nClaim: What precise argument will this section establish?\nEvidence: What source or data supports it?\nAnalysis: How does the evidence support the claim?\nQualification: What limitation or counterargument matters?",revision:"REVISION PLAN\nStructure: Does every section serve a purpose?\nClarity: Where might a reader become confused?\nPace: Which passages slow or rush the experience?\nConsistency: What details must be checked across the manuscript?"};return map[kind]||"";}
+function insertPlanningPrompt(kind){const p=planningPrompt(kind),el=$("wsPlanningNotes");el.value+=(el.value.trim()?"\n\n":"")+p;el.focus();$("wsPlanningStatus").textContent="Planning framework added to your notes. Copy or save it elsewhere when finished.";}
 function renderProjects(){
  $("wsProjectCount").textContent=projects.length;$("wsProjectList").replaceChildren();
  if(!projects.length){const p=document.createElement("p");p.className="muted";p.textContent="No projects yet.";$("wsProjectList").append(p);return;}
@@ -79,12 +107,16 @@ function renderProjects(){
 function hasPendingDocumentChanges(){return Boolean(activeDocument&&( $("wsEditorText").value!==lastSavedContent||$("wsDocumentTitle").value.trim()!==activeDocument.title||$("wsDocumentType").value!==activeDocument.document_type||String($("wsChapterNumber").value||"")!==String(activeDocument.chapter_number??"")||Number($("wsSequenceOrder").value||0)!==Number(activeDocument.sequence_order||0)||JSON.stringify(quizValues())!==JSON.stringify(activeDocument.quiz_questions||[])));}
 async function selectProject(id){
  if(hasPendingDocumentChanges())await saveDocument();
- activeDocument=null;activeProject=projects.find(p=>p.project_id===id);if(!activeProject)return;
- const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;documents=data||[];
- renderProjects();renderDocuments();rememberLocation(activeProject.project_id,null);$("wsExportProjectScrivener").disabled=false;$("wsWelcome").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;
+ const nextProject=projects.find(p=>p.project_id===id);if(!nextProject)return;
+ if(activeProject?.project_id===id&&studioView==="project")return;
+ status("OPENING PROJECT…");
+ const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;
+ activeProject=nextProject;activeDocument=null;documents=data||[];
  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=activeProject.description||"";$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
- $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";
- $("wsEmptyProject").hidden=documents.length>0;status("PROJECT LOADED · SAVED PRIVATELY");
+ $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";$("wsEmptyProject").hidden=documents.length>0;
+ renderDocuments();renderProjects();
+ $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
+ studioView="project";rememberLocation(activeProject.project_id,null,"project");status("PROJECT READY");
 }
 function renderDocuments(){
  $("wsDocumentCount").textContent=documents.length;$("wsDocumentList").replaceChildren();
@@ -131,12 +163,12 @@ async function createDocumentNow(){
 }
 async function openDocument(id){
  if(hasPendingDocumentChanges())await saveDocument();
- activeDocument=documents.find(d=>d.document_id===id);if(!activeDocument)return;
+ activeDocument=documents.find(d=>d.document_id===id);if(!activeDocument)return;studioView="document";
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=activeDocument.title;$("wsDocumentType").value=activeDocument.document_type;$("wsChapterNumber").value=activeDocument.chapter_number??"";$("wsSequenceOrder").value=activeDocument.sequence_order??0;$("wsEditorText").value=activeDocument.content||"";lastSavedContent=$("wsEditorText").value;
- $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();renderQuiz(activeDocument.quiz_questions);rememberLocation(activeProject.project_id,activeDocument.document_id);$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
+ $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();renderQuiz(activeDocument.quiz_questions);rememberLocation(activeProject.project_id,activeDocument.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
-async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;rememberLocation(activeProject?.project_id,null);$("wsEditor").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
+async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;studioView="project";rememberLocation(activeProject?.project_id,null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
 async function saveDocument(){
  if(!activeDocument)return;clearTimeout(saveTimer);
@@ -197,21 +229,7 @@ async function restoreVersion(v){
 }
 function exportText(){if(!activeDocument)return;const blob=new Blob([$("wsEditorText").value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(($("wsDocumentTitle").value||"document").replace(/[^a-z0-9-_ ]/gi,"").trim()||"document")+".txt";a.click();URL.revokeObjectURL(url);}
 
-function insertWritingPrompt(kind){
- const prompts={
-  scene:"[SCENE PURPOSE]\nWhat changes by the end of this scene?\n\n[POINT OF VIEW]\nWhat does the viewpoint character want right now?\n\n[CONFLICT]\nWhat stands in the way, and what makes the moment difficult?\n\n[TURNING POINT]\nWhat new information, choice or consequence changes the direction?\n\n[AFTERMATH]\nWhat is different when the scene ends?\n",
-  character:"[CHARACTER OBJECTIVE]\nWhat does this character want, and why now?\n\n[HIDDEN NEED]\nWhat do they need but refuse to admit?\n\n[CONTRADICTION]\nWhich belief or behaviour conflicts with their actions?\n\n[CHANGE]\nWhat pressure could force them to change?\n",
-  dialogue:"[WHO IS SPEAKING?]\nWhat does each speaker want from this exchange?\n\n[SUBTEXT]\nWhat are they avoiding saying directly?\n\n[VOICE]\nHow do their word choices, rhythm and silences distinguish them?\n\n[SHIFT]\nWhat changes during the conversation?\n",
-  description:"[SENSORY ANCHOR]\nChoose two or three sensory details that make this place distinctive.\n\n[ATMOSPHERE]\nHow does the setting influence the mood?\n\n[CHARACTER FILTER]\nWhat would this viewpoint character notice or overlook?\n\n[STORY FUNCTION]\nHow does the setting affect the action or reveal something?\n",
-  academic:"[CENTRAL CLAIM]\nState the precise argument this section will establish.\n\n[EVIDENCE]\nWhat source, data or example supports the claim?\n\n[ANALYSIS]\nExplain how the evidence supports the argument; do not simply repeat it.\n\n[QUALIFICATION]\nWhat limitation, alternative explanation or counterargument must be addressed?\n",
-  revision:"[PURPOSE]\nWhat must this section accomplish for the reader?\n\n[CLARITY]\nCan every sentence be understood on the first reading?\n\n[PACE & STRUCTURE]\nDoes each paragraph move the scene or argument forward?\n\n[VOICE & CONSISTENCY]\nDoes the language fit the intended voice and remain consistent with the wider work?\n"
- };
- const text=prompts[kind];if(!text)return;
- const el=$("wsEditorText"),start=el.selectionStart,end=el.selectionEnd;
- el.setRangeText((start>0&&el.value[start-1]!=="\n"?"\n\n":"")+text,start,end,"end");
- el.focus();scheduleSave();updateEditorMetrics();scheduleAnalysis();
- $("wsPromptDrawer").open=false;status("PROMPT INSERTED · EDIT IT INTO YOUR OWN WORDS");
-}
+
 function wrapSelection(before,after=before){
  const el=$("wsEditorText"),start=el.selectionStart,end=el.selectionEnd,value=el.value,selected=value.slice(start,end);
  const replacement=before+selected+after;el.setRangeText(replacement,start,end,"select");el.focus();scheduleSave();updateEditorMetrics();scheduleAnalysis();
