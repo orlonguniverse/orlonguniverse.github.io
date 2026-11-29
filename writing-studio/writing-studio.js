@@ -363,7 +363,24 @@ function clearAiResults(){lastAiRequest=null;$("wsAiResults").innerHTML='<p clas
 function localAiWorkerRequest(type,payload={}){
  return new Promise((resolve,reject)=>{
   if(!localAiWorker)return reject(new Error("The local AI worker is not running. Refresh the page and load the model again."));
-  const id=++localAiWorkerRequestId;localAiWorkerRequests.set(id,{resolve,reject,type});localAiWorker.postMessage({id,type,...payload});
+  const id=++localAiWorkerRequestId;
+  const request={resolve,reject,type,timer:null};
+  if(type==="generate"){
+   request.timer=setTimeout(()=>{
+    localAiWorkerRequests.delete(id);
+    if(localAiWorker){localAiWorker.terminate();localAiWorker=null;}
+    localAiGenerator=null;localAiRuntime="";
+    localAiWorkerRequests.forEach(item=>{if(item.timer)clearTimeout(item.timer);item.reject(new Error("The local model took longer than 2 minutes without finishing. It has been stopped to prevent an endless wait. Reload the model and try a shorter passage."));});
+    localAiWorkerRequests.clear();
+    reject(new Error("The local model took longer than 2 minutes without finishing. It has been stopped to prevent an endless wait. Reload the model and try a shorter passage."));
+    $("wsAiStatus").textContent="LOCAL MODEL TIMED OUT";
+    $("wsAiScopeHint").textContent="Try a shorter passage. Your manuscript has not been changed.";
+    $("wsAiLoadModel").disabled=false;
+    $("wsAiLoadModel").textContent="↓ LOAD FREE LOCAL MODEL";
+    $("wsAiGenerate").disabled=true;
+   },120000);
+  }
+  localAiWorkerRequests.set(id,request);localAiWorker.postMessage({id,type,...payload});
  });
 }
 function handleLocalAiWorkerMessage(event){
@@ -382,7 +399,7 @@ async function loadLocalAiModel(){
   if(!("Worker" in window))throw new Error("This browser does not support background workers, which are needed to keep the website responsive during local AI generation.");
   localAiWorker=new Worker("/writing-studio/local-ai-worker.js?v=stage-8i7-stream2",{type:"module"});
   localAiWorker.addEventListener("message",handleLocalAiWorkerMessage);
-  localAiWorker.addEventListener("error",event=>{const error=new Error("The background AI worker stopped unexpectedly. "+(event.message||"Check that the browser can load the model files."));localAiWorkerRequests.forEach(request=>request.reject(error));localAiWorkerRequests.clear();$("wsAiStatus").textContent="LOCAL EDITOR ERROR";$("wsAiScopeHint").textContent=error.message;});
+  localAiWorker.addEventListener("error",event=>{const error=new Error("The background AI worker stopped unexpectedly. "+(event.message||"Check that the browser can load the model files."));localAiWorkerRequests.forEach(request=>{if(request.timer)clearTimeout(request.timer);request.reject(error);});localAiWorkerRequests.clear();localAiGenerator=null;localAiRuntime="";$("wsAiGenerate").disabled=true;$("wsAiLoadModel").disabled=false;$("wsAiLoadModel").textContent="↓ LOAD FREE LOCAL MODEL";$("wsAiStatus").textContent="LOCAL EDITOR ERROR";$("wsAiScopeHint").textContent=error.message;});
   await localAiWorkerRequest("load");
   localAiRuntime="CPU / WASM · BACKGROUND";localAiGenerator=async(messages,options)=>{const response=await localAiWorkerRequest("generate",{messages,options});return response.result;};
   $("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="Ready. AI generation runs in a separate background thread, so the rest of the website remains usable. Manuscript text is processed locally.";generate.disabled=false;return localAiGenerator;
