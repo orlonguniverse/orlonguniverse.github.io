@@ -338,22 +338,9 @@ function readerGuidanceForIssue(it){
  return "Judge this change against the intended reader, purpose and voice in your project profile; clarity is useful, but not at the cost of the effect you want.";
 }
 function improvementForIssue(it){
- if(it.replacement!==null&&it.replacement!=="")return "Try replacing the highlighted wording with the suggested wording. Read the full sentence again to make sure the meaning and rhythm still work.";
- if(it.replacement==="")return "Try removing the highlighted wording, then reread the sentence. Keep it if it provides deliberate emphasis, voice or rhythm.";
- const t=(it.type+" "+it.category).toLowerCase();
- if(/long sentence|multi-clause/.test(t))return "Try separating the sentence at its natural change of thought. Give each important action or idea its own space, then check that the connection remains clear.";
- if(/passive/.test(t))return "Try naming the person or thing performing the action, then putting that actor before a stronger active verb. Keep passive voice when the actor is unknown or less important.";
- if(/telling verb|filter/.test(t))return "Try rewriting from the character's immediate experience: show the sound, movement, physical reaction or observation rather than reporting that the character noticed or felt it.";
- if(/dialogue tag/.test(t))return "Try letting the spoken words, action beat or surrounding description communicate the emotion. Use an adverb only when it adds information the dialogue cannot convey.";
- if(/fragment|short paragraph/.test(t))return "Check whether this is an intentional dramatic beat or a missing grammatical connection. If accidental, connect it to the sentence or paragraph that completes the thought.";
- if(/comma splice/.test(t))return "Try a full stop, semicolon, or a comma followed by a coordinating conjunction. Choose the option that best matches the pause and relationship between the ideas.";
- if(/repeated|echo/.test(t))return "Keep repetition where it creates emphasis, rhythm or a deliberate motif. Otherwise, restructure the sentence or choose a more precise word rather than swapping in an arbitrary synonym.";
- if(/sensory|show/.test(t))return "Try grounding the moment in a specific physical detail the viewpoint character could perceive. Choose a detail that changes the mood or reveals something, not a sensory detail added only to satisfy a checklist.";
- if(/cliché|familiar phrase/.test(t))return "Try replacing the familiar expression with an image specific to this character, setting and moment. Ask what this character would uniquely notice.";
- if(/filler/.test(t))return "Read the sentence without this word. If meaning, emphasis and character voice remain intact, consider removing it; otherwise keep it.";
- if(/wordy|nominalisation|hidden verb|indirect verb/.test(t))return "Try expressing the idea with a direct verb and fewer helper words. Preserve longer wording if it conveys hesitation, effort or deliberate rhythm.";
- if(/punctuation/.test(t))return "Check the pause and grammatical relationship between the surrounding words. Apply the suggested punctuation only if it matches the sentence's intended structure.";
- return "Consider a more specific, direct construction. Keep the original if intentional; otherwise try changing the highlighted phrase and compare both versions aloud.";
+ const proposal=buildSpecificProposal(it,editorText());
+ if(proposal?.preview)return proposal.preview;
+ return "No reliable wording change can be recommended from this check alone; keep the original unless the full sentence gives you a clear reason to revise it.";
 }
 function issue(type,severity,detail,excerpt,start,length,replacement,category){
  const item={type,severity,detail,excerpt,start:Number.isInteger(start)?start:null,length:Number.isInteger(length)?length:0,replacement:typeof replacement==="string"?replacement:null,category:category||"style"};
@@ -362,16 +349,15 @@ function issue(type,severity,detail,excerpt,start,length,replacement,category){
 function runAnalysis(show=true){
  closeIssuePopover();if(!activeDocument)return;
  const text=editorText(),allWords=words(text),sentences=[...text.matchAll(/[^.!?]+[.!?]+(?:["'”’)]*)|[^.!?]+$/g)].filter(x=>x[0].trim()),issues=[];let m;
+ const protectedTerms=[activeProject?.title,activeDocument?.title,...documents.map(d=>d.title),$("wsContinuityNotes")?.value||""].filter(Boolean).join(" ").split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2);
+ const protectedTermSet=new Set(protectedTerms.map(x=>x.toLocaleLowerCase()));
  const repeated=/\b([\p{L}]+)\s+\1\b/giu;
- while((m=repeated.exec(text)))issues.push(issue("Repeated word","warning","The same word appears twice in succession. Keep one instance if the repetition is accidental.",m[0],m.index,m[0].length,m[1],"grammar"));
+ while((m=repeated.exec(text))){const token=m[1].toLocaleLowerCase();if(!protectedTermSet.has(token))issues.push(issue("Repeated word","warning","The same word appears twice in succession. Remove the second instance if the duplication is accidental.",m[0],m.index,m[0].length,m[1],"grammar"));}
  const doubleSpace=/ {2,}/g;while((m=doubleSpace.exec(text)))issues.push(issue("Double spacing","suggestion","Multiple spaces appear together. Replace them with a single space if this is not intentional formatting.",m[0],m.index,m[0].length," ","formatting"));
  const punct=/([,;:!?])(?=\S)/g;while((m=punct.exec(text)))issues.push(issue("Punctuation spacing","warning","A space may be missing after this punctuation mark.",m[0]+text.slice(m.index+1,m.index+2),m.index,m[0].length,m[0]+" ","grammar"));
- const emph=/[!?]{3,}|\.{4,}/g;while((m=emph.exec(text)))issues.push(issue("Punctuation emphasis","suggestion","Repeated punctuation may be intentional, but check whether it suits the tone.",m[0],m.index,m[0].length,null,"style"));
- sentences.forEach(s=>{const sentence=s[0].trim(),offset=s.index+s[0].indexOf(sentence),n=words(sentence).length;if(n>35)issues.push(issue("Long sentence","review","This sentence contains "+n+" words. Consider whether splitting it would improve clarity or rhythm.",sentence.slice(0,220),offset,sentence.length,null,"clarity"));});
- const adverbMatches=[...text.matchAll(/\b[\p{L}]{5,}ly\b/giu)];if(adverbMatches.length>=5)issues.push(issue("Possible -ly adverb density","review",adverbMatches.length+" possible -ly adverbs found. Review each in context; some are essential and should remain.",[...new Set(adverbMatches.map(x=>x[0]))].slice(0,10).join(", "),adverbMatches[0].index,adverbMatches[0][0].length,null,"style"));
- const advanced=window.OrlongEditorialEngine?.analyse(text);if(advanced?.issues?.length)issues.push(...advanced.issues);
- const passive=[...text.matchAll(/\b(?:was|were|is|are|been|be)\s+\w{3,}ed\b/gi)];passive.slice(0,12).forEach(x=>issues.push(issue("Possible passive voice","review","This construction may be passive. Passive voice is valid when the receiver of the action should be emphasised.",x[0],x.index,x[0].length,null,"style")));
- const paraMatches=[...text.matchAll(/[^\n]+/g)].filter(x=>x[0].trim()&&words(x[0]).length<4);if(paraMatches.length)paraMatches.forEach(x=>{const value=x[0].trim();issues.push(issue("Very short paragraph","note","This paragraph contains fewer than four words. Keep it if the pause is intentional; otherwise consider joining it to the paragraph before it.",value,x.index+x[0].indexOf(value),value.length,null,"structure"));});
+ const emph=/[!?]{3,}|\.{4,}/g;while((m=emph.exec(text))){const fix=m[0].includes("?")?"?":m[0].includes("!")?"!":"…";issues.push(issue("Punctuation emphasis","suggestion","This punctuation cluster may overstate the pause or emphasis. The proposed edit reduces it to one clear mark.",m[0],m.index,m[0].length,fix,"style"));}
+ const advanced=window.OrlongEditorialEngine?.analyse(text,{protectedTerms});if(advanced?.issues?.length)issues.push(...advanced.issues);
+ const actionable=issues.filter(it=>{const p=buildSpecificProposal(it,text);return !!p?.preview&&!/No safe, context-independent replacement|Review the listed examples|Try splitting after the first complete action|Name the person or thing doing the action|more precise verb or noun that describes/i.test(p.preview);});issues.splice(0,issues.length,...actionable);issues.forEach(it=>{it.improvement=improvementForIssue(it);});
  const syllables=allWords.reduce((sum,w)=>sum+Math.max(1,(w.toLowerCase().match(/[aeiouy]+/g)||[]).length),0),readability=sentences.length&&allWords.length?Math.round(206.835-1.015*(allWords.length/sentences.length)-84.6*(syllables/allWords.length)):null;
  $("wsMetricWords").textContent=allWords.length.toLocaleString();$("wsMetricSentences").textContent=sentences.length.toLocaleString();$("wsMetricReadability").textContent=readability===null?"—":String(Math.max(0,Math.min(100,readability)));
  $("wsAnalysisEmpty").hidden=true;$("wsAnalysisResults").hidden=false;
@@ -498,6 +484,7 @@ function buildSpecificProposal(it,text){
   if(replacement!==current&&replacement)return {replacement,preview:"Try removing the filter phrase: “"+replacement+"”"};
   return {replacement:"",preview:"Remove “"+current+"” and rewrite the sentence so the action or sensation is experienced directly."};
  }
+ if(/adverbial dialogue tag/.test(type)){const replacement=current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly|quickly|slowly)\b/i,"");return {replacement,start:it.start,length:it.length,preview:"Change “"+current+"” to “"+replacement+"”. This keeps the spoken line and speaker while removing only the tag adverb."};}
  if(/dialogue tag/.test(type))return {replacement:current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly)\b/i,""),preview:"Remove the explanatory adverb from this dialogue tag; let the dialogue or a physical action carry the emotion."};
  if(/repeated sentence opening/.test(type)){const first=(current.match(/^\s*\S+/)||[""])[0];return {replacement:null,preview:"This sentence repeats the opening “"+first+"”. Try beginning it with “A moment later,” or lead with the character’s action instead."};}
  if(/nearby word echo/.test(type)){
@@ -507,7 +494,7 @@ function buildSpecificProposal(it,text){
  if(/adverbial dialogue tag/.test(type)){const replacement=current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly|quickly|slowly)\b/i,"");return {replacement,start:it.start,length:it.length,preview:"Try removing the explanatory adverb: “"+current+"” → “"+replacement+"”. Add a physical action only if the scene needs it."};}
  if(/comma|punctuation/.test(type))return {replacement:";",preview:"Try a semicolon here to connect the two closely related clauses."};
  if(/repeated word/.test(type))return {replacement:"",preview:"Remove the second occurrence of “"+current+"”."};
- return {replacement:"",preview:"Try removing “"+current+"” and rereading the complete sentence. Keep it only if it adds a clear meaning, voice or emphasis."};
+ return {replacement:null,preview:"No safe, context-independent replacement is available for this pattern."};
 }
 function reviewIssue(it,row){
  if(!quill||it.start===null)return;const context=getIssueContext(editorText(),it);if(!context)return;
