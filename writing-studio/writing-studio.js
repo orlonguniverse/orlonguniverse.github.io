@@ -364,7 +364,7 @@ async function loadLocalAiModel(){
  if(localAiGenerator){$("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="The model is already loaded in this browser session. Your manuscript stays on this device during generation.";return localAiGenerator;}
  if(localAiLoadPromise)return localAiLoadPromise;
  const button=$("wsAiLoadModel"),generate=$("wsAiGenerate");
- button.disabled=true;button.textContent="LOADING MODEL…";$("wsAiStatus").textContent="PREPARING LOCAL MODEL";$("wsAiScopeHint").textContent="Connecting to the public model repository. The model files are downloaded and cached by your browser; this may take several minutes on first use.";
+ button.disabled=true;button.textContent="LOADING MODEL…";$("wsAiStatus").textContent="PREPARING CPU MODEL";$("wsAiScopeHint").textContent="Loading the free model using the browser's standard CPU/WASM engine. This deliberately avoids WebGPU because Chrome cannot obtain a working GPU adapter on this device.";
  localAiLoadPromise=(async()=>{
   const {pipeline}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
   const modelId="onnx-community/Qwen2.5-0.5B-Instruct";
@@ -377,17 +377,21 @@ async function loadLocalAiModel(){
     $("wsAiScopeHint").textContent="Preparing "+(info.file||"a model file")+"…";
    }
   };
-  const useGpu=Boolean(navigator.gpu),preferredDtype=useGpu?"q4f16":"q4";
-  let runtime=useGpu?"WEBGPU":"WASM / CPU";
+  const runtime="CPU / WASM";
   try{
-   localAiGenerator=await pipeline("text-generation",modelId,{dtype:preferredDtype,device:useGpu?"webgpu":"wasm",progress_callback});
-  }catch(webgpuError){
-   if(!navigator.gpu)throw webgpuError;
-   console.warn("WebGPU model load failed; retrying with WASM.",webgpuError);
-   $("wsAiStatus").textContent="RETRYING WITH CPU";
-   $("wsAiScopeHint").textContent="This browser or graphics device could not load the GPU model. Retrying with the browser's CPU/WASM engine.";
-   localAiGenerator=await pipeline("text-generation",modelId,{dtype:"q4",device:"wasm",progress_callback});
-   runtime="WASM / CPU";
+   // Deliberately omit device:"webgpu". Transformers.js defaults to CPU/WASM.
+   localAiGenerator=await pipeline("text-generation",modelId,{dtype:"q4",progress_callback});
+  }catch(quantizedError){
+   console.warn("Quantized CPU model load failed; retrying with default quantization.",quantizedError);
+   $("wsAiStatus").textContent="RETRYING CPU MODEL";
+   $("wsAiScopeHint").textContent="The smaller model variant could not be loaded. Retrying with standard CPU settings.";
+   try{
+    localAiGenerator=await pipeline("text-generation",modelId,{progress_callback});
+   }catch(defaultError){
+    const detail=defaultError?.message||quantizedError?.message||"Unknown model-loading error.";
+    const cause=defaultError?.cause?.message;
+    throw new Error("The free model could not start in this browser's CPU engine. "+detail+(cause?" (Cause: "+cause+")":"")+" Check that Hugging Face and jsDelivr are not blocked, then refresh and try again.");
+   }
   }
   localAiRuntime=runtime;
   $("wsAiStatus").textContent="LOCAL MODEL READY · "+runtime;
