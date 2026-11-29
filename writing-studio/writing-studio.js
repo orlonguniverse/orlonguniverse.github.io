@@ -357,50 +357,35 @@ function issue(type,severity,detail,excerpt,start,length,replacement,category){
 
 function countSyllables(word){const s=String(word||"").toLowerCase().replace(/[^a-z]/g,"");if(!s)return 1;if(s.length<=3)return 1;const cleaned=s.replace(/(?:e|es|ed)$/,"").replace(/^y/,"");return Math.max(1,(cleaned.match(/[aeiouy]+/g)||[]).length);}
 
-let lastAiRequest=null,localAiGenerator=null,localAiLoadPromise=null,localAiRuntime="";
+let lastAiRequest=null,localAiGenerator=null,localAiWorker=null,localAiLoadPromise=null,localAiRuntime="",localAiWorkerRequestId=0,localAiWorkerRequests=new Map();
 function showAiError(err){console.error("Writing Studio local editor:",err);$("wsAiStatus").textContent="LOCAL EDITOR ERROR";$("wsAiScopeHint").textContent=err?.message||"The on-device model could not complete this request. Try reloading the model or use the local proofreading tools.";status("LOCAL EDITOR REQUEST FAILED");}
 function clearAiResults(){lastAiRequest=null;$("wsAiResults").innerHTML='<p class="ws-ai-empty">Your proposals will appear here with the original wording, specific reasons, editable alternatives and individual Apply buttons.</p>';$("wsAiStatus").textContent=localAiGenerator?"LOCAL MODEL READY · "+localAiRuntime:"MODEL NOT LOADED";}
+function localAiWorkerRequest(type,payload={}){
+ return new Promise((resolve,reject)=>{
+  if(!localAiWorker)return reject(new Error("The local AI worker is not running. Refresh the page and load the model again."));
+  const id=++localAiWorkerRequestId;localAiWorkerRequests.set(id,{resolve,reject,type});localAiWorker.postMessage({id,type,...payload});
+ });
+}
+function handleLocalAiWorkerMessage(event){
+ const data=event.data||{},pending=localAiWorkerRequests.get(data.id);
+ if(data.type==="progress"){if(data.progress!==undefined){$("wsAiStatus").textContent="DOWNLOADING MODEL · "+data.progress+"%";$("wsAiScopeHint").textContent="Downloading model files in the background. You can continue using the rest of the website.";}else $("wsAiScopeHint").textContent=data.status||"Preparing the local model…";return;}
+ if(!pending)return;localAiWorkerRequests.delete(data.id);
+ if(data.type==="ready")pending.resolve(true);else if(data.type==="result")pending.resolve(data.result);else pending.reject(new Error(data.message||"The background AI worker failed."));
+}
 async function loadLocalAiModel(){
- if(localAiGenerator){$("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="The model is already loaded in this browser session. Your manuscript stays on this device during generation.";return localAiGenerator;}
+ if(localAiGenerator){$("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="The model is loaded in a background worker. You can continue using the website while it generates edits.";return localAiGenerator;}
  if(localAiLoadPromise)return localAiLoadPromise;
- const button=$("wsAiLoadModel"),generate=$("wsAiGenerate");
- button.disabled=true;button.textContent="LOADING MODEL…";$("wsAiStatus").textContent="PREPARING CPU MODEL";$("wsAiScopeHint").textContent="Loading the free model using the browser's standard CPU/WASM engine. This deliberately avoids WebGPU because Chrome cannot obtain a working GPU adapter on this device.";
+ const button=$("wsAiLoadModel"),generate=$("wsAiGenerate");button.disabled=true;button.textContent="LOADING MODEL…";$("wsAiStatus").textContent="PREPARING BACKGROUND CPU MODEL";$("wsAiScopeHint").textContent="Loading the free model in a separate background thread so the rest of the website remains responsive.";
  localAiLoadPromise=(async()=>{
-  const {pipeline}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
-  const modelId="onnx-community/Qwen2.5-0.5B-Instruct";
-  const progress_callback=info=>{
-   if(info?.status==="progress"&&Number.isFinite(info.progress)){
-    const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
-    $("wsAiStatus").textContent="DOWNLOADING MODEL · "+pct+"%";
-    $("wsAiScopeHint").textContent="Downloading model files into your browser cache. Keep this tab open until loading finishes.";
-   }else if(info?.status==="initiate"){
-    $("wsAiScopeHint").textContent="Preparing "+(info.file||"a model file")+"…";
-   }
-  };
-  const runtime="CPU / WASM";
-  try{
-   // Deliberately omit device:"webgpu". Transformers.js defaults to CPU/WASM.
-   localAiGenerator=await pipeline("text-generation",modelId,{dtype:"q4",progress_callback});
-  }catch(quantizedError){
-   console.warn("Quantized CPU model load failed; retrying with default quantization.",quantizedError);
-   $("wsAiStatus").textContent="RETRYING CPU MODEL";
-   $("wsAiScopeHint").textContent="The smaller model variant could not be loaded. Retrying with standard CPU settings.";
-   try{
-    localAiGenerator=await pipeline("text-generation",modelId,{progress_callback});
-   }catch(defaultError){
-    const detail=defaultError?.message||quantizedError?.message||"Unknown model-loading error.";
-    const cause=defaultError?.cause?.message;
-    throw new Error("The free model could not start in this browser's CPU engine. "+detail+(cause?" (Cause: "+cause+")":"")+" Check that Hugging Face and jsDelivr are not blocked, then refresh and try again.");
-   }
-  }
-  localAiRuntime=runtime;
-  $("wsAiStatus").textContent="LOCAL MODEL READY · "+runtime;
-  $("wsAiScopeHint").textContent="Ready. Your manuscript text is processed locally in this browser. The model is cached for future visits unless browser data is cleared.";
-  generate.disabled=false;
-  return localAiGenerator;
+  if(!("Worker" in window))throw new Error("This browser does not support background workers, which are needed to keep the website responsive during local AI generation.");
+  localAiWorker=new Worker("/writing-studio/local-ai-worker.js?v=stage-8i7-worker1",{type:"module"});
+  localAiWorker.addEventListener("message",handleLocalAiWorkerMessage);
+  localAiWorker.addEventListener("error",event=>{const error=new Error("The background AI worker stopped unexpectedly. "+(event.message||"Check that the browser can load the model files."));localAiWorkerRequests.forEach(request=>request.reject(error));localAiWorkerRequests.clear();$("wsAiStatus").textContent="LOCAL EDITOR ERROR";$("wsAiScopeHint").textContent=error.message;});
+  await localAiWorkerRequest("load");
+  localAiRuntime="CPU / WASM · BACKGROUND";localAiGenerator=(messages,options)=>localAiWorkerRequest("generate",{messages,options});
+  $("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="Ready. AI generation runs in a separate background thread, so the rest of the website remains usable. Manuscript text is processed locally.";generate.disabled=false;return localAiGenerator;
  })();
- try{return await localAiLoadPromise;}
- finally{localAiLoadPromise=null;button.disabled=false;button.textContent=localAiGenerator?"✓ LOCAL MODEL LOADED":"↓ LOAD FREE LOCAL MODEL";}
+ try{return await localAiLoadPromise;}catch(error){if(localAiWorker){localAiWorker.terminate();localAiWorker=null;}throw error;}finally{localAiLoadPromise=null;button.disabled=false;button.textContent=localAiGenerator?"✓ LOCAL MODEL LOADED":"↓ LOAD FREE LOCAL MODEL";}
 }
 function aiEditorRange(scope){
  const value=editorText();if(!value.trim())throw new Error("Add manuscript text before requesting an edit.");
@@ -448,7 +433,7 @@ async function runAiEdits(){
  const outputInstruction=chapter?'Return one complete replacement for the entire supplied passage.':'Return exactly three genuinely different complete replacement alternatives for the entire supplied passage.';
  const systemPrompt="You are a careful literary and academic editor. Follow the user's task precisely. "+outputInstruction+" Return JSON only in this exact shape: {\"proposals\":[{\"label\":\"short label\",\"focus\":\"short focus tag\",\"reason\":\"one specific concise reason\",\"text\":\"complete replacement text\"}],\"note\":\"brief note\"}. Never invent plot events, character thoughts, motives, relationships, world rules, evidence or citations. Preserve proper nouns, invented terms, chronology, point of view, tense, paragraph breaks and meaningful style. Preserve the author's voice; avoid generic phrasing, stock metaphors, filler and over-polishing. Do not flatten deliberate fragments, repetition, dialect or unusual syntax. Readability goal "+target+"/100 is a guide, not a command to make prose childish or monotonous. Editing intensity: "+intensity+".";
  const userPrompt=["PROJECT: "+String(activeProject?.title||"Untitled project"),"DOCUMENT: "+String($("wsDocumentTitle").value||"Untitled document"),"GENRE: "+String(projectProfile(activeProject).genre||"Not specified"),"AUDIENCE: "+String(projectProfile(activeProject).audience||"Not specified"),"EDITORIAL BRIEF: "+(brief||"None supplied"),"PROTECTED TERMS / CONTINUITY: "+(continuity||"None supplied"),"TASK: "+(tasks[task]||tasks.balanced),"ADDITIONAL INSTRUCTIONS: "+String($("wsAiInstructions").value.trim()||"None supplied"),"PASSAGE TO EDIT — replace this entire passage in each proposal:",range.selected].join("\n\n");
- const button=$("wsAiGenerate");button.disabled=true;button.textContent="✧ WORKING LOCALLY…";$("wsAiStatus").textContent="GENERATING ON THIS DEVICE";$("wsAiScopeHint").textContent="The local model is editing "+range.selected.length.toLocaleString()+" characters. No manuscript text is being sent to an AI provider.";
+ const button=$("wsAiGenerate");button.disabled=true;button.textContent="✧ WORKING LOCALLY…";$("wsAiStatus").textContent="GENERATING ON THIS DEVICE";$("wsAiScopeHint").textContent="The local model is editing "+range.selected.length.toLocaleString()+" characters in a background thread. You can continue using the rest of the website; no manuscript text is sent to an AI provider.";
  try{
   const messages=[{role:"system",content:systemPrompt},{role:"user",content:userPrompt}];
   const result=await localAiGenerator(messages,{max_new_tokens:chapter?1500:1200,do_sample:false,repetition_penalty:1.08});
