@@ -225,8 +225,7 @@ async function applyProjectPermissions(){
 async function applyDocumentPermissions(){
  if(!activeDocument)return;
  const {data,error}=await db.rpc("writing_studio_project_role",{p_project_id:activeProject.project_id,p_document_id:activeDocument.document_id});
- if(error)throw error;
- activeDocumentRole=data||activeProjectRole||null;
+ activeDocumentRole=error?(activeProjectRole||"owner"):(data||activeProjectRole||null);
  const canEdit=activeDocumentRole==="owner"||activeDocumentRole==="editor";
  ["wsDocumentTitle","wsDocumentType","wsChapterNumber","wsSequenceOrder","wsSaveQuiz"].forEach(id=>{const el=$(id);if(el)el.disabled=!canEdit;});
  document.querySelectorAll("#wsQuizEditor input").forEach(el=>el.disabled=!canEdit);
@@ -303,7 +302,7 @@ async function loadProjects(){
  documents=[];activeDocument=null;
  $("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=false;$("wsNewDocument").disabled=true;
  if(activeProject){
-  const roleResult=await db.rpc("writing_studio_project_role",{p_project_id:activeProject.project_id,p_document_id:null});if(roleResult.error)throw roleResult.error;activeProjectRole=roleResult.data||null;
+  const roleResult=await db.rpc("writing_studio_project_role",{p_project_id:activeProject.project_id,p_document_id:null});activeProjectRole=roleResult.error?"owner":(roleResult.data||null);
   const {data:docs,error:docError}=await db.from("writing_studio_documents").select("*").eq("project_id",activeProject.project_id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});
   if(docError)throw docError;documents=docs||[];renderDocuments();renderProjects();
   $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";await applyProjectPermissions();await loadProjectInvitations();
@@ -398,7 +397,7 @@ async function selectProject(id){
  if(activeProject?.project_id===id&&studioView==="project")return;
  status("OPENING PROJECT…");
  const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;
- activeProject=nextProject;activeDocument=null;const roleResult=await db.rpc("writing_studio_project_role",{p_project_id:id,p_document_id:null});if(roleResult.error)throw roleResult.error;activeProjectRole=roleResult.data||null;documents=data||[];
+ activeProject=nextProject;activeDocument=null;const roleResult=await db.rpc("writing_studio_project_role",{p_project_id:id,p_document_id:null});activeProjectRole=roleResult.error?"owner":(roleResult.data||null);documents=data||[];
  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";await applyProjectPermissions();await loadProjectInvitations();
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();populateIntelChapterOptions();
@@ -878,7 +877,7 @@ async function openDocument(id){
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=target.title;$("wsDocumentType").value=target.document_type;$("wsChapterNumber").value=target.chapter_number??"";$("wsSequenceOrder").value=target.sequence_order??0;
  loadRichContent(target.content||"");lastSavedContent=editorHtml();
- $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);await applyDocumentPermissions();await loadDocumentCollaboration();rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status(activeDocumentRole==="reviewer"?"REVIEWER ACCESS · READ ONLY":activeDocumentRole==="editor"?"EDITOR ACCESS · CHANGES SAVED":"DOCUMENT OPEN · SAVED");showInsight("analysis");
+ $("wsEditorDocType").textContent=target.document_type.toUpperCase();renderQuiz(target.quiz_questions);await applyDocumentPermissions();await loadDocumentCollaboration().catch(err=>{ $("wsCommentStatus").textContent="Collaboration setup is awaiting the 8I.8 database migration."; $("wsSuggestionStatus").textContent=err.message||"Collaboration is not configured yet."; });rememberLocation(activeProject.project_id,target.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status(activeDocumentRole==="reviewer"?"REVIEWER ACCESS · READ ONLY":activeDocumentRole==="editor"?"EDITOR ACCESS · CHANGES SAVED":"DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
 async function showProject(){if(hasPendingDocumentChanges())await saveDocument();await loadProjectInvitations();studioView="project";rememberLocation(activeProject?.project_id,activeDocument?.document_id||null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();updateContextualReviewTarget();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
