@@ -162,17 +162,31 @@ async function deleteReaderAccount(reader,button){
  }
 }
 async function loadReaderResetLog(){
- const root=$("readerResetLog");root.textContent="Loading reset history…";
- const {data,error}=await client.rpc("moderator_get_reader_reset_log");
- if(error){root.textContent=error.message;return}
+ const root=$("readerResetLog");root.textContent="Loading account administration history…";
+ const [resets,deletions]=await Promise.all([
+  client.rpc("moderator_get_reader_reset_log"),
+  client.rpc("moderator_get_reader_deletion_log")
+ ]);
+ if(resets.error||deletions.error){root.textContent=(resets.error||deletions.error).message;return}
  root.replaceChildren();
- if(!data?.length){root.textContent="No reader resets have been performed yet.";return}
- data.forEach(entry=>{
+ const entries=[];
+ (deletions.data||[]).forEach(entry=>entries.push({kind:"deletion",...entry}));
+ (resets.data||[]).forEach(entry=>entries.push({kind:"reset",...entry}));
+ entries.sort((a,b)=>new Date(b.created_at||b.performed_at)-new Date(a.created_at||a.performed_at));
+ if(!entries.length){root.textContent="No account resets or deletions have been performed yet.";return}
+ entries.slice(0,50).forEach(entry=>{
   const row=document.createElement("article");row.className="reset-log-row";
-  const title=document.createElement("strong");title.textContent=(entry.reset_mode==="factory"?"FACTORY RESET":"COLLECTION RESET")+" · "+(entry.target_email||entry.target_display_name||"Reader");
-  const meta=document.createElement("small");meta.textContent=new Date(entry.performed_at).toLocaleString()+" · Moderator: "+(entry.moderator_email||"Unavailable");
-  const counts=document.createElement("p");counts.textContent=Object.entries(entry.deleted_records||{}).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");
-  row.append(title,meta,counts);root.append(row);
+  const title=document.createElement("strong");
+  if(entry.kind==="deletion")title.textContent=(entry.status==="completed"?"ACCOUNT DELETED":entry.status==="failed"?"ACCOUNT DELETION FAILED":"ACCOUNT DELETION IN PROGRESS")+" · "+entry.target_email;
+  else title.textContent=(entry.reset_mode==="factory"?"FACTORY RESET":"COLLECTION RESET")+" · "+(entry.target_email||entry.target_display_name||"Reader");
+  const date=entry.created_at||entry.performed_at;
+  const meta=document.createElement("small");
+  meta.textContent=new Date(date).toLocaleString()+" · Moderator: "+(entry.deleted_by_email||entry.moderator_email||"Unavailable");
+  row.append(title,meta);
+  if(entry.kind==="deletion"&&entry.error_message){const error=document.createElement("p");error.textContent=entry.error_message;row.append(error);}
+  const counts=document.createElement("p");counts.textContent=Object.entries(entry.factory_reset_records||entry.deleted_records||{}).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");
+  if(counts.textContent)row.append(counts);
+  root.append(row);
  });
 }
 
