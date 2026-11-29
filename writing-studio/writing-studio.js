@@ -66,6 +66,13 @@ function bind(){
  $("wsDocumentTitle").addEventListener("input",scheduleSave);$("wsDocumentType").addEventListener("change",scheduleSave);$("wsChapterNumber").addEventListener("input",scheduleSave);$("wsSequenceOrder").addEventListener("input",scheduleSave);
  $("wsEditorText").addEventListener("input",()=>{updateEditorMetrics();scheduleSave();scheduleAnalysis();});
  $("wsRunAnalysis").addEventListener("click",()=>runAnalysis(true));
+ document.querySelectorAll("[data-analysis-jump]").forEach(button=>button.addEventListener("click",()=>{
+  const target=$(button.dataset.analysisJump);if(!target)return;
+  target.scrollIntoView({behavior:"smooth",block:"start"});
+  target.classList.add("ws-analysis-target");
+  setTimeout(()=>target.classList.remove("ws-analysis-target"),1100);
+ }));
+
  $("wsIssueFilter")?.addEventListener("change",()=>runAnalysis(false));
  $("wsRestoreDismissed")?.addEventListener("click",()=>{dismissedIssueKeys.clear();saveDismissedIssues();runAnalysis(false);status("DISMISSED SUGGESTIONS RESTORED");});$("wsRunContinuity").addEventListener("click",()=>runContinuity(true));
  $("wsHistoryButton").addEventListener("click",()=>loadVersions().catch(showError));$("wsCloseHistory").addEventListener("click",()=>$("wsHistoryDialog").close());
@@ -419,6 +426,20 @@ function runAnalysis(show=true){
  activeEditorialIssues=issues;
  const dismissed=issues.filter(x=>dismissedIssueKeys.has(issueKey(x))),visible=issues.filter(x=>!dismissedIssueKeys.has(issueKey(x)));
  $("wsIssueSummary").textContent=visible.length?visible.length+" suggestions to review · "+dismissed.length+" dismissed":"No active suggestions"+(dismissed.length?" · "+dismissed.length+" dismissed":"");
+ const counts={grammar:0,usage:0,punctuation:0,formatting:0,clarity:0,style:0,fiction:0,diction:0,structure:0};
+ visible.forEach(x=>{const key=counts.hasOwnProperty(x.category)?x.category:"style";counts[key]++;});
+ const overview=$("wsAnalysisOverview");
+ if(overview){
+  const total=visible.length,groups=Object.entries(counts).filter(([,n])=>n>0).length;
+  overview.textContent=total?total+" suggestions across "+groups+" categories · "+issues.length+" total findings · "+dismissed.length+" dismissed":"No current proofreading suggestions. This means the local checks found no patterns they can confidently flag; it is not a guarantee of error-free writing.";
+ }
+ const summaryCount=$("wsAnalysisCount");if(summaryCount)summaryCount.textContent=visible.length+" TO REVIEW";
+ const activeCategories=$("wsAnalysisCategorySummary");if(activeCategories){
+  activeCategories.replaceChildren();
+  const labels={grammar:"Grammar",usage:"Word use",punctuation:"Punctuation",formatting:"Formatting",clarity:"Clarity",style:"Style",fiction:"Fiction craft",diction:"Diction",structure:"Structure"};
+  Object.entries(counts).filter(([,n])=>n>0).forEach(([key,n])=>{const b=document.createElement("button");b.type="button";b.className="ws-analysis-category-chip";b.textContent=labels[key]+" · "+n;b.addEventListener("click",()=>{$("wsIssueFilter").value=key;runAnalysis(false);$("wsIssueList").scrollIntoView({behavior:"smooth",block:"start"});});activeCategories.append(b);});
+ }
+
  const list=$("wsIssueList"),filter=$("wsIssueFilter")?.value||"all";list.replaceChildren();
  const filtered=visible.filter(x=>filter==="all"||x.category===filter);
  if(!filtered.length){const p=document.createElement("p");p.className="muted";p.textContent=visible.length?"No suggestions in this category. Choose another category or show all.":dismissed.length?"All current suggestions have been dismissed. You can restore them if you want to review them again.":"Nothing flagged by the current checks. This is not a guarantee that the document is error-free.";list.append(p);}
@@ -570,6 +591,14 @@ function runContinuity(show=true){
  docs.forEach(d=>{const sentences=[...docText(d).matchAll(/[^.!?]+[.!?]+(?:["'”’)]*)|[^.!?]+$/g)];sentences.forEach(m=>{const raw=m[0].trim();if(words(raw).length<9)return;const key=normalise(raw).replace(/[^\p{L}\p{N}]+/gu," ").trim();if(!sentenceMap.has(key))sentenceMap.set(key,{sentence:raw,docs:[]});sentenceMap.get(key).docs.push(d);});});
  const duplicates=[...sentenceMap.values()].filter(x=>new Set(x.docs.map(d=>d.document_id)).size>1);
  if(duplicates.length)add("duplicate","Repeated full sentences across documents",duplicates.slice(0,8).map(x=>"“"+x.sentence.slice(0,160)+(x.sentence.length>160?"…":"")+"” — "+[...new Map(x.docs.map(d=>[d.document_id,d])).values()].map(d=>d.title).join(", ")).join(" · "),duplicates.flatMap(x=>x.docs.map(d=>d.document_id)),"warning");
+
+ const titleMap=new Map();
+ docs.filter(d=>d.document_type==="chapter").forEach(d=>{const key=normalise(String(d.title||"").trim());if(!key)return;if(!titleMap.has(key))titleMap.set(key,[]);titleMap.get(key).push(d);});
+ [...titleMap.entries()].filter(([,list])=>list.length>1).forEach(([,list])=>add("structure","Duplicate chapter titles","These chapters share the same title: "+list.map(d=>d.title).join(" · ")+". Confirm whether this is intentional.",list.map(d=>d.document_id),"warning"));
+ const paragraphMap=new Map();
+ docs.forEach(d=>{const paragraphs=docText(d).split(/\n\s*\n/);paragraphs.forEach(paragraph=>{const raw=paragraph.trim();if(words(raw).length<40)return;const key=normalise(raw).replace(/[^\p{L}\p{N}]+/gu," ").trim();if(!paragraphMap.has(key))paragraphMap.set(key,{text:raw,docs:[]});paragraphMap.get(key).docs.push(d);});});
+ const repeatedParagraphs=[...paragraphMap.values()].filter(x=>new Set(x.docs.map(d=>d.document_id)).size>1);
+ if(repeatedParagraphs.length)add("duplicate","Repeated paragraphs across documents",repeatedParagraphs.slice(0,6).map(x=>"“"+x.text.slice(0,180)+(x.text.length>180?"…":"")+"” — "+[...new Map(x.docs.map(d=>[d.document_id,d])).values()].map(d=>d.title).join(", ")).join(" · "),repeatedParagraphs.flatMap(x=>x.docs.map(d=>d.document_id)),"warning");
  const chapters=docs.filter(d=>d.document_type==="chapter"&&Number(d.chapter_number)>0),byNumber=new Map();
  chapters.forEach(d=>{const n=Number(d.chapter_number);if(!byNumber.has(n))byNumber.set(n,[]);byNumber.get(n).push(d);});
  [...byNumber.entries()].filter(([,list])=>list.length>1).forEach(([n,list])=>add("structure","Duplicate chapter number","Chapter "+n+" is assigned to "+list.map(d=>d.title).join(" and ")+". Give each chapter a unique number.",list.map(d=>d.document_id),"warning"));
