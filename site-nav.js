@@ -4,7 +4,7 @@ if(!location.pathname.startsWith("/moderator/")){
  window.__orlongFeatureGatePromise=new Promise(resolve=>{const gate=document.createElement("script");gate.src="/assets/js/site-features.js?v=9a-progressive-release-3";gate.onload=()=>Promise.resolve(window.orlongSiteFeaturesReady).then(resolve);gate.onerror=resolve;document.head.append(gate);});
 }else{window.__orlongFeatureGatePromise=Promise.resolve();}
 window.updateOrlongAccountLabel=function(user){
- const button=document.getElementById("openAccountButton");
+ const button=document.querySelector("#openAccountButton, #mainAccountButton, .nav-account-button");
  if(!button)return;
  const metadataName=user?.user_metadata?.display_name;
  const emailName=user?.email?.split("@")[0];
@@ -206,7 +206,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.addEventListener("click",event=>{if(!navLinks.contains(event.target))navLinks.querySelectorAll(".nav-dropdown[open]").forEach(d=>d.removeAttribute("open"));});
   document.addEventListener("keydown",event=>{if(event.key==="Escape")navLinks.querySelectorAll(".nav-dropdown[open]").forEach(d=>d.removeAttribute("open"));});
  }
- const accountButton=document.getElementById("openAccountButton");
+ const accountButton=document.querySelector("#openAccountButton, #mainAccountButton, .nav-account-button");
  if(accountButton&&!document.getElementById("authForm")&&!document.getElementById("accountDialog")){
   accountButton.addEventListener("click",()=>{
    const target=accountButton.dataset.accountTarget;
