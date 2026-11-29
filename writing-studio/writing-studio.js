@@ -510,7 +510,7 @@ async function runContextualManuscriptReview(){
  const intro=document.createElement("p");intro.className="ws-intel-section-note";intro.textContent="Local-model review of the open chapter, using its project guide and neighbouring chapter context. Findings are hypotheses, not verdicts.";
  const progress=document.createElement("p");progress.className="ws-intel-context-progress";progress.textContent="Preparing contextual review…";
  host.append(heading,intro,progress);
- const findings=[],seen=new Set(),button=$("wsRunContextual");
+ const findings=[],seen=new Set(),button=$("wsRunContextual");let parsedChunks=0,failedChunks=0;
  button.disabled=true;button.textContent="REVIEWING LOCALLY…";
  try{
   for(let i=0;i<selectedChunks.length;i++){
@@ -529,7 +529,7 @@ async function runContextualManuscriptReview(){
    ].join("\n\n");
    const messages=[{role:"system",content:"You are an evidence-led fiction continuity editor. Be conservative. Never treat an inference as fact. Output valid JSON only."},{role:"user",content:prompt}];
    const result=await localAiGenerator(messages,{max_new_tokens:620,do_sample:false,repetition_penalty:1.06});
-   let parsed=[];try{parsed=parseContextReview(extractLocalAiText(result));}catch(error){console.warn("Context review chunk could not be parsed",error);continue;}
+   let parsed=[];try{parsed=parseContextReview(extractLocalAiText(result));parsedChunks++;}catch(error){failedChunks++;console.warn("Context review chunk could not be parsed",error);continue;}
    parsed.slice(0,2).forEach(item=>{
     const quote=String(item&&item.evidence||"").trim();
     if(!quote||!selectedChunks[i].includes(quote))return;
@@ -540,12 +540,14 @@ async function runContextualManuscriptReview(){
   }
   progress.textContent="Review complete · "+selectedChunks.length+" passages examined.";
   if(chunks.length>maxChunks){const note=document.createElement("p");note.className="ws-intel-section-note";note.textContent="This chapter is longer than one review pass. The first "+maxChunks+" sections were examined; review the remaining text separately for complete coverage.";host.append(note);}
-  if(!findings.length)host.append(intelCard("No defensible contextual concerns found","REVIEW COMPLETE","The local model did not identify a concern supported by an exact quotation in the passages it examined. This is not a guarantee that the chapter is error-free."));
+  if(failedChunks===selectedChunks.length)host.append(intelCard("The local model could not complete a reliable review","TRY AGAIN","The model did not return usable structured findings for this chapter. Try a shorter chapter section or run the review again. No manuscript text was changed.","review"));
+  else if(!findings.length)host.append(intelCard("No defensible contextual concerns found","REVIEW COMPLETE","The local model did not identify a concern supported by an exact quotation in the passages it examined. This is not a guarantee that the chapter is error-free."));
+  if(failedChunks>0&&parsedChunks>0){const note=document.createElement("p");note.className="ws-intel-section-note";note.textContent=failedChunks+" passage(s) could not be parsed by the small local model. Their results were excluded; consider reviewing those sections separately.";host.append(note);}
   findings.forEach(item=>{
    const detail="EVIDENCE: “"+item.evidence+"”\n\nPOSSIBLE CONCERN: "+item.concern+"\n\nCONTEXT: "+item.why+"\n\nPOSSIBLE FIX: "+item.possible_fix+"\n\nCONFIDENCE: "+item.confidence.toUpperCase()+" · Treat this as a question, not a verdict.";
    host.append(intelCard(item.title,item.category.toUpperCase(),detail,item.confidence==="high"?"review":"info",activeDocument,item.evidence));
   });
-  $("wsIntelStatus").textContent="Deep review complete · "+findings.length+" possible findings · "+selectedChunks.length+" passages.";
+  $("wsIntelStatus").textContent="Deep review complete · "+findings.length+" possible findings · "+parsedChunks+"/"+selectedChunks.length+" usable passages.";
   host.scrollIntoView({behavior:"smooth",block:"nearest"});
  }finally{button.disabled=false;button.textContent="✧ DEEP CONTEXT REVIEW";}
 }
