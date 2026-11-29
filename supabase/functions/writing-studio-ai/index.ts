@@ -7,7 +7,8 @@ Deno.serve(async (req: Request) => {
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
  if(req.method!=="POST")return json({error:"Use POST for AI editing requests."},405);
  try{
-  const supabaseUrl=Deno.env.get("SUPABASE_URL"),anonKey=Deno.env.get("SUPABASE_ANON_KEY"),providerKey=Deno.env.get("OPENAI_API_KEY"),model=Deno.env.get("WRITING_STUDIO_AI_MODEL")||"gpt-4.1-mini",baseUrl=(Deno.env.get("WRITING_STUDIO_AI_BASE_URL")||"https://api.openai.com/v1").replace(/\\/$/,"");
+  const supabaseUrl=Deno.env.get("SUPABASE_URL"),anonKey=Deno.env.get("SUPABASE_ANON_KEY"),providerKey=Deno.env.get("OPENAI_API_KEY"),model=Deno.env.get("WRITING_STUDIO_AI_MODEL")||"gpt-4.1-mini",baseUrlRaw=Deno.env.get("WRITING_STUDIO_AI_BASE_URL")||"https://api.openai.com/v1";
+  const baseUrl=baseUrlRaw.endsWith("/")?baseUrlRaw.slice(0,-1):baseUrlRaw;
   if(!supabaseUrl||!anonKey)return json({error:"Supabase function environment is incomplete."},500);
   if(!providerKey)return json({error:"The AI provider is not configured yet. Add the OPENAI_API_KEY Supabase secret."},503);
   const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
