@@ -271,12 +271,12 @@ function runContinuity(show=true){
 async function loadVersions(){
  if(!activeDocument)return;const {data,error}=await db.from("writing_studio_document_versions").select("*").eq("document_id",activeDocument.document_id).order("created_at",{ascending:false}).limit(30);if(error)throw error;
  const host=$("wsHistoryDialogList");host.replaceChildren();if(!data?.length)host.textContent="No previous versions yet. A version is created whenever you save changes over an earlier draft.";
- (data||[]).forEach(v=>{const row=document.createElement("div");row.className="version-row";const h=document.createElement("strong");h.textContent=v.title;const small=document.createElement("small");small.textContent=formatDate(v.created_at)+" · "+countWords(v.content)+" words";const b=document.createElement("button");b.type="button";b.textContent="RESTORE THIS VERSION";b.addEventListener("click",()=>restoreVersion(v).catch(showError));row.append(h,small,b);host.append(row);});
+ (data||[]).forEach(v=>{const row=document.createElement("div");row.className="version-row";const h=document.createElement("strong");h.textContent=v.title;const small=document.createElement("small");small.textContent=formatDate(v.created_at)+" · "+countWords(htmlToPlainText(v.content))+" words";const b=document.createElement("button");b.type="button";b.textContent="RESTORE THIS VERSION";b.addEventListener("click",()=>restoreVersion(v).catch(showError));row.append(h,small,b);host.append(row);});
  $("wsHistoryDialog").showModal();
 }
 async function restoreVersion(v){
  if(!confirm("Restore this earlier draft? Your current saved draft will be kept in version history."))return;
- await saveDocument();const current=$("wsEditorText").value;if(current.trim()){const {error}=await db.from("writing_studio_document_versions").insert({document_id:activeDocument.document_id,owner_user_id:user.id,title:activeDocument.title,content:current,word_count:countWords(current)});if(error)throw error;}
+ await saveDocument();const current=editorHtml();if(editorText().trim()){const {error}=await db.from("writing_studio_document_versions").insert({document_id:activeDocument.document_id,owner_user_id:user.id,title:activeDocument.title,content:current,word_count:countWords(editorText())});if(error)throw error;}
  loadRichContent(v.content);$("wsDocumentTitle").value=v.title;lastSavedContent="";await saveDocument();$("wsHistoryDialog").close();runAnalysis(false);status("PREVIOUS VERSION RESTORED");
 }
 function exportText(){if(!activeDocument)return;const blob=new Blob([editorText()],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(($("wsDocumentTitle").value||"document").replace(/[^a-z0-9-_ ]/gi,"").trim()||"document")+".txt";a.click();URL.revokeObjectURL(url);}
@@ -332,11 +332,21 @@ async function importDocument(file){
 async function exportDocx(){
  if(!activeDocument)return;if(!window.docx)throw new Error("The Word export component did not load. Check your connection and try again.");
  const {Document,Paragraph,TextRun,Packer,HeadingLevel}=window.docx;
- const lines=editorText().split(/\r?\n/),children=lines.map(line=>{
-  const heading=line.match(/^(#{1,3})\s+(.*)$/);
-  if(heading)return new Paragraph({text:heading[2],heading:heading[1].length===1?HeadingLevel.HEADING_1:heading[1].length===2?HeadingLevel.HEADING_2:HeadingLevel.HEADING_3,spacing:{after:180}});
-  if(/^>\s?/.test(line))return new Paragraph({text:line.replace(/^>\s?/,""),indent:{left:500},border:{left:{style:"single",size:12,color:"7CA8D8",space:8}}});
-  return new Paragraph({children:[new TextRun(line)],spacing:{after:110,line:360}});
+ const parsed=new DOMParser().parseFromString(cleanEditorHtml(editorHtml()),"text/html");
+ const makeRuns=(node,style={})=>{
+  if(node.nodeType===Node.TEXT_NODE)return node.nodeValue?[new TextRun({text:node.nodeValue,...style})]:[];
+  if(node.nodeType!==Node.ELEMENT_NODE)return [];
+  const t=node.tagName,next={...style};
+  if(["B","STRONG"].includes(t))next.bold=true;if(["I","EM"].includes(t))next.italics=true;if(t==="U")next.underline={};if(t==="S")next.strike=true;
+  return [...node.childNodes].flatMap(n=>makeRuns(n,next));
+ };
+ const children=[];
+ [...parsed.body.children].forEach(block=>{
+  const tag=block.tagName;let heading;
+  if(tag==="H1")heading=HeadingLevel.HEADING_1;else if(tag==="H2")heading=HeadingLevel.HEADING_2;else if(tag==="H3")heading=HeadingLevel.HEADING_3;
+  if(tag==="UL"||tag==="OL"){[...block.children].forEach((li,i)=>children.push(new Paragraph({children:[new TextRun({text:tag==="UL"?"• ":""+(i+1)+". "}),...makeRuns(li)],spacing:{after:110,line:360}})));return;}
+  const runs=makeRuns(block);if(tag==="BLOCKQUOTE")children.push(new Paragraph({children:runs,indent:{left:500},border:{left:{style:"single",size:12,color:"7CA8D8",space:8}},spacing:{after:150}}));
+  else children.push(new Paragraph({children:runs.length?runs:[new TextRun("")],...(heading?{heading}:{}),spacing:{after:110,line:360}}));
  });
  const doc=new Document({sections:[{properties:{page:{margin:{top:1440,right:1440,bottom:1440,left:1440}}},children:[new Paragraph({text:$("wsDocumentTitle").value||"Untitled document",heading:HeadingLevel.TITLE,spacing:{after:360}}),...children]}]});
  const blob=await Packer.toBlob(doc);downloadBlob(blob,safeFilename()+".docx");
