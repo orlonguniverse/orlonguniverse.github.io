@@ -464,7 +464,7 @@ begin
   where suggestion_id=p_suggestion_id for update;
   if not found then raise exception 'Suggestion not found'; end if;
   if v_suggestion.status<>'pending' then raise exception 'This suggestion has already been resolved'; end if;
-  if public.writing_studio_project_role(v_suggestion.project_id,v_suggestion.document_id) not in ('owner','editor') then
+  if coalesce(public.writing_studio_project_role(v_suggestion.project_id,v_suggestion.document_id),'') not in ('owner','editor') then
     raise exception 'Editor permission is required to resolve suggestions';
   end if;
 
