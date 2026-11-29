@@ -224,3 +224,25 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .issue-item{border-bottom:1px solid var(--ws-line)}
 .issue-item p{font-size:10px;line-height:1.65}
 .issue-category{white-space:nowrap}
+
+/* 8I.5c — editorial review workspace */
+.ws-issue-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 0 10px;padding:8px;background:#111e30;border:1px solid var(--ws-line)}
+.ws-issue-controls label{color:var(--ws-muted);font-size:7px;letter-spacing:.8px}.ws-issue-controls select{min-width:0;flex:1;padding:7px 8px;color:var(--ws-text);background:#0a1220;border:1px solid var(--ws-line);font-size:9px}
+.issue-restore{padding:6px 8px;color:#9dc8fa;background:#14243a;border:1px solid #398cff66;font-size:7px;letter-spacing:.5px}
+.issue-list{max-height:430px;overflow-y:auto;overscroll-behavior:contain;padding:0 7px 0 0;scrollbar-width:thin;scrollbar-color:#46678d #101a2a}
+.issue-list::-webkit-scrollbar{width:7px}.issue-list::-webkit-scrollbar-track{background:#101a2a}.issue-list::-webkit-scrollbar-thumb{background:#46678d;border-radius:8px}
+.issue-item{position:relative;margin:0 0 9px;padding:11px 10px 10px 12px;background:#111e30;border:1px solid var(--ws-line);border-left:3px solid var(--issue-colour,#b69af5);border-radius:4px}
+.issue-item.is-active{background:#172943;border-color:var(--issue-colour,#b69af5);box-shadow:0 0 0 1px var(--issue-colour,#b69af5)}
+.issue-item-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.issue-item .issue-item-heading strong{color:#f0f3f8;font-size:10px}
+.issue-category{flex:none;padding:3px 5px;color:var(--issue-colour,#b69af5);background:#ffffff0c;border-radius:3px;font-size:6px;letter-spacing:.7px}
+.category-grammar{--issue-colour:#ef7777}.category-usage{--issue-colour:#76c99a}.category-punctuation{--issue-colour:#e8bd64}.category-formatting{--issue-colour:#67c8d6}.category-clarity{--issue-colour:#72a9f5}.category-style{--issue-colour:#b69af5}.category-fiction{--issue-colour:#efa66d}.category-diction{--issue-colour:#ed8bc1}.category-structure{--issue-colour:#70c7b1}
+.issue-item .issue-detail{margin:7px 0;color:#aab9cc;font-size:9px;line-height:1.65}
+.issue-excerpt{display:block;margin:8px 0;padding:7px 8px;color:#f1d9ad!important;background:#0a1422;border-radius:3px;font-size:8px!important;line-height:1.6;overflow-wrap:anywhere}
+.issue-coaching{display:grid;gap:5px;margin-top:8px;padding:9px;background:#0c1929;border:1px solid #ffffff12;border-radius:3px}
+.issue-coaching>strong,.issue-proposed>strong{color:#9dc8fa;font-size:7px;letter-spacing:1px}.issue-coaching p{margin:0;color:#c1ccda;font-size:9px;line-height:1.65}
+.issue-proposed{display:grid;gap:5px;margin-top:4px;padding:8px;background:#14243a;border-left:2px solid var(--issue-colour,#b69af5)}.issue-proposed span{color:#f4f7fc;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.issue-coaching .issue-example-note{color:#7f91a8;font-size:8px}.issue-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.issue-actions button{padding:6px 8px;border-radius:3px;font-size:7px;letter-spacing:.5px}.issue-review{color:#b9d8ff;background:#142b47;border:1px solid #398cff55}
+.issue-apply{color:#a8e1bf;background:#123124;border:1px solid #56b77a66}.issue-dismiss{margin-left:auto;color:#c0c9d5;background:transparent;border:1px solid #ffffff24}
+.issue-applied-label{color:#86d5a4;font-size:7px;letter-spacing:.7px}.issue-item.is-active .issue-item-heading strong{color:var(--issue-colour,#b69af5)}
+@media(max-width:700px){.issue-list{max-height:390px}.issue-actions button{min-height:32px}}
