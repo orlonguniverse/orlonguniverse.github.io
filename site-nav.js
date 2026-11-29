@@ -181,7 +181,7 @@ document.addEventListener("DOMContentLoaded",()=>{
      if(mainSettings.showTheme!==false)panel.append(theme);
      if(mainSettings.showBookOnly!==false)panel.append(bookOnly);
     }
-    if(mainSettings.showStatistics!==false)panel.append(statsLink);
+    if(mainSettings.showStatistics!==false&&pathIsEnabled(statsLink.href))panel.append(statsLink);
     if(mainSettings.showSoundtrack!==false)panel.append(musicSlot);
     const enabledMenuSettings=menuSettings.filter(item=>item.enabled!==false).sort((a,b)=>(a.order??0)-(b.order??0));
     const managedMenus=enabledMenuSettings.map(item=>dropdown(item.label||(item.id==="book"?"READING":"DISCOVER"),item.id==="book"?bookItems:discoverItems));
@@ -193,7 +193,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     const savedOrder=Array.isArray(data.navigationOrder)?data.navigationOrder:[];
     const orderedIds=[...savedOrder.filter(id=>topLevel.has(id)),...fallbackOrder.filter(id=>!savedOrder.includes(id)&&topLevel.has(id))];
     const orderedElements=orderedIds.map(id=>topLevel.get(id)).filter(Boolean);
-    if(accountButton)orderedElements.push(accountButton);
+    if(accountButton&&pathIsEnabled(accountButton.dataset.accountHref||"/books/trials-of-eden/account.html"))orderedElements.push(accountButton);
     orderedElements.push(instagram);
     navLinks.replaceChildren(...orderedElements);
     // Re-check access after replaceChildren(), which removes any icons that
