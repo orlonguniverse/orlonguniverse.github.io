@@ -169,7 +169,7 @@ async function redeemStudioInvite(event){
 }
 async function loadProjectInvitations(){
  const panel=$("wsCollaborationPanel");if(!panel||!activeProject)return;
- const canManage=activeProject.owner_user_id===user?.id;
+ const canManage=activeProjectRole==="owner";
  panel.hidden=!canManage;if(!canManage)return;
  const select=$("wsInviteDocument");select.replaceChildren();const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a document…";select.append(placeholder);
  documents.forEach(doc=>{const option=document.createElement("option");option.value=doc.document_id;option.textContent=doc.title;select.append(option);});
@@ -327,7 +327,7 @@ function renderDocuments(){
   const open=document.createElement("button");open.type="button";open.className="document-item";open.setAttribute("aria-label","Open "+d.title);
   const glyph=document.createElement("span");glyph.textContent="▤";const info=document.createElement("span");info.textContent=(d.document_type==="chapter"&&d.chapter_number?"CH. "+d.chapter_number+" · ":"")+d.title;
   const small=document.createElement("small");small.textContent=countWords(docText(d)).toLocaleString()+" WORDS";info.append(small);open.append(glyph,info);open.addEventListener("click",()=>openDocument(d.document_id).catch(showError));
-  const del=document.createElement("button");del.type="button";del.className="document-delete";del.textContent="×";del.title="Delete "+d.title;del.setAttribute("aria-label","Delete "+d.title);del.addEventListener("click",()=>deleteDocument(d.document_id).catch(showError));
+  const del=document.createElement("button");del.type="button";del.className="document-delete";del.hidden=activeProject?.owner_user_id!==user?.id;del.textContent="×";del.title="Delete "+d.title;del.setAttribute("aria-label","Delete "+d.title);del.addEventListener("click",()=>deleteDocument(d.document_id).catch(showError));
   row.append(open,del);$("wsDocumentList").append(row);
  });
  populateIntelChapterOptions();
@@ -812,7 +812,7 @@ async function saveDocumentNow(expectedDocumentId){
   const {error:versionError}=await db.from("writing_studio_document_versions").insert({document_id:expectedDocumentId,owner_user_id:documentRef.owner_user_id,title:documentRef.title,content:previous,word_count:countWords(htmlToPlainText(previous))});if(versionError)throw versionError;
  }
  const payload={title,document_type:$("wsDocumentType").value,chapter_number:$("wsChapterNumber").value?Number($("wsChapterNumber").value):null,sequence_order:Number($("wsSequenceOrder").value||0),content,word_count:countWords(plain),quiz_questions,updated_at:new Date().toISOString()};
- const {data,error}=await db.from("writing_studio_documents").update(payload).eq("document_id",expectedDocumentId).select().single();if(error)throw error;
+ const {data,error}=await db.from("writing_studio_documents").update(payload).eq("document_id",expectedDocumentId).eq("updated_at",documentRef.updated_at).select().maybeSingle();if(error)throw error;if(!data)throw new Error("This document was updated by another collaborator while you were editing. Your unsaved text has been kept on screen. Copy it before refreshing, then reopen the latest version to merge the changes safely.");
  Object.assign(documentRef,data);lastSavedContent=content;
  if(activeDocument?.document_id===expectedDocumentId){
   rememberLocation(activeProject?.project_id,expectedDocumentId);$("wsQuizStatus").textContent="Quiz saved with this chapter.";documents=documents.map(d=>d.document_id===data.document_id?data:d);renderDocuments();updateEditorMetrics();status("ALL CHANGES SAVED");$("wsLastSaved").textContent="Saved "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
