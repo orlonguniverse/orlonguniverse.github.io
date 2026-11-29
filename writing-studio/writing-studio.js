@@ -410,7 +410,7 @@ function renderAiProposals(request){
   const score=document.createElement("p");score.className="ws-ai-projected-score";
   const updateScore=()=>{p.text=afterText.value;const projected=readabilityAnalysis(request.whole.slice(0,request.start)+p.text+request.whole.slice(request.end)).score;const baseline=readabilityAnalysis(request.whole).score;score.textContent="PROJECTED DOCUMENT READABILITY · "+(projected===null?"—":projected+"/100")+(baseline===null?"":" · "+(projected-baseline>=0?"+":"")+(projected-baseline)+" POINTS")+(projected!==null&&projected>=Number($("wsAiTarget").value)?" · GOAL REACHED":"");apply.disabled=!p.text.trim();};
   const controls=document.createElement("div");controls.className="ws-ai-proposal-actions";
-  const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS VERSION";apply.disabled=!p.text?.trim();apply.addEventListener("click",()=>applyAiProposal(request,p,apply).catch(showAiError));
+  const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS VERSION";apply.disabled=!p.text?.trim();apply.addEventListener("click",()=>applyAiProposal(request,p,apply).catch(err=>{apply.disabled=false;showAiError(err);}));
   const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="COPY";copy.addEventListener("click",()=>navigator.clipboard?.writeText(p.text||"").then(()=>{$("wsAiScopeHint").textContent="Proposal copied."}).catch(()=>{$("wsAiScopeHint").textContent="Clipboard unavailable."}));
   afterText.addEventListener("input",updateScore);controls.append(apply,copy);card.append(top,reason,before,after,score,controls);updateScore();host.append(card);
  });
@@ -419,7 +419,8 @@ async function applyAiProposal(request,proposal,button){
  const current=editorText();
  if(current!==request.whole){$("wsAiScopeHint").textContent="The manuscript changed after these proposals were generated. Generate fresh proposals before applying an edit.";button.disabled=true;return;}
  if(!proposal.text?.trim())return;
- if(!confirm("Replace the selected manuscript text with this AI proposal? The Studio will save the current draft to Version History first."))return;
+ const formattingWarning=request.start===0&&request.end===request.whole.length?"\\n\\nBecause this replaces the entire document, mixed bold/italic formatting inside the passage may be simplified. Paragraph breaks and your saved original will remain.":"";
+ if(!confirm("Replace the selected manuscript text with this AI proposal? The Studio will save the current draft to Version History first."+formattingWarning))return;
  button.disabled=true;button.textContent="SAVING CURRENT VERSION…";await saveDocument();
  if(editorText()!==request.whole){$("wsAiScopeHint").textContent="The manuscript changed while saving. Generate fresh proposals before applying an edit.";button.disabled=true;return;}
  const replacement=String(proposal.text).replace(/\r\n/g,"\n");
