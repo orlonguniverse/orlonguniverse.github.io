@@ -114,7 +114,7 @@ async function loadProjects(){
  if(activeProject){
   const {data:docs,error:docError}=await db.from("writing_studio_documents").select("*").eq("project_id",activeProject.project_id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});
   if(docError)throw docError;documents=docs||[];renderDocuments();renderProjects();
-  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=activeProject.description||"";$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
+  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=activeProject.description||"";$("wsProjectTypeLabel").textContent=projectTypeLabel(activeProject)+" PROJECT";
   $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";$("wsEmptyProject").hidden=documents.length>0;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
   if(resume.documentId&&documents.some(d=>d.document_id===resume.documentId)){await openDocument(resume.documentId);}
   else if(resume.view==="project"){await showProjectsHome();$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsWelcome").hidden=true;studioView="project";}
@@ -240,13 +240,16 @@ async function saveProjectContext(){
  try{const {error}=await db.from("writing_studio_projects").update({editorial_brief:$("wsEditorialBrief").value,continuity_notes:$("wsContinuityNotes").value,updated_at:new Date().toISOString()}).eq("project_id",activeProject.project_id);if(error)throw error;activeProject.editorial_brief=$("wsEditorialBrief").value;activeProject.continuity_notes=$("wsContinuityNotes").value;$("wsContextStatus").textContent="Saved · applied to project analysis";status("PROJECT GUIDANCE SAVED");runContinuity(false);}finally{b.disabled=false;}
 }
 function isAcademicProject(project){return ["academic","research"].includes(String(project?.project_type||"").toLowerCase());}
+function projectTypeLabel(project){const labels={fiction:"FICTION / MANUSCRIPT",nonfiction:"NON-FICTION / MEMOIR",academic:"ACADEMIC WRITING",research:"RESEARCH PROJECT",poetry:"POETRY",screenplay:"SCREENPLAY / SCRIPT",business:"BUSINESS / PROFESSIONAL",general:"GENERAL WRITING"};return labels[String(project?.project_type||"fiction").toLowerCase()]||"GENERAL WRITING";}
 function createDocument(){
  if(!activeProject)return;
- const academic=isAcademicProject(activeProject);
- $("wsNewDocumentTitle").value=academic?"New essay":"Chapter "+(Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1);
- $("wsNewDocumentType").value=academic?"essay":"chapter";
- $("wsNewChapterNumber").value=academic?"":String(Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1);
- $("wsNewChapterNumberLabel").hidden=academic;
+ const kind=String(activeProject.project_type||"fiction").toLowerCase(),academic=isAcademicProject(activeProject),chapter=kind==="fiction";
+ const defaults={fiction:{title:"Chapter "+(Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1),type:"chapter"},nonfiction:{title:"New section",type:"other"},academic:{title:"New essay",type:"essay"},research:{title:"New research document",type:"research"},poetry:{title:"New poem",type:"other"},screenplay:{title:"New scene",type:"other"},business:{title:"New document",type:"other"},general:{title:"New document",type:"other"}};
+ const preset=defaults[kind]||defaults.general;
+ $("wsNewDocumentTitle").value=preset.title;
+ $("wsNewDocumentType").value=preset.type;
+ $("wsNewChapterNumber").value=chapter?String(Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1):"";
+ $("wsNewChapterNumberLabel").hidden=!chapter;
  $("wsNewDocumentMessage").textContent="";
  $("wsCreateDocumentDialog").showModal();
  $("wsNewDocumentTitle").focus();$("wsNewDocumentTitle").select();
