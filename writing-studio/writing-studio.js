@@ -463,6 +463,92 @@ function runManuscriptIntelligence(){
  report.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
+function splitContextReviewChunks(text,maxLength=2300){
+ const paragraphs=String(text||"").split(/\n{2,}/),chunks=[];let current="";
+ paragraphs.forEach(paragraph=>{
+  const part=paragraph.trim();if(!part)return;
+  if(part.length>maxLength){if(current){chunks.push(current);current="";}for(let i=0;i<part.length;i+=maxLength)chunks.push(part.slice(i,i+maxLength));}
+  else if(!current)current=part;
+  else if((current+"\n\n"+part).length<=maxLength)current+="\n\n"+part;
+  else{chunks.push(current);current=part;}
+ });
+ if(current)chunks.push(current);return chunks;
+}
+function parseContextReview(raw){
+ const text=String(raw||"").trim();
+ const first=text.indexOf("{"),last=text.lastIndexOf("}");
+ if(first<0||last<=first)throw new Error("The local model did not return structured findings. Try the review again.");
+ const parsed=JSON.parse(text.slice(first,last+1));
+ return Array.isArray(parsed.findings)?parsed.findings:[];
+}
+async function runContextualManuscriptReview(){
+ if(!activeProject)throw new Error("Open a project first.");
+ if(!activeDocument)throw new Error("Open the chapter you want to review first.");
+ if(!localAiGenerator)throw new Error("Load the free local model in the AI Editorial Assistant before running a deep context review.");
+ const ordered=[...documents].sort((a,b)=>(Number(a.sequence_order)||0)-(Number(b.sequence_order)||0)||(Number(a.chapter_number)||0)-(Number(b.chapter_number)||0));
+ const currentIndex=ordered.findIndex(d=>d.document_id===activeDocument.document_id);
+ if(currentIndex<0)throw new Error("The open document could not be found in this project.");
+ const body=docText(activeDocument).trim();if(!body)throw new Error("The open chapter is empty.");
+ const chunks=splitContextReviewChunks(body),maxChunks=6,selectedChunks=chunks.slice(0,maxChunks);
+ const previous=currentIndex>0?docText(ordered[currentIndex-1]).slice(-850):"";
+ const next=currentIndex<ordered.length-1?docText(ordered[currentIndex+1]).slice(0,850):"";
+ const guide=manuscriptIntelValues();
+ const rows={characters:intelRows(guide.characters).slice(0,8),canon:intelRows(guide.canon).slice(0,10),timeline:intelRows(guide.timeline).slice(0,10),threads:intelRows(guide.threads).slice(0,8)};
+ const context=[
+  rows.characters.length?"CHARACTER DOSSIERS:\n"+rows.characters.map(x=>x.join(" | ")).join("\n"):"",
+  rows.canon.length?"ESTABLISHED CANON:\n"+rows.canon.map(x=>x.join(" | ")).join("\n"):"",
+  rows.timeline.length?"INTENDED TIMELINE:\n"+rows.timeline.map(x=>x.join(" | ")).join("\n"):"",
+  rows.threads.length?"PLOT THREADS:\n"+rows.threads.map(x=>x.join(" | ")).join("\n"):"",
+  activeProject.editorial_brief?"EDITORIAL BRIEF:\n"+String(activeProject.editorial_brief).slice(0,900):"",
+  activeProject.continuity_notes?"CONTINUITY WATCHLIST:\n"+String(activeProject.continuity_notes).slice(0,700):""
+ ].filter(Boolean).join("\n\n").slice(0,4300);
+ const report=$("wsIntelReport");report.hidden=false;
+ let host=$("wsIntelContextReport");
+ if(!host){host=document.createElement("section");host.id="wsIntelContextReport";host.className="ws-intel-section ws-intel-context-report";report.prepend(host);}
+ host.replaceChildren();
+ const heading=document.createElement("h3");heading.textContent="DEEP CONTEXT REVIEW";
+ const intro=document.createElement("p");intro.className="ws-intel-section-note";intro.textContent="Local-model review of the open chapter, using its project guide and neighbouring chapter context. Findings are hypotheses, not verdicts.";
+ const progress=document.createElement("p");progress.className="ws-intel-context-progress";progress.textContent="Preparing contextual review…";
+ host.append(heading,intro,progress);
+ const findings=[],seen=new Set(),button=$("wsRunContextual");
+ button.disabled=true;button.textContent="REVIEWING LOCALLY…";
+ try{
+  for(let i=0;i<selectedChunks.length;i++){
+   progress.textContent="Reviewing passage "+(i+1)+" of "+selectedChunks.length+" · "+findings.length+" possible findings so far…";
+   const prompt=[
+    "You are a cautious developmental editor reviewing a novel. Use only the supplied passage and project reference.",
+    "Look only for meaningful contextual concerns: character motivation or behaviour that seems unsupported or inconsistent; relationship changes without a visible bridge; a character seeming to know something before learning it; canon or timeline conflicts; plot developments lacking setup; confusing viewpoint or unclear cause and effect.",
+    "Do not flag mere stylistic preference, intentional mystery, foreshadowing, unreliable narration, flashbacks, deliberate ambiguity or unusual voice as errors. Do not invent missing scenes or assume the guide is complete.",
+    "Return JSON only: {\"findings\":[{\"category\":\"character|relationship|knowledge|canon|timeline|plot-setup|viewpoint|cause-effect\",\"title\":\"short specific title\",\"evidence\":\"exact continuous quote copied from CURRENT PASSAGE\",\"concern\":\"what may not connect or remain consistent\",\"why\":\"brief contextual reason referring to supplied guide or adjacent context\",\"possible_fix\":\"one practical option preserving author intent\",\"confidence\":\"low|medium|high\"}]}",
+    "Return at most 2 findings. If no defensible issue exists, return {\"findings\":[]}. Every evidence quote must be copied exactly from CURRENT PASSAGE. Never fabricate quotes.",
+    "PROJECT REFERENCE:\n"+(context||"No reference guide supplied."),
+    "PREVIOUS CHAPTER END (context only, not evidence):\n"+(previous||"No previous chapter supplied."),
+    "NEXT CHAPTER OPENING (context only, not evidence):\n"+(next||"No next chapter supplied."),
+    "CURRENT DOCUMENT: "+String(activeDocument.title||"Untitled chapter"),
+    "CURRENT PASSAGE ("+(i+1)+"/"+selectedChunks.length+"):\n"+selectedChunks[i]
+   ].join("\n\n");
+   const messages=[{role:"system",content:"You are an evidence-led fiction continuity editor. Be conservative. Never treat an inference as fact. Output valid JSON only."},{role:"user",content:prompt}];
+   const result=await localAiGenerator(messages,{max_new_tokens:620,do_sample:false,repetition_penalty:1.06});
+   let parsed=[];try{parsed=parseContextReview(extractLocalAiText(result));}catch(error){console.warn("Context review chunk could not be parsed",error);continue;}
+   parsed.slice(0,2).forEach(item=>{
+    const quote=String(item&&item.evidence||"").trim();
+    if(!quote||!selectedChunks[i].includes(quote))return;
+    const category=String(item.category||"context"),key=quote.toLocaleLowerCase()+"|"+category;
+    if(seen.has(key))return;seen.add(key);
+    findings.push({title:String(item.title||"Possible continuity issue"),category,evidence:quote,concern:String(item.concern||"Review this passage against the surrounding story."),why:String(item.why||""),possible_fix:String(item.possible_fix||"Compare the surrounding passages and adjust the transition if needed."),confidence:["low","medium","high"].includes(item.confidence)?item.confidence:"low"});
+   });
+  }
+  progress.textContent="Review complete · "+selectedChunks.length+" passages examined.";
+  if(chunks.length>maxChunks){const note=document.createElement("p");note.className="ws-intel-section-note";note.textContent="This chapter is longer than one review pass. The first "+maxChunks+" sections were examined; review the remaining text separately for complete coverage.";host.append(note);}
+  if(!findings.length)host.append(intelCard("No defensible contextual concerns found","REVIEW COMPLETE","The local model did not identify a concern supported by an exact quotation in the passages it examined. This is not a guarantee that the chapter is error-free."));
+  findings.forEach(item=>{
+   const detail="EVIDENCE: “"+item.evidence+"”\n\nPOSSIBLE CONCERN: "+item.concern+"\n\nCONTEXT: "+item.why+"\n\nPOSSIBLE FIX: "+item.possible_fix+"\n\nCONFIDENCE: "+item.confidence.toUpperCase()+" · Treat this as a question, not a verdict.";
+   host.append(intelCard(item.title,item.category.toUpperCase(),detail,item.confidence==="high"?"review":"info",activeDocument,item.evidence));
+  });
+  $("wsIntelStatus").textContent="Deep review complete · "+findings.length+" possible findings · "+selectedChunks.length+" passages.";
+  host.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }finally{button.disabled=false;button.textContent="✧ DEEP CONTEXT REVIEW";}
+}
 function isAcademicProject(project){return ["academic","research"].includes(String(project?.project_type||"").toLowerCase());}
 function projectTypeLabel(project){const labels={fiction:"FICTION / MANUSCRIPT",nonfiction:"NON-FICTION / MEMOIR",academic:"ACADEMIC WRITING",research:"RESEARCH PROJECT",poetry:"POETRY",screenplay:"SCREENPLAY / SCRIPT",business:"BUSINESS / PROFESSIONAL",general:"GENERAL WRITING"};return labels[String(project?.project_type||"fiction").toLowerCase()]||"GENERAL WRITING";}
 function createDocument(){
