@@ -253,11 +253,10 @@ begin
   from (
     select a.created_at,jsonb_build_object(
       'activity_id',a.activity_id,'event_type',a.event_type,'created_at',a.created_at,
-      'actor_email',u.email,'document_title',d.title,'details',a.details
+      'actor_label',case when a.actor_id=auth.uid() then 'You' else 'A collaborator' end,'document_title',d.title,'details',a.details
     ) as item
     from public.writing_studio_activity a
-    left join auth.users u on u.id=a.actor_id
-    left join public.writing_studio_documents d on d.document_id=a.document_id
+        left join public.writing_studio_documents d on d.document_id=a.document_id
     where a.project_id=p_project_id
     order by a.created_at desc limit greatest(1,least(coalesce(p_limit,30),100))
   ) x;
