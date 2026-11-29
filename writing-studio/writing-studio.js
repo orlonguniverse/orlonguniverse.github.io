@@ -108,11 +108,11 @@ function updateHomeRecent(){const host=$("wsHomeRecent");if(!host)return;host.re
 function planningPrompt(kind){const map={scene:"SCENE DEVELOPMENT\nPurpose: What changes by the end?\nPoint of view: What does the viewpoint character want?\nConflict: What stands in the way?\nTurning point: What changes the direction?\nConsequence: What is different afterward?",character:"CHARACTER DEVELOPMENT\nObjective: What does this character want?\nNeed: What do they need but refuse to admit?\nContradiction: Where do their beliefs and actions conflict?\nArc: What pressure could change them?",dialogue:"DIALOGUE PLANNING\nSpeakers: What does each person want?\nSubtext: What are they avoiding saying?\nVoice: What distinguishes their rhythm and vocabulary?\nShift: What changes during the exchange?",world:"WORLD & SETTING\nSensory anchors: What can be seen, heard, felt, smelled or tasted?\nAtmosphere: What mood does the place create?\nRules: What constraints govern this place?\nContinuity: What details must remain consistent?",academic:"ACADEMIC ARGUMENT\nClaim: What precise argument will this section establish?\nEvidence: What source or data supports it?\nAnalysis: How does the evidence support the claim?\nQualification: What limitation or counterargument matters?",revision:"REVISION PLAN\nStructure: Does every section serve a purpose?\nClarity: Where might a reader become confused?\nPace: Which passages slow or rush the experience?\nConsistency: What details must be checked across the manuscript?"};return map[kind]||"";}
 function insertPlanningPrompt(kind){const p=planningPrompt(kind),el=$("wsPlanningNotes");el.value+=(el.value.trim()?"\n\n":"")+p;el.focus();$("wsPlanningStatus").textContent="Planning framework added to your notes. Copy or save it elsewhere when finished.";}
 function initRichEditor(){
- if(!window.Quill){$("wsRichEditor").textContent="The rich-text editor could not load. Refresh the page to try again.";return;}
+ if(!window.Quill){$("wsRichEditor").hidden=true;$("wsEditorText").classList.remove("ws-legacy-buffer");$("wsEditorText").placeholder="Rich-text engine unavailable. You can still edit plain text; try refreshing to restore formatting tools.";return;}
  quill=new Quill("#wsRichEditor",{theme:"snow",placeholder:"Import or paste an existing draft here to begin revising. Your changes save automatically.",formats:["bold","italic","underline","strike","header","blockquote","list","link","align","indent"],modules:{toolbar:false,history:{delay:1000,maxStack:150,userOnly:true}}});
  quill.on("text-change",()=>{syncEditorBuffer();if(activeDocument){updateEditorMetrics();scheduleSave();scheduleAnalysis();}});
 }
-function editorHtml(){return quill?quill.getSemanticHTML():"";}
+function editorHtml(){return quill?quill.getSemanticHTML():plainTextToHtml($("wsEditorText").value);}
 function editorText(){return quill?quill.getText().replace(/\n$/,""):$("wsEditorText").value;}
 function syncEditorBuffer(){$("wsEditorText").value=editorText();}
 function escHtml(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
@@ -127,11 +127,11 @@ function cleanEditorHtml(raw){
  const clean=node=>{[...node.childNodes].forEach(child=>{if(child.nodeType===Node.COMMENT_NODE){child.remove();return;}if(child.nodeType!==Node.ELEMENT_NODE)return;const tag=child.tagName;if(!allowed.has(tag)){const frag=document.createDocumentFragment();while(child.firstChild)frag.append(child.firstChild);child.replaceWith(frag);clean(node);return;}[...child.attributes].forEach(a=>{if(tag==="A"&&a.name==="href"&&/^(https?:|mailto:)/i.test(a.value))return;child.removeAttribute(a.name);});clean(child);if(tag==="A"){child.setAttribute("rel","noopener noreferrer");child.setAttribute("target","_blank");}});};clean(parsed.body);return parsed.body.innerHTML||"<p><br></p>";
 }
 function storedContentToHtml(content){const raw=String(content||"");if(!raw.trim())return "<p><br></p>";if(/<\/?(?:p|div|h[1-6]|ul|ol|li|blockquote|strong|em|u|br|a)\b/i.test(raw))return cleanEditorHtml(raw);return plainTextToHtml(raw);}
-function loadRichContent(content){if(!quill)return;quill.clipboard.dangerouslyPasteHTML(storedContentToHtml(content),"silent");syncEditorBuffer();}
+function loadRichContent(content){if(quill){quill.clipboard.dangerouslyPasteHTML(storedContentToHtml(content),"silent");syncEditorBuffer();}else $("wsEditorText").value=htmlToPlainText(storedContentToHtml(content));}
 function htmlToPlainText(html){const parsed=new DOMParser().parseFromString(String(html||""),"text/html");parsed.querySelectorAll("p,div,h1,h2,h3,li,blockquote").forEach(el=>el.append(document.createTextNode("\n")));return (parsed.body.textContent||"").replace(/\n{3,}/g,"\n\n").trim();}
 function docText(doc){return String(doc?.content||"").trim().startsWith("<")?htmlToPlainText(doc.content):String(doc?.content||"");}
 function formatRichText(kind,button){
- if(!quill)return;quill.focus();const f=quill.getFormat();
+ if(!quill){const t=$("wsEditorText");if(kind==="bold")t.setRangeText("**"+t.value.slice(t.selectionStart,t.selectionEnd)+"**",t.selectionStart,t.selectionEnd,"select");else if(kind==="italic")t.setRangeText("*"+t.value.slice(t.selectionStart,t.selectionEnd)+"*",t.selectionStart,t.selectionEnd,"select");scheduleSave();return;}quill.focus();const f=quill.getFormat();
  if(["bold","italic","underline","strike"].includes(kind))quill.format(kind,!f[kind],"user");
  else if(kind==="heading")quill.format("header",f.header?false:2,"user");
  else if(kind==="quote")quill.format("blockquote",!f.blockquote,"user");
@@ -314,7 +314,7 @@ function replaceAll(){
  $("wsFindStatus").textContent=matches.length+" replacement(s) made.";
 }
 function applyEditorPreferences(){
- const el=$("wsRichEditor .ql-editor");if(!el)return;
+ const el=document.querySelector("#wsRichEditor .ql-editor")||$("wsEditorText");if(!el)return;
  el.style.fontFamily=$("wsFontFamily").value==="sans"?"Inter,Arial,sans-serif":$("wsFontFamily").value==="mono"?"ui-monospace,Consolas,monospace":'"Source Serif 4",Georgia,serif';
  el.style.fontSize=$("wsFontSize").value+"px";el.style.lineHeight=$("wsLineSpacing").value;
 }
