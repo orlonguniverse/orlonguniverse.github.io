@@ -378,7 +378,7 @@ function aiEditorRange(scope){
  if(scope==="chapter"){start=0;end=value.length;selected=value;}
  else if(scope==="selection"&&!selected.trim())throw new Error("Select the exact text you want the AI to edit first.");
  if(!selected.trim())throw new Error("Place your cursor inside a sentence or paragraph, or select text first.");
- if(selected.length>18000)throw new Error("This selection is too long for one AI request. Select a smaller passage (18,000 characters maximum).");
+ if(scope==="chapter"&&selected.length>18000)throw new Error("This chapter is longer than the current 18,000-character chapter-edit limit. Work through it in sections.");if(scope!=="chapter"&&selected.length>6000)throw new Error("For three complete alternatives, select a smaller passage (6,000 characters maximum). Choose Entire chapter for a single chapter-wide rewrite.");
  return {start,end,selected,whole:value};
 }
 async function runAiEdits(){
