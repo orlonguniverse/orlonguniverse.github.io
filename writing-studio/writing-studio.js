@@ -281,7 +281,7 @@ async function loadProjectCollaborationOverview(){
  if(activeProjectRole==="owner"){if(results[1].error)throw results[1].error;renderProjectCollaborators(Array.isArray(results[1].data)?results[1].data:[]);}
 }
 function activityDescription(item){
- const actor=item.actor_email||"A collaborator",doc=item.document_title?" · "+item.document_title:"";
+ const actor=item.actor_label||"A collaborator",doc=item.document_title?" · "+item.document_title:"";
  const labels={comment_added:"added a comment",suggestion_submitted:"submitted a tracked suggestion",suggestion_accepted:"accepted a tracked suggestion",suggestion_rejected:"rejected a tracked suggestion",invitation_created:"created an invitation",invitation_revoked:"revoked an invitation",member_role_changed:"changed a collaborator’s role",member_access_revoked:"revoked a collaborator’s access"};
  return {title:actor+" "+(labels[item.event_type]||"updated the project"),detail:doc,date:formatDate(item.created_at)};
 }
