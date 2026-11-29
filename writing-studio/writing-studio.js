@@ -310,7 +310,8 @@ async function createStudioInvite(event){
 
 function showError(err){console.error("Writing Studio:",err);status("ERROR");$("wsAuthMessage").textContent=err.message||"Something went wrong.";}
 async function loadProjects(){
- const {data,error}=await db.from("writing_studio_projects").select("*").order("updated_at",{ascending:false});if(error)throw error;projects=data||[];
+ // Scoped RPC returns owned projects plus projects explicitly shared with this account.
+ const {data,error}=await db.rpc("list_my_writing_studio_projects");if(error)throw error;projects=data||[];
  const resume=resumeState();
  renderProjects();
  if(resume.projectId){activeProject=projects.find(p=>p.project_id===resume.projectId)||null;}else{activeProject=null;}activeProjectRole="owner";activeDocumentRole="owner";
