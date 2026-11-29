@@ -66,6 +66,7 @@ function bind(){
  $("wsDocumentTitle").addEventListener("input",scheduleSave);$("wsDocumentType").addEventListener("change",scheduleSave);$("wsChapterNumber").addEventListener("input",scheduleSave);$("wsSequenceOrder").addEventListener("input",scheduleSave);
  $("wsEditorText").addEventListener("input",()=>{updateEditorMetrics();scheduleSave();scheduleAnalysis();});
  $("wsRunAnalysis").addEventListener("click",()=>runAnalysis(true));
+ $("wsAiGenerate").addEventListener("click",()=>runAiEdits().catch(showAiError));$("wsAiClear").addEventListener("click",clearAiResults);$("wsAiTarget").addEventListener("input",()=>{$("wsAiTargetLabel").textContent=$("wsAiTarget").value+" / 100";});$("wsAiTask").addEventListener("change",()=>{$("wsAiInstructions").placeholder=$("wsAiTask").value==="custom"?"Describe exactly what you want changed.":"Add any extra requirements, voice notes or details the AI should preserve.";});
  document.querySelectorAll("[data-analysis-jump]").forEach(button=>button.addEventListener("click",()=>{
   const target=$(button.dataset.analysisJump);if(!target)return;
   target.scrollIntoView({behavior:"smooth",block:"start"});
@@ -355,6 +356,78 @@ function issue(type,severity,detail,excerpt,start,length,replacement,category){
 }
 
 function countSyllables(word){const s=String(word||"").toLowerCase().replace(/[^a-z]/g,"");if(!s)return 1;if(s.length<=3)return 1;const cleaned=s.replace(/(?:e|es|ed)$/,"").replace(/^y/,"");return Math.max(1,(cleaned.match(/[aeiouy]+/g)||[]).length);}
+
+let lastAiRequest=null;
+function showAiError(err){console.error("Writing Studio AI:",err);$("wsAiStatus").textContent="AI REQUEST FAILED";$("wsAiScopeHint").textContent=err?.message||"The AI service could not complete this request. Check the setup instructions and try again.";status("AI EDITORIAL REQUEST FAILED");}
+function clearAiResults(){lastAiRequest=null;$("wsAiResults").innerHTML='<p class="ws-ai-empty">AI proposals will appear here with side-by-side wording, reasons and individual Apply buttons.</p>';$("wsAiStatus").textContent="READY FOR A NEW REQUEST";}
+function aiEditorRange(scope){
+ const value=editorText();if(!value.trim())throw new Error("Add manuscript text before requesting an AI edit.");
+ let start=0,end=value.length,selected="";
+ if(quill){
+  const range=quill.getSelection();
+  if(range&&range.length){start=range.index;end=range.index+range.length;selected=value.slice(start,end);}
+  else if(scope!=="chapter"){
+   const pos=range?.index??0;
+   if(scope==="paragraph"){start=value.lastIndexOf("\n",Math.max(0,pos-1))+1;const n=value.indexOf("\n",pos);end=n<0?value.length:n;}
+   else {const left=Math.max(value.lastIndexOf(".",pos-1),value.lastIndexOf("!",pos-1),value.lastIndexOf("?",pos-1),value.lastIndexOf("\n",pos-1))+1;let right=value.length;for(const ch of [".","!","?","\n"]){const n=value.indexOf(ch,pos);if(n>=0)right=Math.min(right,n+(ch==="\n"?0:1));}start=left;end=right;while(start<end&&/\s/.test(value[start]))start++;while(end>start&&/\s/.test(value[end-1]))end--;}
+   selected=value.slice(start,end);
+  }
+ }else{
+  const el=$("wsEditorText");if(el.selectionEnd>el.selectionStart){start=el.selectionStart;end=el.selectionEnd;selected=value.slice(start,end);}else if(scope!=="chapter"){const pos=el.selectionStart;if(scope==="paragraph"){start=value.lastIndexOf("\n",Math.max(0,pos-1))+1;const n=value.indexOf("\n",pos);end=n<0?value.length:n;}else{start=Math.max(value.lastIndexOf(".",pos-1),value.lastIndexOf("!",pos-1),value.lastIndexOf("?",pos-1),value.lastIndexOf("\n",pos-1))+1;let right=value.length;for(const ch of [".","!","?","\n"]){const n=value.indexOf(ch,pos);if(n>=0)right=Math.min(right,n+(ch==="\n"?0:1));}end=right;}selected=value.slice(start,end).trim();}
+ }
+ if(scope==="chapter"){start=0;end=value.length;selected=value;}
+ else if(scope==="selection"&&!selected.trim())throw new Error("Select the exact text you want the AI to edit first.");
+ if(!selected.trim())throw new Error("Place your cursor inside a sentence or paragraph, or select text first.");
+ if(selected.length>18000)throw new Error("This selection is too long for one AI request. Select a smaller passage (18,000 characters maximum).");
+ return {start,end,selected,whole:value};
+}
+async function runAiEdits(){
+ if(!activeDocument)throw new Error("Open a document before using the AI editor.");
+ const scope=$("wsAiScope").value,range=aiEditorRange(scope),task=$("wsAiTask").value;
+ const brief=$("wsAiUseBrief").checked?String(activeProject?.editorial_brief||""):"";
+ const continuity=$("wsAiProtectTerms").checked?String(activeProject?.continuity_notes||$("wsContinuityNotes").value||""):"";
+ const payload={text:range.selected,task,scope,intensity:$("wsAiIntensity").value,target_readability:Number($("wsAiTarget").value),instructions:$("wsAiInstructions").value.trim(),editorial_brief:brief,continuity_watchlist:continuity,document_title:$("wsDocumentTitle").value,project_title:activeProject?.title||"",audience:projectProfile(activeProject).audience||"",genre:projectProfile(activeProject).genre||""};
+ const button=$("wsAiGenerate");button.disabled=true;button.textContent="✧ THINKING…";$("wsAiStatus").textContent="GENERATING PROPOSALS";$("wsAiScopeHint").textContent="Reviewing "+range.selected.length.toLocaleString()+" characters. Your manuscript has not been changed.";
+ try{
+  const {data,error}=await db.functions.invoke("writing-studio-ai",{body:payload});if(error)throw new Error(error.message||"AI service request failed.");
+  if(!data||!Array.isArray(data.proposals)||!data.proposals.length)throw new Error(data?.error||"The AI returned no usable edit proposals.");
+  lastAiRequest={...range,proposals:data.proposals,createdAt:Date.now()};
+  renderAiProposals(lastAiRequest);
+  $("wsAiStatus").textContent=data.model?"AI READY · "+data.model:"AI PROPOSALS READY";
+  $("wsAiScopeHint").textContent=data.note||data.proposals.length+" alternatives generated. Choose the version that best serves the scene.";
+ }finally{button.disabled=false;button.textContent="✧ GENERATE AI EDITS";}
+}
+function renderAiProposals(request){
+ const host=$("wsAiResults");host.replaceChildren();
+ request.proposals.slice(0,4).forEach((p,index)=>{
+  const card=document.createElement("article");card.className="ws-ai-proposal";
+  const top=document.createElement("div");top.className="ws-ai-proposal-top";
+  const title=document.createElement("strong");title.textContent=p.label||("OPTION "+(index+1));
+  const tag=document.createElement("span");tag.textContent=p.focus||"EDITORIAL EDIT";top.append(title,tag);
+  const reason=document.createElement("p");reason.className="ws-ai-reason";reason.textContent=p.reason||"A possible alternative for this passage.";
+  const before=document.createElement("div");before.className="ws-ai-version";const beforeLabel=document.createElement("strong");beforeLabel.textContent="ORIGINAL";const beforeText=document.createElement("p");beforeText.textContent=request.selected;before.append(beforeLabel,beforeText);
+  const after=document.createElement("div");after.className="ws-ai-version proposed";const afterLabel=document.createElement("strong");afterLabel.textContent="AI PROPOSAL";const afterText=document.createElement("p");afterText.textContent=String(p.text||"");after.append(afterLabel,afterText);
+  const controls=document.createElement("div");controls.className="ws-ai-proposal-actions";
+  const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS VERSION";apply.disabled=!p.text?.trim();apply.addEventListener("click",()=>applyAiProposal(request,p,apply));
+  const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="COPY";copy.addEventListener("click",()=>navigator.clipboard?.writeText(p.text||"").then(()=>{$("wsAiScopeHint").textContent="Proposal copied."}).catch(()=>{$("wsAiScopeHint").textContent="Clipboard unavailable."}));
+  controls.append(apply,copy);card.append(top,reason,before,after,controls);host.append(card);
+ });
+}
+function applyAiProposal(request,proposal,button){
+ const current=editorText();
+ if(current!==request.whole){$("wsAiScopeHint").textContent="The manuscript changed after these proposals were generated. Generate fresh proposals before applying an edit.";button.disabled=true;return;}
+ if(!proposal.text?.trim())return;
+ if(!confirm("Replace the selected manuscript text with this AI proposal? Your current version will remain available through Version History."))return;
+ const replacement=String(proposal.text).replace(/\r\n/g,"\n");
+ if(quill){quill.deleteText(request.start,request.end-request.start,"user");quill.insertText(request.start,replacement,"user");quill.setSelection(request.start+replacement.length,0,"silent");}
+ else $("wsEditorText").setRangeText(replacement,request.start,request.end,"end");
+ updateEditorMetrics();scheduleSave();scheduleAnalysis();runAnalysis(false);
+ const score=readabilityAnalysis(editorText()).score;
+ $("wsAiScopeHint").textContent="Applied. Current document readability: "+(score===null?"—":score+"/100")+". You can undo in the editor or restore a previous version.";
+ $("wsAiStatus").textContent="EDIT APPLIED · SCORE "+(score??"—");
+ lastAiRequest=null;
+}
+
 function readabilityAnalysis(text){
  const tokens=words(text),sentences=[...String(text||"").matchAll(/[^.!?]+[.!?]+(?:["'”’)]*)|[^.!?]+$/g)].map(x=>({text:x[0].trim(),start:x.index+x[0].indexOf(x[0].trim())})).filter(x=>x.text);
  if(!tokens.length||!sentences.length)return {score:null,grade:null,avgSentence:0,complex:0,band:"NO TEXT",summary:"Add manuscript text to calculate readability.",actions:[],target:""};
