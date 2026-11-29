@@ -28,6 +28,17 @@ function bind(){
  $("wsRunAnalysis").addEventListener("click",()=>runAnalysis(true));$("wsRunContinuity").addEventListener("click",()=>runContinuity(true));
  $("wsHistoryButton").addEventListener("click",()=>loadVersions().catch(showError));$("wsCloseHistory").addEventListener("click",()=>$("wsHistoryDialog").close());
  $("wsExportText").addEventListener("click",exportText);
+ document.querySelectorAll("[data-format]").forEach(b=>b.addEventListener("click",()=>{const f=b.dataset.format;if(f==="bold")wrapSelection("**");else if(f==="italic")wrapSelection("*");else if(f==="underline")wrapSelection("<u>","</u>");else if(f==="heading")insertLinePrefix("## ");else if(f==="quote")insertLinePrefix("> ");else if(f==="list")insertLinePrefix("- ");}));
+ $("wsUndo").addEventListener("click",editorUndo);$("wsRedo").addEventListener("click",editorRedo);
+ $("wsFindToggle").addEventListener("click",()=>{$("wsFindPanel").hidden=!$("wsFindPanel").hidden;if(!$("wsFindPanel").hidden)$("wsFindText").focus();});
+ $("wsFindNext").addEventListener("click",findNext);$("wsReplaceOne").addEventListener("click",replaceOne);$("wsReplaceAll").addEventListener("click",replaceAll);
+ $("wsFindText").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();findNext();}});
+ $("wsFocusMode").addEventListener("click",()=>{$("wsShell")?.classList.toggle("focus-mode");document.querySelector(".ws-shell").classList.toggle("focus-mode");$("wsFocusMode").textContent=document.querySelector(".ws-shell").classList.contains("focus-mode")?"✕ EXIT FOCUS":"◉ FOCUS MODE";});
+ ["wsFontFamily","wsFontSize","wsLineSpacing"].forEach(id=>$(id).addEventListener("input",applyEditorPreferences));
+ $("wsImportFile").addEventListener("change",e=>importDocument(e.target.files?.[0]).catch(showError).finally(()=>e.target.value=""));
+ $("wsExportDocx").addEventListener("click",()=>exportDocx().catch(showError));$("wsExportMarkdown").addEventListener("click",exportMarkdown);$("wsExportPdf").addEventListener("click",exportPdf);
+ $("wsEditorText").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="b"){e.preventDefault();wrapSelection("**");}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="i"){e.preventDefault();wrapSelection("*");}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){e.preventDefault();$("wsFindPanel").hidden=false;$("wsFindText").focus();}else if(e.key==="Tab"){e.preventDefault();const el=e.currentTarget;el.setRangeText("    ",el.selectionStart,el.selectionEnd,"end");scheduleSave();}});
+
  document.querySelectorAll("[data-insight]").forEach(button=>button.addEventListener("click",()=>showInsight(button.dataset.insight)));
  window.addEventListener("beforeunload",e=>{if(hasPendingDocumentChanges()){e.preventDefault();e.returnValue="";}});
 }
@@ -91,7 +102,7 @@ async function openDocument(id){
  activeDocument=documents.find(d=>d.document_id===id);if(!activeDocument)return;
  $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=activeDocument.title;$("wsDocumentType").value=activeDocument.document_type;$("wsChapterNumber").value=activeDocument.chapter_number??"";$("wsSequenceOrder").value=activeDocument.sequence_order??0;$("wsEditorText").value=activeDocument.content||"";lastSavedContent=$("wsEditorText").value;
- $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();updateEditorMetrics();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
+ $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
 async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;$("wsEditor").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
@@ -153,6 +164,71 @@ async function restoreVersion(v){
  $("wsEditorText").value=v.content;$("wsDocumentTitle").value=v.title;lastSavedContent="";await saveDocument();$("wsHistoryDialog").close();runAnalysis(false);status("PREVIOUS VERSION RESTORED");
 }
 function exportText(){if(!activeDocument)return;const blob=new Blob([$("wsEditorText").value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(($("wsDocumentTitle").value||"document").replace(/[^a-z0-9-_ ]/gi,"").trim()||"document")+".txt";a.click();URL.revokeObjectURL(url);}
+
+function wrapSelection(before,after=before){
+ const el=$("wsEditorText"),start=el.selectionStart,end=el.selectionEnd,value=el.value,selected=value.slice(start,end);
+ const replacement=before+selected+after;el.setRangeText(replacement,start,end,"select");el.focus();scheduleSave();updateEditorMetrics();scheduleAnalysis();
+}
+function insertLinePrefix(prefix){
+ const el=$("wsEditorText"),start=el.selectionStart,end=el.selectionEnd,value=el.value,lineStart=value.lastIndexOf("\n",start-1)+1;
+ const selected=value.slice(lineStart,end);const lines=selected.split("\n").map(line=>prefix+line.replace(/^\s*(?:[-*+]\s+|>\s+|#{1,3}\s+)/,""));
+ el.setRangeText(lines.join("\n"),lineStart,end,"select");el.focus();scheduleSave();updateEditorMetrics();scheduleAnalysis();
+}
+function editorUndo(){document.execCommand("undo");$("wsEditorText").focus();}
+function editorRedo(){document.execCommand("redo");$("wsEditorText").focus();}
+function findNext(){
+ const el=$("wsEditorText"),needle=$("wsFindText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
+ const value=el.value,from=el.selectionEnd;let at=value.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase(),from);
+ if(at<0)at=value.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase(),0);
+ if(at<0){$("wsFindStatus").textContent="No match found.";return;}
+ el.focus();el.setSelectionRange(at,at+needle.length);$("wsFindStatus").textContent="Match selected · "+(at+1)+" of "+value.length+" characters";
+}
+function replaceOne(){
+ const el=$("wsEditorText"),needle=$("wsFindText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
+ if(el.selectionEnd>el.selectionStart&&el.value.slice(el.selectionStart,el.selectionEnd).toLocaleLowerCase()===needle.toLocaleLowerCase())el.setRangeText($("wsReplaceText").value,el.selectionStart,el.selectionEnd,"end");
+ else{findNext();if(el.selectionEnd>el.selectionStart)el.setRangeText($("wsReplaceText").value,el.selectionStart,el.selectionEnd,"end");}
+ scheduleSave();updateEditorMetrics();scheduleAnalysis();
+}
+function replaceAll(){
+ const el=$("wsEditorText"),needle=$("wsFindText").value;if(!needle){$("wsFindStatus").textContent="Enter text to find.";return;}
+ const escaped=needle.replace(/[.*+?^${}()|[\]\\]/g,"\\function showInsight(name){"),regex=new RegExp(escaped,"gi"),matches=el.value.match(regex)||[];
+ if(!matches.length){$("wsFindStatus").textContent="No matches found.";return;}
+ el.value=el.value.replace(regex,$("wsReplaceText").value);$("wsFindStatus").textContent=matches.length+" replacement(s) made.";
+ scheduleSave();updateEditorMetrics();scheduleAnalysis();
+}
+function applyEditorPreferences(){
+ const el=$("wsEditorText");if(!el)return;
+ el.style.fontFamily=$("wsFontFamily").value==="sans"?"Inter,Arial,sans-serif":$("wsFontFamily").value==="mono"?"ui-monospace,Consolas,monospace":'"Source Serif 4",Georgia,serif';
+ el.style.fontSize=$("wsFontSize").value+"px";el.style.lineHeight=$("wsLineSpacing").value;
+}
+async function importDocument(file){
+ if(!file||!activeDocument)return;let content="";
+ if(/\.docx$/i.test(file.name)){
+  if(!window.mammoth)throw new Error("The Word import component did not load. Check your connection and try again.");
+  const result=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});content=result.value||"";
+ }else content=await file.text();
+ if(!content.trim())throw new Error("No readable text was found in that file.");
+ if($("wsEditorText").value.trim()&&!confirm("Replace the current document with the imported text? The existing draft will be preserved in version history."))return;
+ $("wsEditorText").value=content;$("wsDocumentTitle").value=$("wsDocumentTitle").value||file.name.replace(/\.[^.]+$/,"");
+ lastSavedContent="";updateEditorMetrics();await saveDocument();runAnalysis(false);status("DOCUMENT IMPORTED AND SAVED");
+}
+async function exportDocx(){
+ if(!activeDocument)return;if(!window.docx)throw new Error("The Word export component did not load. Check your connection and try again.");
+ const {Document,Paragraph,TextRun,Packer,HeadingLevel}=window.docx;
+ const lines=$("wsEditorText").value.split(/\r?\n/),children=lines.map(line=>{
+  const heading=line.match(/^(#{1,3})\s+(.*)$/);
+  if(heading)return new Paragraph({text:heading[2],heading:heading[1].length===1?HeadingLevel.HEADING_1:heading[1].length===2?HeadingLevel.HEADING_2:HeadingLevel.HEADING_3,spacing:{after:180}});
+  if(/^>\s?/.test(line))return new Paragraph({text:line.replace(/^>\s?/,""),indent:{left:500},border:{left:{style:"single",size:12,color:"7CA8D8",space:8}}});
+  return new Paragraph({children:[new TextRun(line)],spacing:{after:110,line:360}});
+ });
+ const doc=new Document({sections:[{properties:{page:{margin:{top:1440,right:1440,bottom:1440,left:1440}}},children:[new Paragraph({text:$("wsDocumentTitle").value||"Untitled document",heading:HeadingLevel.TITLE,spacing:{after:360}}),...children]}]});
+ const blob=await Packer.toBlob(doc);downloadBlob(blob,safeFilename()+".docx");
+}
+function safeFilename(){return ($("wsDocumentTitle").value||"document").replace(/[^a-z0-9-_ ]/gi,"").trim().replace(/\s+/g,"-")||"document";}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportMarkdown(){if(!activeDocument)return;downloadBlob(new Blob([$("wsEditorText").value],{type:"text/markdown;charset=utf-8"}),safeFilename()+".md");}
+function exportPdf(){if(!activeDocument)return;window.print();}
+
 function showInsight(name){document.querySelectorAll("[data-insight]").forEach(b=>b.classList.toggle("active",b.dataset.insight===name));$("wsAnalysisPanel").hidden=name!=="analysis";$("wsHistoryPanel").hidden=name!=="history";}
 document.addEventListener("DOMContentLoaded",()=>init().catch(showError));
 })();
