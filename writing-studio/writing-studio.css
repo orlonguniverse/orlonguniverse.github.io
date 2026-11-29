@@ -277,3 +277,26 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 /* 8I.5g — editorial marks are rendered inside the actual Quill manuscript surface. */
 #wsRichEditor .ql-editor .ql-bg-highlight{border-radius:3px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;outline:1px solid rgba(35,55,80,.14)}
 #wsRichEditor .ql-editor .ql-bg-highlight:hover{filter:saturate(1.15);box-shadow:0 1px 4px rgba(20,35,55,.2)}
+
+/* 8I.5h — interactive manuscript suggestion popover and structured project profile */
+.ws-highlight-popover{position:fixed;z-index:99999;width:min(390px,calc(100vw - 28px));max-height:min(70vh,620px);overflow:auto;padding:15px;background:#101d30;color:#e8eef7;border:1px solid #5d8fc8;box-shadow:0 16px 48px #0009;border-radius:8px}
+.ws-highlight-popover-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:9px;border-bottom:1px solid #ffffff20}
+.ws-highlight-popover-top strong{color:#9dc8ff;font-size:9px;letter-spacing:1.4px}
+.ws-highlight-popover-top button{border:0;background:transparent;color:#dce8f7;font-size:22px;line-height:1}
+.ws-highlight-popover-item{padding:10px 0;border-bottom:1px solid #ffffff20}
+.ws-highlight-popover-item h4{margin:0 0 7px;color:#f0d4a2;font-size:11px}
+.ws-highlight-popover-item p{margin:6px 0;color:#c2cede;font-size:10px;line-height:1.65}
+.ws-highlight-popover-item .ws-highlight-popover-fix{color:#d9e8fa}
+.ws-highlight-popover-item .ws-highlight-popover-lens{color:#9db4d0;font-style:italic}
+.ws-highlight-popover-proposal{margin:9px 0;padding:10px;background:#192b43;border-left:2px solid #83b8f2}
+.ws-highlight-popover-proposal strong{font-size:8px;letter-spacing:1px;color:#9dc8ff}
+.ws-highlight-popover-proposal p{margin:5px 0 0;color:#f0f4fa}
+.ws-highlight-popover .issue-apply,.ws-highlight-open-analysis{width:100%;margin-top:8px;padding:9px;border:1px solid #5d8fc8;background:#193a5e;color:#eaf4ff;font-size:9px;letter-spacing:.8px}
+.ws-highlight-open-analysis{background:transparent;color:#a9cfff}
+.ws-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.ws-profile-intro{grid-column:1/-1;margin:0 0 12px;color:var(--ws-blue2);font-size:9px;letter-spacing:1.2px}
+.ws-profile-intro small{display:block;margin-top:6px;color:var(--ws-muted);font-size:10px;letter-spacing:0;line-height:1.6}
+.ws-dialog select{display:block;width:100%;margin-top:7px;padding:11px;color:var(--ws-text);background:#0a1220;border:1px solid var(--ws-line);font-size:10px;letter-spacing:0}
+.ws-dialog select:focus{border-color:var(--ws-blue);outline:none}
+.ws-profile-help{display:block;margin:3px 0 15px;color:var(--ws-muted);font-size:9px;line-height:1.6}
+@media(max-width:600px){.ws-profile-grid{grid-template-columns:1fr}.ws-highlight-popover{left:10px!important;width:calc(100vw - 20px)}}
