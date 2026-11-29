@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Reading Statistics | The Trials of Eden</title>
+<title>Account & Statistics | The Trials of Eden</title>
 <meta name="description" content="Your personal reading progress and activity in The Trials of Eden Reading Room.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +19,7 @@ label{display:block;margin:14px 0 6px;color:var(--muted);font-size:11px}input{wi
 .section-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.empty{padding:15px;background:var(--surface2);color:var(--muted);font-size:11px}
 footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:10px;line-height:2}
 @media(max-width:700px){.topbar{flex-direction:column}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:40px 14px 65px}.panel{padding:18px}}
-.profile-picture-editor{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}.account-avatar{width:104px;height:104px;flex:0 0 104px;border-radius:50%;object-fit:cover;border:2px solid var(--blue);background:var(--surface2)}.profile-picture-fields{flex:1;min-width:220px}.profile-picture-fields label{display:block;margin-bottom:8px;color:var(--blue-light);font-size:10px;letter-spacing:1px}.profile-picture-fields input{display:block;width:100%;color:var(--text);font-size:12px}.profile-picture-fields button{margin-top:12px}@media(max-width:560px){.profile-picture-editor{flex-direction:column}}
+.username-editor{max-width:520px}.username-editor .primary{width:auto;padding:12px 20px}.username-editor input{max-width:520px}.profile-picture-editor{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}.account-avatar{width:104px;height:104px;flex:0 0 104px;border-radius:50%;object-fit:cover;border:2px solid var(--blue);background:var(--surface2)}.profile-picture-fields{flex:1;min-width:220px}.profile-picture-fields label{display:block;margin-bottom:8px;color:var(--blue-light);font-size:10px;letter-spacing:1px}.profile-picture-fields input{display:block;width:100%;color:var(--text);font-size:12px}.profile-picture-fields button{margin-top:12px}@media(max-width:560px){.profile-picture-editor{flex-direction:column}.username-editor .primary{width:100%}}
 
 .card-collection-summary{margin:0 0 16px;color:var(--blue-light);font-size:11px;letter-spacing:1px}
 .card-category-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
@@ -226,12 +226,12 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
     <a href="index.html#chapter">READING ROOM</a>
     <a href="../../events.html">EVENTS</a>
     <button type="button" id="openAccountButton" class="nav-account-button" data-account-target="#dashboard" data-account-href="account.html" data-site-feature="reading-room.reader-account">SIGN IN</button>
-    <a href="#dashboard">MY STATISTICS</a>
+    <a href="#dashboard">ACCOUNT & STATISTICS</a>
   </div>
 </nav>
 <main>
 <section class="reader-first-callout" aria-label="New reader guidance"><div><strong>NEW TO ORLONG?</strong><p>The book is the best place to begin. You can read the story first, then return here to manage your profile and reading activity.</p></div><a href="/books/trials-of-eden/">GO TO THE READING ROOM</a></section>
-<header class="page-heading"><p class="eyebrow">YOUR PERSONAL READING PROFILE</p><h1>MY READING STATISTICS</h1><p>Track the chapters you've marked complete, your reactions, your comments and your contribution to the reader community.</p></header>
+<header class="page-heading"><p class="eyebrow">YOUR READER ACCOUNT</p><h1>ACCOUNT & STATISTICS</h1><p>Your reading progress and account settings, together in one place.</p></header>
 <section class="panel" aria-labelledby="earlyAccessRouteHeading">
 <h2 id="earlyAccessRouteHeading">EARLY ACCESS</h2>
 <p class="muted">Visiting the Early Access programme? You can open its private page here. You'll need to sign in and have an active invitation to enter.</p>
@@ -259,18 +259,35 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 <section class="panel dashboard-overview" id="overviewPanel" aria-labelledby="overviewHeading">
 <div class="section-row"><div><p class="eyebrow">WELCOME BACK</p><h2 id="profileName">READER</h2></div><button class="secondary" id="signOutButton" type="button">SIGN OUT</button></div>
 <p class="muted">Your personal activity at a glance. These figures reflect activity saved securely to your account.</p>
-<div class="account-menu-grid" aria-label="Your account sections">
-<a class="account-menu-card" href="#accountSection"><span class="account-menu-kicker">01 · ACCOUNT</span><strong>My Profile</strong><small>Personal details and special access</small></a>
-<a class="account-menu-card" href="#readingSection"><span class="account-menu-kicker">02 · READING</span><strong>Reading Progress</strong><small>Chapters and chapter challenges</small></a>
-<a class="account-menu-card" href="#communitySection"><span class="account-menu-kicker">03 · COMMUNITY</span><strong>My Community</strong><small>Reactions, comments and preferences</small></a>
-<a class="account-menu-card" href="#collectionSection"><span class="account-menu-kicker">04 · COLLECTION</span><strong>My Collection</strong><small>Cards, achievements and trading</small></a>
-</div>
+<nav class="dashboard-jump-links" aria-label="Account navigation"><a href="#readingSection">READING STATISTICS</a><a href="#accountSection">ACCOUNT SETTINGS</a></nav>
 <div class="stats-category-grid" id="personalStats"></div>
 </section>
 
-<details class="account-section" id="accountSection" open><summary><span class="account-section-number">01</span><span class="account-section-heading"><strong>MY PROFILE</strong><small>Manage your account and unlock special access</small></span><span class="account-section-chevron">+</span></summary><div class="account-section-content"><section class="panel" aria-labelledby="accessCodeHeading">
+<details class="account-section" id="accountSection" open>
+<summary><span class="account-section-number">01</span><span class="account-section-heading"><strong>ACCOUNT SETTINGS</strong><small>Update your public name, profile and access</small></span><span class="account-section-chevron">+</span></summary>
+<div class="account-section-content">
+<section class="panel" aria-labelledby="usernameHeading">
+<h2 id="usernameHeading">YOUR USERNAME</h2>
+<p class="muted">This is the name shown across Orlong Universe, including your reader profile and community activity. Changing it does not change your email address or sign-in details.</p>
+<form id="displayNameForm" class="username-editor">
+<label for="accountDisplayName">DISPLAY NAME</label>
+<input id="accountDisplayName" type="text" maxlength="40" minlength="1" autocomplete="nickname" required placeholder="Your username">
+<button class="primary" id="saveDisplayNameButton" type="submit">SAVE USERNAME</button>
+<p id="displayNameMessage" class="muted" role="status" aria-live="polite"></p>
+</form>
+</section>
+<section class="panel profile-picture-panel" id="profilePicturePanel" aria-labelledby="profilePictureHeading">
+<h2 id="profilePictureHeading">PROFILE PICTURE</h2><div class="profile-picture-editor">
+<img id="accountAvatarPreview" class="account-avatar" src="" alt="Your profile picture" hidden>
+<div class="profile-picture-fields"><label for="accountAvatarInput">CHOOSE A PROFILE PICTURE</label>
+<input id="accountAvatarInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+<p class="muted">Choose a JPG, PNG, WebP or GIF image up to 2 MB. GIFs are saved as a still image. Your picture appears beside your public discussion comments and Trading Post activity.</p>
+<button class="primary" id="uploadAvatarButton" type="button">EDIT & SAVE PROFILE PICTURE</button>
+<p id="avatarUploadMessage" class="muted" role="status" aria-live="polite"></p></div></div>
+</section>
+<section class="panel" aria-labelledby="accessCodeHeading">
 <h2 id="accessCodeHeading">SPECIAL ACCESS</h2>
-<p class="muted">Have an Orlong access code? Enter it here while signed in to unlock exclusive experiences. Access granted to your account remains yours even after the code expires.</p>
+<p class="muted">Redeem an Orlong access code or manage invitations linked to your account. Existing permissions remain yours even after an access code expires.</p>
 <label for="accessCodeInput">ACCESS CODE</label>
 <input id="accessCodeInput" type="text" maxlength="100" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter your access code">
 <button class="primary" id="redeemAccessCodeButton" type="button">REDEEM ACCESS CODE</button>
@@ -278,12 +295,12 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 <div id="readerAccessGrantList" class="reader-access-grants" aria-live="polite"></div>
 <div class="writing-studio-invitations" style="margin-top:1rem">
 <h3>YOUR WRITING STUDIO INVITATIONS</h3>
-<p class="muted">View the projects and documents shared with you. If an invitation is revoked, its access is removed and you can dismiss the notice below.</p>
+<p class="muted">View the projects and documents shared with you. Revoked invitations can be dismissed here.</p>
 <div id="myWritingStudioInvitations" aria-live="polite"><p class="muted">Loading your invitations…</p></div>
 </div>
 <div class="panel" id="writingStudioInviteRedeem" style="margin-top:1rem">
 <h3>WRITING STUDIO INVITATION</h3>
-<p class="muted">Have a private invitation from an Orlong moderator? Redeem it here. Your account will receive access only to the specific project or document you were invited to.</p>
+<p class="muted">Have a private invitation from an Orlong moderator? Redeem it here. Your account receives access only to the project or document you were invited to.</p>
 <label for="writingStudioInviteCode">INVITATION CODE</label>
 <input id="writingStudioInviteCode" type="text" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter your private Studio invitation">
 <button class="primary" id="redeemWritingStudioInviteButton" type="button">REDEEM STUDIO INVITATION</button>
@@ -299,89 +316,22 @@ footer{padding:35px 20px;border-top:1px solid var(--border);text-align:center;co
 <div class="founding-reader-actions"><button class="primary" id="foundingReaderOptIn" type="button">SHOW MY NAME PUBLICLY</button><button class="secondary" id="foundingReaderOptOut" type="button">HIDE MY NAME</button></div>
 </div>
 <p class="muted"><a href="../../founding-readers/">VIEW THE FOUNDING READERS ACKNOWLEDGEMENTS →</a></p>
-</section><section class="panel profile-picture-panel" id="profilePicturePanel" aria-labelledby="profilePictureHeading">
-<h2 id="profilePictureHeading">YOUR PROFILE</h2><div class="profile-picture-editor">
-<img id="accountAvatarPreview" class="account-avatar" src="" alt="Your profile picture" hidden>
-<div class="profile-picture-fields"><label for="accountAvatarInput">PROFILE PICTURE</label>
-<input id="accountAvatarInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-<p class="muted">Choose a JPG, PNG, WebP or GIF image up to 2 MB. GIFs are saved as a still image. Your picture will appear beside your public discussion comments and Trading Post activity.</p>
-<button class="primary" id="uploadAvatarButton" type="button">EDIT & SAVE PROFILE PICTURE</button>
-<p id="avatarUploadMessage" class="muted" role="status" aria-live="polite"></p></div></div></section>
+</section>
+</div></details>
 <dialog id="avatarCropDialog" class="avatar-crop-dialog" aria-labelledby="avatarCropHeading">
- <div class="avatar-crop-content">
-  <p class="eyebrow">PROFILE PICTURE</p><h2 id="avatarCropHeading">ADJUST YOUR IMAGE</h2>
-  <p class="muted">Drag the image to reposition it. Use the slider to zoom in or out. The circle shows exactly what readers will see.</p>
-  <div class="avatar-crop-stage"><canvas id="avatarCropCanvas" width="320" height="320" aria-label="Profile picture crop preview"></canvas><span class="avatar-crop-guide" aria-hidden="true"></span></div>
-  <label for="avatarCropZoom">ZOOM</label><input id="avatarCropZoom" type="range" min="1" max="3" step="0.01" value="1">
-  <div class="avatar-crop-actions"><button type="button" class="secondary" id="cancelAvatarCrop">CANCEL</button><button type="button" class="primary" id="saveAvatarCrop">SAVE PROFILE PICTURE</button></div>
-  <p id="avatarCropMessage" class="muted" role="status" aria-live="polite"></p>
- </div>
+<div class="avatar-crop-content">
+<p class="eyebrow">PROFILE PICTURE</p><h2 id="avatarCropHeading">ADJUST YOUR IMAGE</h2>
+<p class="muted">Drag the image to reposition it. Use the slider to zoom in or out. The circle shows exactly what readers will see.</p>
+<div class="avatar-crop-stage"><canvas id="avatarCropCanvas" width="320" height="320" aria-label="Profile picture crop preview"></canvas><span class="avatar-crop-guide" aria-hidden="true"></span></div>
+<label for="avatarCropZoom">ZOOM</label><input id="avatarCropZoom" type="range" min="1" max="3" step="0.01" value="1">
+<div class="avatar-crop-actions"><button type="button" class="secondary" id="cancelAvatarCrop">CANCEL</button><button type="button" class="primary" id="saveAvatarCrop">SAVE PROFILE PICTURE</button></div>
+<p id="avatarCropMessage" class="muted" role="status" aria-live="polite"></p>
+</div>
 </dialog>
-</div></details>
-<details class="account-section" id="readingSection" open><summary><span class="account-section-number">02</span><span class="account-section-heading"><strong>READING</strong><small>Your progress through The Trials of Eden</small></span><span class="account-section-chevron">+</span></summary><div class="account-section-content"><section class="panel" id="readingProgressPanel" data-site-feature="reading-room.statistics"><h2>YOUR READING PROGRESS</h2><p class="muted">Your progress is measured against chapters currently released in the Reading Room. You can mark or unmark any released chapter below.</p><div class="progress-caption" id="progressSummary">Loading your progress...</div><div class="progress-track" id="accountProgressTrack" role="progressbar" aria-label="Released chapters completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="accountProgressFill"></div></div><div class="activity-list" id="releasedChapterProgress"></div></section>
+<details class="account-section" id="readingSection" open><summary><span class="account-section-number">02</span><span class="account-section-heading"><strong>READING STATISTICS</strong><small>Your progress through The Trials of Eden</small></span><span class="account-section-chevron">+</span></summary><div class="account-section-content"><section class="panel" id="readingProgressPanel" data-site-feature="reading-room.statistics"><h2>YOUR READING PROGRESS</h2><p class="muted">Your progress is measured against chapters currently released in the Reading Room. You can mark or unmark any released chapter below.</p><div class="progress-caption" id="progressSummary">Loading your progress...</div><div class="progress-track" id="accountProgressTrack" role="progressbar" aria-label="Released chapters completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="accountProgressFill"></div></div><div class="activity-list" id="releasedChapterProgress"></div></section>
 <details class="account-subsection" data-site-feature="reading-room.achievements"><summary><span>CHAPTER CHALLENGES</span><small>Review your submitted quiz attempts</small><b aria-hidden="true">+</b></summary><section class="panel" id="challengeStatsPanel" data-site-feature="reading-room.achievements"><h2>YOUR CHAPTER CHALLENGES</h2><p class="muted">Every submitted quiz attempt is recorded separately and cannot be edited after submission.</p><div class="activity-list" id="quizAttemptList"></div></section></details>
-</div></details>
-<details class="account-section" id="communitySection"><summary><span class="account-section-number">03</span><span class="account-section-heading"><strong>COMMUNITY</strong><small>Your conversations and reader activity</small></span><span class="account-section-chevron">+</span></summary><div class="account-section-content"><section class="panel" id="communityStatsPanel" data-site-feature="reading-room.discussions"><h2>YOUR CHAPTER REACTIONS</h2><p class="muted">Your current saved reaction for each chapter. Change or remove a reaction whenever you like.</p><div class="activity-list" id="reactionList"></div></section>
-<details class="account-subsection" data-site-feature="reading-room.discussions"><summary><span>REACTION BREAKDOWN</span><small>See the reactions you've used most often</small><b aria-hidden="true">+</b></summary><section class="panel" id="reactionBreakdownPanel" data-site-feature="reading-room.discussions"><h2>YOUR REACTION BREAKDOWN</h2><p class="muted">A summary of the reactions you've used across chapters.</p><div id="reactionBreakdown"></div></section></details>
-<details class="account-subsection" data-site-feature="reading-room.discussions"><summary><span>MY COMMENTS</span><small>Review comment status and submissions</small><b aria-hidden="true">+</b></summary><section class="panel" id="commentsPanel" data-site-feature="reading-room.discussions"><h2>YOUR COMMENTS</h2><p class="muted">Your submissions, including whether each one is awaiting review, approved or hidden.</p><div class="activity-list" id="commentList"></div></section></details>
-<details class="account-subsection" data-site-feature="reading-room.feedback"><summary><span>CONTENT PREFERENCES</span><small>See the topics you've selected</small><b aria-hidden="true">+</b></summary><section class="panel" id="preferencesPanel" data-site-feature="reading-room.feedback"><h2>YOUR CONTENT PREFERENCES</h2><p class="muted">The topics you've selected when telling us what you'd like to see more of.</p><div id="preferenceList"></div></section></details>
-</section></div></details>
-<details class="account-section" id="collectionSection" data-site-feature="cards.collection"><summary><span class="account-section-number">04</span><span class="account-section-heading"><strong>COLLECTION</strong><small>Your cards, milestones and trades</small></span><span class="account-section-chevron">+</span></summary><div class="account-section-content"><section class="panel" id="cardCollectionPanel" data-site-feature="cards.collection" aria-labelledby="cardCollectionHeading">
-<h2 id="cardCollectionHeading">YOUR CARD COLLECTION</h2>
-<p class="muted">Every card you've earned is kept here. Duplicate copies are counted separately and remain yours.</p>
-<p id="cardCollectionSummary" class="card-collection-summary" aria-live="polite">Loading your collection...</p>
-<div id="cardCategoryFilters" class="card-category-filters" aria-label="Filter cards by category"></div>
-<div id="cardCollectionGrid" class="card-collection-grid"><div class="empty">Loading your cards...</div></div>
-<dialog id="cardDetailDialog" class="card-detail-dialog" aria-labelledby="cardDetailName">
-<button type="button" id="closeCardDetail" class="card-detail-close" aria-label="Close card details">×</button>
-<div class="card-detail-layout">
-<div class="card-detail-art-wrap"><img id="cardDetailArtwork" class="card-detail-art" alt=""></div>
-<div class="card-detail-information">
-<p id="cardDetailNumber" class="owned-card-number"></p>
-<h3 id="cardDetailName"></h3>
-<p id="cardDetailMeta" class="owned-card-meta"></p>
-<p id="cardDetailDescription" class="card-detail-description"></p>
-<p id="cardDetailCopies" class="owned-card-count"></p>
-<p class="card-detail-note">This card is part of your personal collection. Its ownership remains securely linked to your account.</p>
-</div>
-</div>
-</dialog>
-</section>
-<details class="account-subsection" data-site-feature="reading-room.achievements"><summary><span>ACHIEVEMENTS</span><small>Review milestones and progress</small><b aria-hidden="true">+</b></summary><section class="panel" id="achievementsPanel" data-site-feature="reading-room.achievements" aria-labelledby="achievementHeading"><h2 id="achievementHeading">YOUR ACHIEVEMENTS</h2><p class="muted">Milestones are unlocked automatically as you read, participate and collect. Your progress is private to your account.</p><p id="achievementSummary" class="card-collection-summary" aria-live="polite">Loading your achievements...</p><div id="achievementGrid" class="activity-list"><div class="empty">Loading achievements...</div></div></section></details>
-<details class="account-subsection" data-site-feature="cards.trading"><summary><span>THE TRADING POST</span><small>Manage collection visibility and trade offers</small><b aria-hidden="true">+</b></summary><section class="panel" id="tradingPost" data-site-feature="cards.trading" aria-labelledby="tradingPostHeading">
-<h2 id="tradingPostHeading">THE TRADING POST</h2>
-<p class="muted">Choose whether to share your collection, browse readers who have opted in, and make fair card-for-card offers. Your cards remain yours until a trade is accepted.</p>
-<div class="trade-visibility-row"><div><strong>PUBLIC COLLECTION</strong><p class="muted">When enabled, other signed-in readers can view your card collection and make trade offers. Your reading activity and achievements remain private.</p></div><label class="trade-toggle-label"><input type="checkbox" id="publicCollectionToggle"> <span>MAKE MY BINDER PUBLIC</span></label></div>
-<p class="muted">The full Xantheon marketplace now lives in <a href="../../explore-eden/?tab=trading">Explore Eden → Trading Post</a>, including card listings, direct purchases, multi-card offers, Xanth negotiations and counter-offers. This account area remains available for your existing trade controls.</p>
-<p id="tradeStatus" class="muted" role="status" aria-live="polite">Loading Trading Post...</p>
-<div class="trade-subsection"><h3>READER COLLECTIONS</h3><div id="publicCollectionDirectory" class="trade-list"><div class="empty">Loading public collections...</div></div></div>
-<div class="trade-subsection"><h3>YOUR TRADE OFFERS</h3><div id="myTradeOffers" class="trade-list"><div class="empty">Loading trade offers...</div></div></div>
-</section></details>
-</div></details>
-<details class="account-section account-admin-section" id="administrationSection"><summary><span class="account-section-number">05</span><span class="account-section-heading"><strong>ADMINISTRATION</strong><small>Moderator tools and access-code management</small></span><span class="account-section-chevron">+</span></summary><div class="account-section-content"><section class="panel" id="accessCodeAdminPanel" aria-labelledby="accessCodeAdminHeading" hidden>
-<h2 id="accessCodeAdminHeading">ACCESS CODE ADMINISTRATION</h2>
-<p class="muted">Create reusable promotional codes. Access permissions are permanent for each reader who successfully redeems a code, even after that code expires.</p>
-<details class="admin-form-disclosure"><summary>CREATE A NEW ACCESS CODE</summary><div class="admin-form-fields">
-<label for="accessCampaignLabel">CAMPAIGN NAME</label>
-<input id="accessCampaignLabel" type="text" maxlength="100" placeholder="e.g. Founding Readers — 2026">
-<label for="accessCampaignCustomCode">CUSTOM ACCESS CODE (OPTIONAL)</label>
-<input id="accessCampaignCustomCode" type="text" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. EDEN2026">
-<p class="muted">Use 6–40 letters or numbers. Leave blank to generate a random code.</p>
-<label for="accessCampaignKeys">ACCESS PERMISSIONS (COMMA-SEPARATED)</label>
-<input id="accessCampaignKeys" type="text" placeholder="e.g. early_access, event:launch">
-<label for="accessCampaignExpiry">CODE EXPIRY (OPTIONAL · YOUR LOCAL TIME)</label>
-<input id="accessCampaignExpiry" type="datetime-local">
-<p class="muted">Leave blank for a code that does not expire.</p>
-<label for="accessCampaignLimit">MAXIMUM REDEMPTIONS (OPTIONAL)</label>
-<input id="accessCampaignLimit" type="number" min="1" step="1" placeholder="Leave blank for unlimited">
-<button class="primary" id="createAccessCodeButton" type="button">CREATE ACCESS CODE</button>
-<p id="createAccessCodeMessage" class="muted" role="status" aria-live="polite">Only moderator accounts can create access codes.</p>
-</div></details>
-<div class="created-access-code-row"><code id="createdAccessCode" hidden></code><button id="copyCreatedAccessCode" class="secondary" type="button">COPY CODE</button></div>
-<div class="access-code-history"><h3>PREVIOUS ACCESS CODES</h3><p class="muted">Review every campaign, its redemption history and current status. Unused codes can be permanently deleted. Codes already redeemed can be disabled, but their existing reader permissions remain intact.</p><div id="accessCodeCampaignList" aria-live="polite"><p class="muted">Loading access-code history…</p></div></div>
-</section>
 </div></details>
 </section></main>
 <footer>THE TRIALS OF EDEN · CREATED BY CALLUM MACANN<br><a href="contents.html">Return to book contents</a></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../site-nav.js?v=9b-account-navigation"></script><script src="chapters.js"></script><script src="book-structure.js?v=stage-8c1"></script><script src="account.js?v=reader-auth-easier-flow-1"></script><script src="../../early-access/early-access-tracker.js?v=stage-4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../site-nav.js?v=9b-account-navigation"></script><script src="chapters.js"></script><script src="book-structure.js?v=stage-8c1"></script><script src="account.js?v=account-statistics-username-1"></script><script src="../../early-access/early-access-tracker.js?v=stage-4"></script>
 </body></html>
