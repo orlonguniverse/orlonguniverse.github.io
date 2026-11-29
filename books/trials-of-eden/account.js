@@ -22,6 +22,9 @@ function setMode(mode){
  accountById("nameField").hidden=!creating;
  accountById("password").autocomplete=creating?"new-password":"current-password";
  accountById("password").placeholder=creating?"At least 8 characters":"Your password";
+ document.querySelector('label[for="password"]').childNodes[0].textContent=creating?"Create a password":"Your password";
+ accountById("authMessage").dataset.state="";
+ accountById("authMessage").textContent=creating?"No payment or subscription required. Your reading activity is private to your account.":"Use the email address and password you registered with. Your existing account and saved progress are waiting for you.";
  accountById("authHeading").textContent=creating?"WELCOME TO THE READING ROOM":"WELCOME BACK";
  accountById("authIntro").textContent=creating
   ?"Create a free account to read, save your progress and join the community. It only takes a moment."
