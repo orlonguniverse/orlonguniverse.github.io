@@ -367,7 +367,7 @@ function runAnalysis(show=true){
   if(it.excerpt){const ex=document.createElement("small");ex.className="issue-excerpt";ex.textContent="IN YOUR TEXT: "+it.excerpt;row.append(ex);}
   const coach=document.createElement("div");coach.className="issue-coaching";
   const ct=document.createElement("strong");ct.textContent="HOW TO IMPROVE IT";
-  const cp=document.createElement("p");cp.textContent=it.improvement||improvementForIssue(it);coach.append(ct,cp);
+  const cp=document.createElement("p");cp.textContent=it.improvement||improvementForIssue(it);coach.append(ct,cp);const readerProfile=String(activeProject?.description||"").trim();if(readerProfile){const lens=document.createElement("p");lens.className="issue-reader-lens";lens.textContent="Reader lens: "+readerProfile.slice(0,220);coach.append(lens);}
   if(it.replacement!==null){const proposal=document.createElement("div");proposal.className="issue-proposed";const label=document.createElement("strong");label.textContent="POSSIBLE REWRITE";const value=document.createElement("span");value.textContent=it.replacement||"(Remove this wording)";proposal.append(label,value);coach.append(proposal);}
   else {const note=document.createElement("p");note.className="issue-example-note";note.textContent="No automatic rewrite is offered here because the best wording depends on your intended meaning and voice. Use the guidance above to shape a revision.";coach.append(note);}
   row.append(coach);
@@ -378,14 +378,18 @@ function runAnalysis(show=true){
   row.append(actions);list.append(row);
  });
  const restore=$("wsRestoreDismissed");if(restore){restore.hidden=!dismissed.length;restore.textContent=dismissed.length?"RESTORE "+dismissed.length+" DISMISSED":"";}
+ const context=$("wsAnalysisContext");if(context){const subject=String(activeProject?.description||"").trim(),brief=String(activeProject?.editorial_brief||"").trim();context.hidden=!(subject||brief);context.replaceChildren();if(subject||brief){const label=document.createElement("strong");label.textContent="YOUR READER & PURPOSE PROFILE";const copy=document.createElement("p");copy.textContent=[subject,brief].filter(Boolean).join(" · ");context.append(label,copy);}}
  applyEditorialHighlights(visible);
  if(show)status("ANALYSIS COMPLETE · "+visible.length+" SUGGESTIONS");return {issues,wordCount:allWords.length,sentences:sentences.length,readability};
 }
 let editorialHighlightRanges=[];
-function clearEditorialHighlights(){if(!quill||!editorialHighlightRanges.length)return;quill.formatText(0,Math.max(0,quill.getLength()-1),"background",false,"silent");editorialHighlightRanges=[];}
+function clearEditorialHighlights(){if(!quill)return;quill.formatText(0,Math.max(0,quill.getLength()-1),"background",false,"silent");editorialHighlightRanges=[];}
 function applyEditorialHighlights(issues){
  if(!quill)return;clearEditorialHighlights();
- issues.filter(x=>x.start!==null&&x.length>0).forEach(it=>{const start=Math.max(0,Math.min(it.start,quill.getLength()-1)),length=Math.min(it.length,quill.getLength()-1-start);if(!length)return;const palette={grammar:"#ef7777",usage:"#76c99a",punctuation:"#e8bd64",formatting:"#67c8d6",clarity:"#72a9f5",style:"#b69af5",fiction:"#efa66d",diction:"#ed8bc1",structure:"#70c7b1"};quill.formatText(start,length,"background",(palette[it.category]||palette.style)+"33","silent");editorialHighlightRanges.push({start,length});});
+ /* Solid pastel colours avoid alpha-hex values that Quill can sanitise or fail to render consistently. */
+ const palette={grammar:"#ffd5d5",usage:"#d8f3df",punctuation:"#ffedc2",formatting:"#d3f3f6",clarity:"#d8e8ff",style:"#eadfff",fiction:"#ffe2ca",diction:"#f9dcec",structure:"#d5f1e9"};
+ const max=quill.getLength()-1;
+ issues.filter(x=>x.start!==null&&x.length>0).forEach(it=>{const start=Math.max(0,Math.min(it.start,max)),length=Math.min(it.length,max-start);if(!length)return;quill.formatText(start,length,"background",palette[it.category]||palette.style,"silent");editorialHighlightRanges.push({start,length,category:it.category});});
 }
 function reviewIssue(it,row){
  if(!quill||it.start===null)return;const length=Math.min(it.length,Math.max(0,quill.getLength()-1-it.start));
