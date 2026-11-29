@@ -770,9 +770,17 @@ if (sizeControl) sizeControl.addEventListener("input", event => applyReaderSize(
 
 // The script is loaded after the HTML controls, so they can be connected here.
 setReadingWidgetState();
-const bookOnlyPreference = localStorage.getItem("orlongBookOnlyMode") === "true" || localStorage.getItem("edenBookOnlyMode") === "true";
+const requestedBookOnlyMode = new URLSearchParams(window.location.search).get("bookOnly") === "1";
+const bookOnlyPreference = requestedBookOnlyMode || localStorage.getItem("orlongBookOnlyMode") === "true" || localStorage.getItem("edenBookOnlyMode") === "true";
 toggleBookOnlyMode(bookOnlyPreference);
-if (bookOnlyPreference) localStorage.setItem("orlongBookOnlyMode","true");
+if (bookOnlyPreference) {
+  localStorage.setItem("orlongBookOnlyMode","true");
+  localStorage.setItem("edenBookOnlyMode","true");
+}
+// Remove the one-time URL flag after applying it, leaving a clean chapter URL.
+if (requestedBookOnlyMode) {
+  window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+}
 setFocusMode(localStorage.getItem("edenFocusMode") === "true");
 
 const pinButton = document.getElementById("pinReadingWidget");
