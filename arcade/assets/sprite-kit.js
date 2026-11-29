@@ -19,7 +19,7 @@ const raw={
 const CUSTOM_STORE="orlong_custom_sprites_v1";
 function customAll(){try{return JSON.parse(localStorage.getItem(CUSTOM_STORE)||"{}");}catch(e){return {};}}
 function asset(id){return raw[id]||customAll()[id]||null;}
-function draw(ctx,id,x,y,size=32,options={}){const a=asset(id);if(!a)return;const px=size/16;ctx.save();a.rows.forEach((row,ry)=>[...row].forEach((ch,cx)=>{const col=a.palette[ch];if(col){const dx=Math.round(x+cx*px),dy=Math.round(y+ry*px),pw=Math.ceil(px);ctx.fillStyle=col;ctx.fillRect(dx,dy,pw,pw);if(options.tint){ctx.globalAlpha=.22;ctx.fillStyle=options.tint;ctx.fillRect(dx,dy,pw,pw);ctx.globalAlpha=1;}}}));ctx.restore();}
+function draw(ctx,id,x,y,size=32,options={}){const a=asset(id);if(!a)return;const gridW=a.rows[0]?.length||16,gridH=a.rows.length||16,px=size/gridW,py=size/gridH;ctx.save();a.rows.forEach((row,ry)=>[...row].forEach((ch,cx)=>{const col=a.palette[ch];if(col){const dx=Math.round(x+cx*px),dy=Math.round(y+ry*py),pw=Math.ceil(px),ph=Math.ceil(py);ctx.fillStyle=col;ctx.fillRect(dx,dy,pw,ph);if(options.tint){ctx.globalAlpha=.22;ctx.fillStyle=options.tint;ctx.fillRect(dx,dy,pw,ph);ctx.globalAlpha=1;}}}));ctx.restore();}
 function list(){return Object.entries(raw).map(([id,a])=>({id,label:a.label,kind:a.kind}));}
 function get(id){return raw[id]||null;}
 window.OrlongSpriteKit=Object.freeze({draw,list,get,version:"1.0.0"});
