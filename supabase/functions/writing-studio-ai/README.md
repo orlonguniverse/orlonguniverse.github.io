@@ -6,7 +6,7 @@ The Writing Studio no longer calls the `writing-studio-ai` Supabase Edge Functio
 
 - No OpenAI API key is required.
 - No paid AI API, hosted inference endpoint, API credits, or Supabase AI function is used.
-- Model files are downloaded from the public Hugging Face model repository and cached by the browser.
+- Model files are downloaded from the public Hugging Face model repository and cached by the browser. The selected quantized model file is roughly 483 MB for q4f16 or 786 MB for q4, before small tokenizer/runtime files.
 - Text generation runs on the user's device using WebGPU when available, with a WASM/CPU fallback.
 - Manuscript passages supplied to the local editor are not sent to Hugging Face, OpenAI, or a model inference server. The browser does need internet access to download the library and model files on first use.
 - Browser cache deletion may require the model to be downloaded again.
