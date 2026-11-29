@@ -273,3 +273,7 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 /* 8I.5f — clear, readable in-manuscript issue marks, colour-matched to analysis categories. */
 #wsRichEditor .ql-editor span[style*="background-color"]{border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 2px;outline:1px solid rgba(35,55,80,.12);outline-offset:0}
 #wsRichEditor .ql-editor span[style*="background-color"]:hover{filter:saturate(1.12);box-shadow:0 1px 4px rgba(20,35,55,.18)}
+
+/* 8I.5g — editorial marks are rendered inside the actual Quill manuscript surface. */
+#wsRichEditor .ql-editor .ql-bg-highlight{border-radius:3px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;outline:1px solid rgba(35,55,80,.14)}
+#wsRichEditor .ql-editor .ql-bg-highlight:hover{filter:saturate(1.15);box-shadow:0 1px 4px rgba(20,35,55,.2)}
