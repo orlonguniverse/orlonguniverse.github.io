@@ -452,48 +452,21 @@ function getIssueContext(text,it){
  return {start:actualStart,length:Math.max(1,actualEnd-actualStart),before:sentence.slice(0,targetStart),target:sentence.slice(targetStart,targetEnd),after:sentence.slice(targetEnd)};
 }
 function buildSpecificProposal(it,text){
+ const type=String(it.type||"").toLowerCase(),current=text.slice(it.start??0,(it.start??0)+(it.length||0));
  if(it.replacement!==null){
-  const current=text.slice(it.start,it.start+it.length);
-  return {replacement:it.replacement,preview:it.replacement===""?"Remove “"+current+"” from this sentence.": "Replace “"+current+"” with “"+it.replacement+"”."};
+  const replacement=it.replacement;
+  if(/passive construction/.test(type))return {replacement,preview:"Rewrite the sentence with the named actor first: “"+replacement+"”."};
+  if(/very long|multi-clause/.test(type))return {replacement,preview:"Split the sentence into these two sentences: “"+replacement+"”"};
+  if(/familiar phrase/.test(type))return {replacement,preview:replacement?"Replace “"+current+"” with “"+replacement+"” to express the same idea more directly.":"Remove “"+current+"”; the sentence makes its point without this introductory phrase."};
+  if(/indirect verb/.test(type))return {replacement,preview:"Replace “"+current+"” with “"+replacement+"” to state the action directly."};
+  if(replacement==="")return {replacement,preview:"Remove “"+current+"” from this sentence."};
+  return {replacement,preview:"Change “"+current+"” to “"+replacement+"”."};
  }
- const current=text.slice(it.start??0,(it.start??0)+(it.length||0)),type=(it.type||"").toLowerCase(),context=getIssueContext(text,it);
- if(it.start===null){
-  if(/adverb density/.test(type))return {replacement:null,preview:"Review each listed -ly word. Where it only repeats the verb, replace the verb phrase with one precise verb (for example, “walked slowly” → “strolled”). Keep adverbs that add real meaning or voice."};
-  if(/short paragraphs/.test(type))return {replacement:null,preview:"If this is not an intentional dramatic beat, merge the short paragraph with the paragraph immediately before it."};
-  return {replacement:null,preview:"Review the listed examples in their surrounding sentences and revise only where the wording weakens clarity, meaning or rhythm."};
+ if(/comma splice/.test(type))return {replacement:";",start:it.start,length:1,preview:"Replace the comma between these independent clauses with a semicolon: “"+text.slice(it.start,it.start+it.length)+"”. The alternative is to make them two sentences."};
+ if(/adverbial dialogue tag/.test(type)){
+  const replacement=current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly|quickly|slowly)\b/i,"");
+  if(replacement!==current)return {replacement,start:it.start,length:it.length,preview:"Change “"+current+"” to “"+replacement+"”. This keeps the dialogue and speaker while removing only the tag adverb."};
  }
- if(/comma splice/.test(type))return {replacement:";",start:it.start,length:1,preview:"Replace the comma joining these clauses with a semicolon; alternatively, split them into two sentences."};
- if(/cliché|familiar phrase/.test(type)){
-  const alternatives={"time stood still":"The seconds stretched thin.","at the end of the day":"When everything else fell away","once in a blue moon":"Only on the rarest nights","a heart of gold":"a kindness that never asked to be noticed","the calm before the storm":"the uneasy quiet before everything changed","light at the end of the tunnel":"a thin line of light ahead","needless to say":"(remove this phrase)"};
-  const fix=alternatives[current.toLowerCase()]||"a concrete image specific to this moment";
-  return {replacement:fix==="(remove this phrase)"?"":fix,preview:fix==="(remove this phrase)"?"Remove “"+current+"”; the sentence already carries the meaning.":"Replace “"+current+"” with “"+fix+"”."};
- }
- if(/very long|long sentence|multi-clause/.test(type)&&context){
-  const sentence=text.slice(context.start,context.start+context.length),match=sentence.match(/,\s+(and|but|so|yet|which|while|because|although)\s+/i);
-  if(match){const at=match.index;const before=sentence.slice(0,at).replace(/[\s,]+$/,"");const after=sentence.slice(at+match[0].length);const replacement=before+". "+after.charAt(0).toUpperCase()+after.slice(1);return {replacement,start:context.start,length:context.length,preview:"Split this at the clause break: “"+replacement+"”"};}
-  return {replacement:null,preview:"Try splitting after the first complete action or idea. Keep the second clause as a new sentence, beginning with its subject."};
- }
- if(/passive voice/.test(type)){
-  const sentence=context?text.slice(context.start,context.start+context.length):current;
-  const m=sentence.match(/\b([A-Z][\w'-]*)\s+(was|were|is|are)\s+([\w'-]+ed)\s+by\s+([A-Z][\w'-]*)\b/);
-  if(m){const replacement=sentence.replace(m[0],m[4]+" "+m[3].replace(/ed$/,"")+" "+m[1]);return {replacement,start:context.start,length:context.length,preview:"Try the active version: “"+replacement+"”"};}
-  return {replacement:null,preview:"Name the person or thing doing the action, then put that actor first. Example: “The gate was opened by Maya” → “Maya opened the gate.”"};
- }
- if(/filter|telling verb/.test(type)){
-  const replacement=current.replace(/^(I|he|she|they|we)\s+(saw|see|heard|hear|noticed|notice|realized|realised|felt|feel)\s+/i,"");
-  if(replacement!==current&&replacement)return {replacement,preview:"Try removing the filter phrase: “"+replacement+"”"};
-  return {replacement:"",preview:"Remove “"+current+"” and rewrite the sentence so the action or sensation is experienced directly."};
- }
- if(/adverbial dialogue tag/.test(type)){const replacement=current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly|quickly|slowly)\b/i,"");return {replacement,start:it.start,length:it.length,preview:"Change “"+current+"” to “"+replacement+"”. This keeps the spoken line and speaker while removing only the tag adverb."};}
- if(/dialogue tag/.test(type))return {replacement:current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly)\b/i,""),preview:"Remove the explanatory adverb from this dialogue tag; let the dialogue or a physical action carry the emotion."};
- if(/repeated sentence opening/.test(type)){const first=(current.match(/^\s*\S+/)||[""])[0];return {replacement:null,preview:"This sentence repeats the opening “"+first+"”. Try beginning it with “A moment later,” or lead with the character’s action instead."};}
- if(/nearby word echo/.test(type)){
-  const synonyms={looked:"glanced",walked:"moved",said:"replied",quickly:"swiftly",dark:"shadowed",bright:"brilliant",small:"little",large:"vast",turned:"twisted",smiled:"grinned"};
-  const fix=synonyms[current.toLowerCase()];return {replacement:fix||null,preview:fix?"Replace “"+current+"” with “"+fix+"” if the meaning fits.":"Replace the second “"+current+"” with a more precise verb or noun that describes the action in this specific moment."};
- }
- if(/adverbial dialogue tag/.test(type)){const replacement=current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly|quickly|slowly)\b/i,"");return {replacement,start:it.start,length:it.length,preview:"Try removing the explanatory adverb: “"+current+"” → “"+replacement+"”. Add a physical action only if the scene needs it."};}
- if(/comma|punctuation/.test(type))return {replacement:";",preview:"Try a semicolon here to connect the two closely related clauses."};
- if(/repeated word/.test(type))return {replacement:"",preview:"Remove the second occurrence of “"+current+"”."};
  return {replacement:null,preview:"No safe, context-independent replacement is available for this pattern."};
 }
 function reviewIssue(it,row){
