@@ -390,10 +390,15 @@ function runManuscriptIntelligence(){
   const name=row[0];if(!name)return;
   const aliases=[name,...String(row[6]||"").split(",").map(x=>x.trim()).filter(Boolean)];
   const appearances=bodies.filter(x=>aliases.some(alias=>x.lower.includes(alias.toLocaleLowerCase())));
-  [["Physical details",row[7]],["Relationships",row[8]],["Voice guidance",row[5]]].forEach(([label,value])=>{
+  [["Motivation",row[2]],["Conflict",row[3]],["Character development",row[4]],["Physical details",row[7]],["Relationships",row[8]],["Voice guidance",row[5]]].forEach(([label,value])=>{
    const terms=String(value||"").split(/[;,]/).map(x=>x.trim()).filter(x=>x.length>3);if(!terms.length)return;
    const absent=appearances.filter(doc=>!terms.some(term=>doc.lower.includes(term.toLocaleLowerCase())));
    if(absent.length){review++;characterContinuity.append(intelCard(name+" · "+label,"POSSIBLE CHANGE TO REVIEW","Recorded "+label.toLocaleLowerCase()+" wording was not found verbatim in "+absent.slice(0,5).map(x=>x.doc.title).join(", ")+". This is not proof of a contradiction. Possible fix: compare the relevant passages and update the guide if the change is intentional, or add a precise continuity anchor if it is not.","review"));}
+  });
+  appearances.forEach(entry=>{
+   const quotes=[...entry.body.matchAll(/[“"]([^”"]{8,220})[”"]/g)];
+   const attributed=quotes.filter(match=>{const before=entry.body.slice(Math.max(0,match.index-100),match.index).toLocaleLowerCase(),after=entry.body.slice(match.index+match[0].length,match.index+match[0].length+100).toLocaleLowerCase();return aliases.some(alias=>before.includes(alias.toLocaleLowerCase())||after.includes(alias.toLocaleLowerCase()));}).slice(0,2);
+   attributed.forEach(match=>characterContinuity.append(intelCard(name+" · dialogue sample","VOICE EVIDENCE · "+entry.doc.title,"“"+match[1].trim()+"” Compare this line with the character's other dialogue to review vocabulary, rhythm and emotional register.","info",entry.doc,match[1].trim())));
   });
   const knowledge=String(row[9]||"").trim(),reveal=String(row[10]||"").trim();
   if(knowledge&&reveal){
