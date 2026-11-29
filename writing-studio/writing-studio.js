@@ -26,10 +26,13 @@ function bind(){
  $("wsSignOut").addEventListener("click",()=>db.auth.signOut());
  $("wsHomeButton").addEventListener("click",()=>showStudioHome().catch(showError));
  const studioLogo=document.querySelector(".topbar .logo");if(studioLogo)studioLogo.addEventListener("click",e=>{e.preventDefault();showStudioHome().catch(showError);});
- $("wsChooseRevise").addEventListener("click",()=>showProjectsHome());
+ $("wsChooseRevise").addEventListener("click",()=>showProjectsHome().catch(showError));
+ $("wsProjectsNew").addEventListener("click",()=>openProjectDialog());
+ $("wsProjectsBack").addEventListener("click",()=>showStudioHome().catch(showError));
  $("wsChoosePlan").addEventListener("click",()=>showPlanningView());
  $("wsPlanningHome").addEventListener("click",()=>showStudioHome().catch(showError));
- $("wsPlanningProjects").addEventListener("click",()=>showProjectsHome());
+ $("wsPlanningProjects").addEventListener("click",()=>showProjectsHome().catch(showError));
+ $("wsSavePlanningDocument").addEventListener("click",()=>savePlanningDocument().catch(showError));
  $("wsCopyPlanningNotes").addEventListener("click",()=>{const v=$("wsPlanningNotes").value;if(!v.trim()){$("wsPlanningStatus").textContent="Add some notes first.";return;}navigator.clipboard?.writeText(v).then(()=>$("wsPlanningStatus").textContent="Planning notes copied.").catch(()=>$("wsPlanningStatus").textContent="Clipboard unavailable; select and copy your notes manually.");});
  document.querySelectorAll("[data-plan-prompt]").forEach(b=>b.addEventListener("click",()=>insertPlanningPrompt(b.dataset.planPrompt)));$("wsSignOutDenied").addEventListener("click",()=>db.auth.signOut());
  ["wsNewProject","wsWelcomeNewProject"].forEach(id=>$(id).addEventListener("click",()=>openProjectDialog()));
@@ -52,7 +55,7 @@ function bind(){
  $("wsSaveQuiz").addEventListener("click",()=>saveDocument().then(()=>$("wsQuizStatus").textContent="Quiz saved with this chapter.").catch(showError));
  [1,2,3].flatMap(n=>["wsQuizQ"+n,...[1,2,3,4].flatMap(k=>["wsQuizQ"+n+"O"+k,"wsQuizQ"+n+"C"+k])]).forEach(id=>$(id).addEventListener("input",()=>{$("wsQuizStatus").textContent="Unsaved quiz changes…";scheduleSave();}));
 
- document.querySelectorAll("[data-format]").forEach(b=>b.addEventListener("click",()=>{const f=b.dataset.format;if(f==="bold")wrapSelection("**");else if(f==="italic")wrapSelection("*");else if(f==="underline")wrapSelection("<u>","</u>");else if(f==="heading")insertLinePrefix("## ");else if(f==="quote")insertLinePrefix("> ");else if(f==="list")insertLinePrefix("- ");}));
+ document.querySelectorAll("[data-format]").forEach(b=>{b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",()=>formatRichText(b.dataset.format,b));});
  $("wsUndo").addEventListener("click",editorUndo);$("wsRedo").addEventListener("click",editorRedo);
  $("wsFindToggle").addEventListener("click",()=>{$("wsFindPanel").hidden=!$("wsFindPanel").hidden;if(!$("wsFindPanel").hidden)$("wsFindText").focus();});
  $("wsFindNext").addEventListener("click",findNext);$("wsReplaceOne").addEventListener("click",replaceOne);$("wsReplaceAll").addEventListener("click",replaceAll);
@@ -91,13 +94,15 @@ async function loadProjects(){
  if(!activeProject)renderDocuments();
  updateHomeRecent();
  if(!activeProject&&projects.length===0){$("wsWelcomeNewProject").textContent="CREATE YOUR FIRST PROJECT";}
- if(resume.view==="planning")showPlanningView();
- else if(resume.view!=="document"&&resume.view!=="project"&&resume.view!=="planning"){showStudioHome();}
+ if(resume.view==="planning")await showPlanningView();
+ else if(resume.view==="projects")await showProjectsHome();
+ else if(resume.view==="project"&&activeProject){$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsWelcome").hidden=true;studioView="project";}
+ else if(resume.view!=="document"&&resume.view!=="project"&&resume.view!=="planning"){await showStudioHome();}
  status("PRIVATE WORKSPACE · READY");
 }
-function showProjectsHome(){studioView="projects";$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsEditor").hidden=true;$("wsProjectView").hidden=true;renderProjects();rememberLocation(activeProject?.project_id||null,null,"projects");}
-async function showStudioHome(){if(hasPendingDocumentChanges())await saveDocument();studioView="home";activeDocument=null;$("wsEditor").hidden=true;$("wsProjectView").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=false;$("wsNewDocument").disabled=true;renderProjects();updateHomeRecent();rememberLocation(activeProject?.project_id||null,null,"home");status("WRITING STUDIO HOME");}
-function showPlanningView(){if(hasPendingDocumentChanges())saveDocument().catch(showError);studioView="planning";$("wsWelcome").hidden=true;$("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsPlanningView").hidden=false;rememberLocation(activeProject?.project_id||null,null,"planning");}
+async function showProjectsHome(){if(hasPendingDocumentChanges())await saveDocument();studioView="projects";$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsEditor").hidden=true;$("wsProjectView").hidden=true;$("wsProjectsBrowser").hidden=false;$("wsNewDocument").disabled=true;renderProjects();renderProjectCards();rememberLocation(activeProject?.project_id||null,null,"projects");status("CHOOSE A PROJECT TO REVISE");}
+async function showStudioHome(){if(hasPendingDocumentChanges())await saveDocument();studioView="home";activeDocument=null;$("wsEditor").hidden=true;$("wsProjectView").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsWelcome").hidden=false;$("wsNewDocument").disabled=true;renderProjects();updateHomeRecent();rememberLocation(activeProject?.project_id||null,null,"home");status("WRITING STUDIO HOME");}
+async function showPlanningView(){if(hasPendingDocumentChanges())await saveDocument();studioView="planning";$("wsWelcome").hidden=true;$("wsProjectView").hidden=true;$("wsEditor").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsPlanningView").hidden=false;renderPlanningProjects();rememberLocation(activeProject?.project_id||null,null,"planning");status("PLANNING & DEVELOPMENT");}
 function updateHomeRecent(){const host=$("wsHomeRecent");if(!host)return;host.replaceChildren();if(!projects.length)return;const label=document.createElement("p");label.className="eyebrow";label.textContent="RECENT PROJECTS";host.append(label);projects.slice(0,4).forEach(p=>{const b=document.createElement("button");b.type="button";b.textContent=p.title;b.addEventListener("click",()=>selectProject(p.project_id).catch(showError));host.append(b);});}
 function planningPrompt(kind){const map={scene:"SCENE DEVELOPMENT\nPurpose: What changes by the end?\nPoint of view: What does the viewpoint character want?\nConflict: What stands in the way?\nTurning point: What changes the direction?\nConsequence: What is different afterward?",character:"CHARACTER DEVELOPMENT\nObjective: What does this character want?\nNeed: What do they need but refuse to admit?\nContradiction: Where do their beliefs and actions conflict?\nArc: What pressure could change them?",dialogue:"DIALOGUE PLANNING\nSpeakers: What does each person want?\nSubtext: What are they avoiding saying?\nVoice: What distinguishes their rhythm and vocabulary?\nShift: What changes during the exchange?",world:"WORLD & SETTING\nSensory anchors: What can be seen, heard, felt, smelled or tasted?\nAtmosphere: What mood does the place create?\nRules: What constraints govern this place?\nContinuity: What details must remain consistent?",academic:"ACADEMIC ARGUMENT\nClaim: What precise argument will this section establish?\nEvidence: What source or data supports it?\nAnalysis: How does the evidence support the claim?\nQualification: What limitation or counterargument matters?",revision:"REVISION PLAN\nStructure: Does every section serve a purpose?\nClarity: Where might a reader become confused?\nPace: Which passages slow or rush the experience?\nConsistency: What details must be checked across the manuscript?"};return map[kind]||"";}
 function insertPlanningPrompt(kind){const p=planningPrompt(kind),el=$("wsPlanningNotes");el.value+=(el.value.trim()?"\n\n":"")+p;el.focus();$("wsPlanningStatus").textContent="Planning framework added to your notes. Copy or save it elsewhere when finished.";}
@@ -135,6 +140,17 @@ function formatRichText(kind,button){
  button?.setAttribute("aria-pressed",String(Boolean(quill.getFormat()[kind])));
 }
 
+function renderProjectCards(){
+ const host=$("wsProjectCards");host.replaceChildren();
+ if(!projects.length){const empty=document.createElement("div");empty.className="ws-projects-empty";empty.innerHTML="<h3>YOUR WORKSPACE IS READY</h3><p>You haven't created a project yet. Start with a manuscript, academic or research project. Then add chapters and documents to revise.</p><button type='button' class='primary' id='wsProjectsEmptyNew'>＋ CREATE YOUR FIRST PROJECT</button>";host.append(empty);$("wsProjectsEmptyNew").addEventListener("click",()=>openProjectDialog());return;}
+ projects.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="ws-project-card";b.innerHTML="<span class='project-card-type'>"+esc(p.project_type||"fiction").toUpperCase()+" PROJECT</span><strong>"+esc(p.title)+"</strong><small>"+esc(p.description||"Open this project to review its chapters, essays and research.")+"</small><small>Open project to view its documents</small><span class='workflow-cta'>OPEN PROJECT →</span>";b.addEventListener("click",()=>selectProject(p.project_id).catch(showError));host.append(b);});
+}
+function renderPlanningProjects(){const s=$("wsPlanningProjectSelect"),old=s.value;s.replaceChildren();const first=document.createElement("option");first.value="";first.textContent="Choose a project…";s.append(first);projects.forEach(p=>{const o=document.createElement("option");o.value=p.project_id;o.textContent=p.title;s.append(o);});s.value=activeProject?.project_id||old||"";}
+async function savePlanningDocument(){
+ const notes=$("wsPlanningNotes").value.trim(),projectId=$("wsPlanningProjectSelect").value;if(!notes){$("wsPlanningStatus").textContent="Add some planning notes first.";return;}if(!projectId){$("wsPlanningStatus").textContent="Choose a project before saving.";return;}
+ const p=projects.find(x=>x.project_id===projectId);const {data,error}=await db.from("writing_studio_documents").insert({project_id:projectId,owner_user_id:user.id,title:"Planning Notes — "+new Date().toLocaleDateString(),document_type:"notes",chapter_number:null,sequence_order:0,content:plainTextToHtml(notes),word_count:countWords(notes)}).select().single();if(error)throw error;
+ $("wsPlanningStatus").textContent="Saved to "+p.title+". Opening your new project document…";await selectProject(projectId);await openDocument(data.document_id);
+}
 function renderProjects(){
  $("wsProjectCount").textContent=projects.length;$("wsProjectList").replaceChildren();
  if(!projects.length){const p=document.createElement("p");p.className="muted";p.textContent="No projects yet.";$("wsProjectList").append(p);return;}
@@ -151,7 +167,7 @@ async function selectProject(id){
  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=activeProject.description||"";$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
  $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();
- $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
+ $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
  studioView="project";rememberLocation(activeProject.project_id,null,"project");status("PROJECT READY");
 }
 function renderDocuments(){
@@ -200,11 +216,11 @@ async function createDocumentNow(){
 async function openDocument(id){
  if(hasPendingDocumentChanges())await saveDocument();
  activeDocument=documents.find(d=>d.document_id===id);if(!activeDocument)return;studioView="document";
- $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
+ $("wsProjectView").hidden=true;$("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsEditor").hidden=false;$("wsNewDocument").disabled=false;
  $("wsDocumentTitle").value=activeDocument.title;$("wsDocumentType").value=activeDocument.document_type;$("wsChapterNumber").value=activeDocument.chapter_number??"";$("wsSequenceOrder").value=activeDocument.sequence_order??0;$("wsEditorText").value=activeDocument.content||"";lastSavedContent=$("wsEditorText").value;
  $("wsEditorDocType").textContent=activeDocument.document_type.toUpperCase();renderQuiz(activeDocument.quiz_questions);rememberLocation(activeProject.project_id,activeDocument.document_id,"document");$("wsExportProjectScrivener").disabled=false;updateEditorMetrics();applyEditorPreferences();renderDocuments();runAnalysis(false);runContinuity(false);status("DOCUMENT OPEN · SAVED");showInsight("analysis");
 }
-async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;studioView="project";rememberLocation(activeProject?.project_id,null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
+async function showProject(){if(hasPendingDocumentChanges())await saveDocument();activeDocument=null;studioView="project";rememberLocation(activeProject?.project_id,null,"project");$("wsEditor").hidden=true;$("wsPlanningView").hidden=true;$("wsWelcome").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;renderDocuments();status("PROJECT VIEW");}
 function scheduleSave(){if(!activeDocument)return;status("UNSAVED CHANGES");clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument().catch(showError),900);}
 async function saveDocument(){
  if(!activeDocument)return;clearTimeout(saveTimer);
