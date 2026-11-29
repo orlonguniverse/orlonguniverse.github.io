@@ -520,15 +520,33 @@ function applyIssueSuggestion(it,row){
 }
 function normalise(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase();}
 function runContinuity(show=true){
- if(!activeProject)return;const groups=$("wsContinuityNotes").value.split(/\n/).map(x=>x.split("|").map(y=>y.trim()).filter(Boolean)).filter(x=>x.length>1),reports=[];
- groups.forEach(group=>{const found=group.map(term=>({term,docs:documents.filter(d=>normalise(docText(d)).includes(normalise(term)))})).filter(x=>x.docs.length);if(found.length>1)reports.push("Variant forms detected: "+found.map(x=>x.term+" ("+x.docs.map(d=>d.title).join(", ")+")").join(" · "));});
- const current=editorText(),currentNames=[...current.matchAll(/\b[A-Z][\p{L}'’.-]+(?:\s+[A-Z][\p{L}'’.-]+){1,2}\b/gu)].map(x=>x[0]),others=documents.filter(d=>d.document_id!==activeDocument?.document_id);
- const recurring=currentNames.filter(name=>others.some(d=>normalise(docText(d)).includes(normalise(name)))),unique=[...new Set(recurring)].slice(0,12);
- if(unique.length)reports.push("Names/entities also appearing in other project documents: "+unique.join(", ")+". Check spelling and details for consistency.");
- const phraseMap=new Map();documents.forEach(d=>{const tokens=words(docText(d)).map(normalise),seen=new Set();for(let i=0;i<tokens.length-4;i++){const phrase=tokens.slice(i,i+5).join(" ");if(phrase.length<20||seen.has(phrase))continue;seen.add(phrase);if(!phraseMap.has(phrase))phraseMap.set(phrase,[]);phraseMap.get(phrase).push(d.title);}});
- const repeated=[...phraseMap.entries()].filter(([,titles])=>new Set(titles).size>1).slice(0,5);if(repeated.length)reports.push("Potential repeated five-word phrases across documents: "+repeated.map(([phrase,titles])=>'"'+phrase+'" ('+[...new Set(titles)].join(", ")+")").join(" · "));
- $("wsCrossChapterText").textContent=reports.length?reports.join(" "):"No matches found in your current watchlist or simple cross-document checks. Add character names, place names and accepted spellings to the Continuity Watchlist for more targeted checks.";
- if(show)status("CROSS-DOCUMENT CHECK COMPLETE");return reports;
+ if(!activeProject)return [];
+ const docs=[...documents].sort((a,b)=>(Number(a.sequence_order)||0)-(Number(b.sequence_order)||0)||(Number(a.chapter_number)||0)-(Number(b.chapter_number)||0));
+ const findings=[],add=(kind,title,detail,docIds=[],level="info")=>findings.push({kind,title,detail,docIds,level});
+ const groups=String($("wsContinuityNotes").value||"").split(/\n/).map(line=>line.split("|").map(x=>x.trim()).filter(Boolean)).filter(group=>group.length>1);
+ groups.forEach(group=>{
+  const used=group.map(term=>({term,found:docs.map(d=>{const body=normalise(docText(d)),needle=normalise(term);return {doc:d,count:needle?body.split(needle).length-1:0};}).filter(x=>x.count>0)})).filter(x=>x.found.length);
+  if(used.length>1)add("variant","Watchlist variants appear across the manuscript",used.map(x=>"“"+x.term+"” in "+x.found.map(y=>y.doc.title+" ("+y.count+")").join(", ")).join("; "),used.flatMap(x=>x.found.map(y=>y.doc.document_id)),"warning");
+  else if(used.length===1)add("watch","Tracked term found","“"+used[0].term+"” appears in "+used[0].found.map(y=>y.doc.title+" ("+y.count+")").join(", ")+". Other accepted forms were not found in this project.",used[0].found.map(y=>y.doc.document_id),"info");
+  else add("watch","Tracked term not found","None of these accepted forms were found: "+group.map(x=>"“"+x+"”").join(", ")+". Check whether this is expected.",[],"info");
+ });
+ const entityMap=new Map();
+ docs.forEach(d=>{const body=docText(d),names=[...body.matchAll(/\b[A-Z][\p{L}'’.-]+(?:\s+[A-Z][\p{L}'’.-]+){1,2}\b/gu)].map(x=>x[0]);[...new Set(names)].forEach(name=>{const key=normalise(name);if(!entityMap.has(key))entityMap.set(key,{name,docs:[]});entityMap.get(key).docs.push(d);});});
+ const recurring=[...entityMap.values()].filter(x=>new Set(x.docs.map(d=>d.document_id)).size>1).sort((a,b)=>b.docs.length-a.docs.length).slice(0,18);
+ if(recurring.length)add("entities","Recurring named entities",recurring.map(x=>x.name+" — "+[...new Map(x.docs.map(d=>[d.document_id,d])).values()].map(d=>d.title).join(", ")).join(" · "),recurring.flatMap(x=>x.docs.map(d=>d.document_id)),"info");
+ const sentenceMap=new Map();
+ docs.forEach(d=>{const sentences=[...docText(d).matchAll(/[^.!?]+[.!?]+(?:["'”’)]*)|[^.!?]+$/g)];sentences.forEach(m=>{const raw=m[0].trim();if(words(raw).length<9)return;const key=normalise(raw).replace(/[^\p{L}\p{N}]+/gu," ").trim();if(!sentenceMap.has(key))sentenceMap.set(key,{sentence:raw,docs:[]});sentenceMap.get(key).docs.push(d);});});
+ const duplicates=[...sentenceMap.values()].filter(x=>new Set(x.docs.map(d=>d.document_id)).size>1);
+ if(duplicates.length)add("duplicate","Repeated full sentences across documents",duplicates.slice(0,8).map(x=>"“"+x.sentence.slice(0,160)+(x.sentence.length>160?"…":"")+"” — "+[...new Map(x.docs.map(d=>[d.document_id,d])).values()].map(d=>d.title).join(", ")).join(" · "),duplicates.flatMap(x=>x.docs.map(d=>d.document_id)),"warning");
+ const chapters=docs.filter(d=>d.document_type==="chapter"&&Number(d.chapter_number)>0),byNumber=new Map();
+ chapters.forEach(d=>{const n=Number(d.chapter_number);if(!byNumber.has(n))byNumber.set(n,[]);byNumber.get(n).push(d);});
+ [...byNumber.entries()].filter(([,list])=>list.length>1).forEach(([n,list])=>add("structure","Duplicate chapter number","Chapter "+n+" is assigned to "+list.map(d=>d.title).join(" and ")+". Give each chapter a unique number.",list.map(d=>d.document_id),"warning"));
+ if(byNumber.size){const nums=[...byNumber.keys()],max=Math.max(...nums),missing=[];for(let n=1;n<=max;n++)if(!byNumber.has(n))missing.push(n);if(missing.length)add("structure","Gaps in chapter numbering","Missing chapter number"+(missing.length>1?"s":"")+": "+missing.join(", ")+". Confirm whether these are intentional placeholders.",[],"info");}
+ if(!findings.length)add("clear","No continuity findings","No watchlist variants, repeated full sentences or chapter-number conflicts were detected. This focused check cannot verify every plot fact or character detail.",[],"success");
+ const host=$("wsContinuityResults");
+ if(host){host.replaceChildren();findings.forEach(item=>{const card=document.createElement("article");card.className="ws-continuity-item level-"+item.level;const heading=document.createElement("strong");heading.textContent=item.title;const p=document.createElement("p");p.textContent=item.detail;card.append(heading,p);const ids=[...new Set(item.docIds)].filter(Boolean);if(ids.length){const actions=document.createElement("div");actions.className="ws-continuity-docs";ids.slice(0,6).forEach(id=>{const d=docs.find(x=>x.document_id===id);if(!d)return;const b=document.createElement("button");b.type="button";b.textContent="OPEN · "+d.title;b.addEventListener("click",()=>openDocument(id).catch(showError));actions.append(b);});card.append(actions);}host.append(card);});}
+ $("wsCrossChapterText").textContent=findings.length+" manuscript intelligence result"+(findings.length===1?"":"s")+" · "+docs.length+" documents checked.";
+ if(show)status("MANUSCRIPT INTELLIGENCE CHECK COMPLETE");return findings;
 }
 async function loadVersions(){
  if(!activeDocument)return;const {data,error}=await db.from("writing_studio_document_versions").select("*").eq("document_id",activeDocument.document_id).order("created_at",{ascending:false}).limit(30);if(error)throw error;
