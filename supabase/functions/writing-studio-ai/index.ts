@@ -10,7 +10,7 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl=Deno.env.get("SUPABASE_URL"),anonKey=Deno.env.get("SUPABASE_ANON_KEY"),providerKey=Deno.env.get("OPENAI_API_KEY"),model=Deno.env.get("WRITING_STUDIO_AI_MODEL")||"gpt-4.1-mini";
   if(!supabaseUrl||!anonKey)return json({error:"Supabase function environment is incomplete."},500);
   if(!providerKey)return json({error:"The AI provider is not configured yet. Add the OPENAI_API_KEY Supabase secret."},503);
-  const token=(req.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+  const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
   if(!token)return json({error:"Please sign in to the Writing Studio again."},401);
   const supabase=createClient(supabaseUrl,anonKey,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
   const {data:userData,error:authError}=await supabase.auth.getUser(token);
