@@ -219,7 +219,7 @@ async function selectProject(id){
  const {data,error}=await db.from("writing_studio_documents").select("*").eq("project_id",id).order("sequence_order",{ascending:true}).order("chapter_number",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(error)throw error;
  activeProject=nextProject;activeDocument=null;documents=data||[];
  $("wsProjectTitle").textContent=activeProject.title;$("wsProjectDescription").textContent=projectProfileText(activeProject);$("wsProjectTypeLabel").textContent=(activeProject.project_type||"fiction").toUpperCase()+" PROJECT";
- $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";$("wsEmptyProject").hidden=documents.length>0;
+ $("wsEditorialBrief").value=activeProject.editorial_brief||"";$("wsContinuityNotes").value=activeProject.continuity_notes||"";loadManuscriptIntelligence();$("wsEmptyProject").hidden=documents.length>0;
  renderDocuments();renderProjects();
  $("wsWelcome").hidden=true;$("wsPlanningView").hidden=true;$("wsProjectsBrowser").hidden=true;$("wsProjectView").hidden=false;$("wsEditor").hidden=true;$("wsNewDocument").disabled=false;$("wsExportProjectScrivener").disabled=false;
  studioView="project";rememberLocation(activeProject.project_id,null,"project");status("PROJECT READY");
@@ -260,7 +260,7 @@ async function saveProjectContext(){
 }
 
 function buildAiManuscriptContext(passage){
- const data=projectProfile(activeProject).intelligence||manuscriptIntelValues();
+ const data=manuscriptIntelValues();
  const text=String(passage||"").toLocaleLowerCase();
  const characters=intelRows(data.characters||"").filter(row=>row[0]&&text.includes(row[0].toLocaleLowerCase())).slice(0,5);
  const canon=intelRows(data.canon||"").filter(row=>row[0]&&row[0].split(/\\s+/).some(term=>term.length>4&&text.includes(term.toLocaleLowerCase()))).slice(0,8);
