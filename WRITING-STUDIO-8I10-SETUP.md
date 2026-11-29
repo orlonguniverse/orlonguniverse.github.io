@@ -12,6 +12,7 @@
 - Custom document groups for parts, acts, sections, appendices and custom structures. Groups do not alter chapter numbering.
 - Live statistics: total words, document and chapter counts, average length, estimated reading time and longest document.
 - Bulk import of multiple TXT, Markdown and DOCX files as separate new documents. Existing work is never overwritten.
+- Full project backup ZIP containing project metadata, every document in HTML and TXT, saved version records, global references, document groups and research records.
 - Compare a saved version against the current draft from Version History; restore remains available.
 - Existing individual and project exports remain available (DOCX, Markdown, print/PDF, HTML and Scrivener-compatible RTF).
 
@@ -19,4 +20,4 @@
 New reference and grouping tables use project-role row-level security. Owners and Editors can manage records; Reviewers can read. Document-only invitations do not receive project-wide access. Search and statistics run in the browser over documents the signed-in account can already read. No manuscript text is sent to an external service by these tools.
 
 ## Notes
-Search uses saved documents currently loaded for the project. Save the current draft before searching to include newest changes. Reference matching never rewrites manuscript text automatically. Groups are organisational metadata only. Version comparison is line-level, not a full Word-style redline. Bulk import creates new documents and never replaces existing ones. Inspect exports before publication or submission.
+Search uses saved documents currently loaded for the project. Save the current draft before searching to include newest changes. Reference matching never rewrites manuscript text automatically. Groups are organisational metadata only. Version comparison is line-level, not a full Word-style redline. Bulk import creates new documents and never replaces existing ones. The full backup is a preservation/export archive, not a one-click restore/import package. Inspect exports before publication or submission.
