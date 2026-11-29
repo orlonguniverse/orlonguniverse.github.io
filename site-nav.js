@@ -170,7 +170,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     const mainSettings=data.mainMenu||{};
     mainSummary.textContent=mainSettings.label||"MAIN MENU";
     panel.replaceChildren();
-    if(mainSettings.showGuide!==false)panel.append(guideLink);
+    if(mainSettings.showGuide!==false&&window.orlongFeatureEnabled?.("home"))panel.append(guideLink);
     (mainSettings.links||[]).filter(item=>pathIsEnabled(item.href)).forEach(item=>{const customLink=makeLink(item.label,item.href,location.pathname===item.href);customLink.classList.add("nav-menu-statistics");panel.append(customLink);});
     if(mainSettings.showTheme!==false||mainSettings.showBookOnly!==false){
      panel.append(settingsLabel);
@@ -246,7 +246,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  const installSharedContentManager=()=>{if(!document.querySelector("script[data-orlong-site-content]")){const script=document.createElement("script");script.src="/assets/js/site-content.js?v=stage-8d5c";script.dataset.orlongSiteContent="true";document.body.appendChild(script);}};
  const installSharedSiteDesign=()=>{if(!document.querySelector("script[data-orlong-site-design],script[src*=\"/assets/js/site-design.js\"]")){const script=document.createElement("script");script.src="/assets/js/site-design.js?v=stage-8d11";script.dataset.orlongSiteDesign="true";document.body.appendChild(script);}};
  const installSharedEasterEggs=()=>{if(!document.querySelector("script[data-orlong-easter-eggs]")){const script=document.createElement("script");script.src="/assets/js/easter-eggs.js?v=stage-8h5";script.dataset.orlongEasterEggs="true";document.body.appendChild(script);}};
- const initialiseSharedFeatures=()=>{Promise.resolve(window.__orlongFeatureGatePromise).then(()=>{initialiseSharedAccountLabel();if(window.orlongFeatureEnabled?.("card-reveals"))installCardRevealSystem();if(window.orlongFeatureEnabled?.("soundtrack")||window.orlongFeatureEnabled?.("reading-room.soundtrack"))installSharedAudio();if(window.orlongFeatureEnabled?.("easter-eggs"))installSharedEasterEggs();installSharedContentManager();installSharedSiteDesign();window.applyOrlongManagedNavigation?.();});};
+ const initialiseSharedFeatures=()=>{Promise.resolve(window.__orlongFeatureGatePromise).then(()=>{initialiseSharedAccountLabel();if(window.orlongFeatureEnabled?.("cards.reveals"))installCardRevealSystem();if(window.orlongFeatureEnabled?.("soundtrack")||window.orlongFeatureEnabled?.("reading-room.soundtrack"))installSharedAudio();if(window.orlongFeatureEnabled?.("easter-eggs"))installSharedEasterEggs();installSharedContentManager();installSharedSiteDesign();window.applyOrlongManagedNavigation?.();});};
  if(window.supabase?.createClient)initialiseSharedFeatures();
  else{
   if(!window.__orlongSupabaseLoad){
