@@ -842,7 +842,7 @@ body.focus-mode .reader {
   <button type="button" id="accountActionsSignOut" class="account-submit-button">SIGN OUT</button>
 </dialog>
 
-<button class="focus-exit" type="button" onclick="toggleFocus()">EXIT FOCUS MODE</button>
+<button class="focus-exit" type="button" onclick="toggleFocus()" aria-pressed="true">EXIT DISTRACTION-FREE READING</button>
 
 <button class="mobile-focus-toggle" id="mobileFocusToggle" type="button" onclick="toggleMobileFocus()" aria-pressed="false">HIDE MENU</button>
 
@@ -1007,7 +1007,7 @@ body.focus-mode .reader {
       <label class="reader-setting-label" for="readerTextSize">TEXT SIZE <span id="readerTextSizeValue">16px</span></label>
       <input id="readerTextSize" class="reader-setting-range" type="range" min="14" max="30" step="1" value="16">
 
-      <button type="button" id="readingFocusButton" onclick="toggleFocus()">ENTER FOCUS MODE</button>
+      <button type="button" id="readingFocusButton" onclick="toggleFocus()" aria-pressed="false">READ WITHOUT DISTRACTIONS</button>
       <p class="reader-setting-note">Focus Mode hides surrounding page elements and centres the manuscript.</p>
 
 
@@ -1191,7 +1191,7 @@ body.focus-mode .reader {
 <script src="../../site-nav.js?v=9a-progressive-release-5"></script>
 <script src="chapters.js"></script><script src="book-structure.js?v=stage-8c1"></script>
 <script src="scene-breaks.js?v=2"></script>
-<script src="script.js?v=stage-8c1-access2"></script>
+<script src="script.js?v=stage-9b-focus-fix1"></script>
 <script src="engagement.js?v=stage-8g12"></script><script src="expression-library.js?v=stage-8g14"></script><script src="../../early-access/early-access-tracker.js?v=stage-4"></script>
 
 <script>
