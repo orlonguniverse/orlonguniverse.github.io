@@ -86,3 +86,30 @@ kbd{padding:2px 5px;color:#dbe9fa;background:#1a2b42;border:1px solid #ffffff20;
 .ws-save-hint{color:var(--ws-muted);font-size:9px}
 @media(max-width:760px){.prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.editor-instructions{align-items:flex-start;flex-direction:column}.editor-instructions>span:last-child{text-align:left}.ws-accordion>summary,.ws-prompt-drawer>summary{align-items:flex-start}.accordion-action{padding-top:3px}}
 @media(max-width:480px){.prompt-grid{grid-template-columns:1fr}.ws-accordion>summary,.ws-prompt-drawer>summary{padding:11px}.ws-quiz-editor .ws-accordion-content{padding:9px}}
+
+/* Stage 8I.3B — revision-first workflow and dedicated planning home */
+.ws-dashboard{max-width:780px;min-height:610px}
+.ws-dashboard h2{max-width:680px}
+.ws-workflow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;margin:12px 0 20px}
+.ws-workflow-card{display:flex;flex-direction:column;align-items:flex-start;min-height:230px;padding:22px;text-align:left;color:var(--ws-text);background:#101d30;border:1px solid var(--ws-line);transition:border-color .16s,background .16s}
+.ws-workflow-card:hover,.ws-workflow-card:focus-visible{background:#142944;border-color:#398cff;outline:none}
+.ws-workflow-primary{background:linear-gradient(145deg,#142b48,#101d30);border-color:#398cff77}
+.workflow-icon{margin-bottom:18px;color:var(--ws-blue2);font-size:25px}
+.ws-workflow-card strong{font-size:10px;letter-spacing:1.2px;line-height:1.5}
+.ws-workflow-card small{margin-top:10px;color:var(--ws-muted);font-size:10px;line-height:1.8}
+.workflow-cta{margin-top:auto;padding-top:18px;color:var(--ws-blue2);font-size:9px;letter-spacing:1px}
+.ws-home-recent{width:100%;margin-top:18px}
+.ws-home-recent button{margin:5px;padding:8px 10px;color:var(--ws-blue2);background:#101d30;border:1px solid var(--ws-line);font-size:9px}
+.ws-planning-view{padding:25px 0}
+.ws-planning-intro{display:grid;gap:5px;margin:24px 0 12px}
+.ws-planning-intro strong{font-family:Cinzel,serif;font-size:17px;font-weight:400}
+.ws-planning-intro span{color:var(--ws-muted);font-size:10px}
+.ws-planning-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ws-planning-prompts button{min-height:80px;padding:14px;text-align:left;color:var(--ws-blue2);background:#101d30;border:1px solid var(--ws-line)}
+.ws-planning-prompts button:hover,.ws-planning-prompts button:focus-visible{background:#183252;border-color:var(--ws-blue);outline:none}
+.ws-planning-prompts strong{display:block;font-size:9px;letter-spacing:1px}
+.ws-planning-prompts small{display:block;margin-top:7px;color:var(--ws-muted);font-size:9px;line-height:1.5}
+.ws-planning-notes-label{display:grid;gap:8px;margin:22px 0 10px;color:var(--ws-blue2);font-size:9px;letter-spacing:1px}
+.ws-planning-notes-label textarea{width:100%;padding:15px;color:var(--ws-text);background:#091321;border:1px solid var(--ws-line);font:12px/1.8 Inter,sans-serif;resize:vertical}
+.ws-planning-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+@media(max-width:650px){.ws-workflow-grid,.ws-planning-prompts{grid-template-columns:1fr}.ws-workflow-card{min-height:180px}.ws-dashboard{min-height:0;padding:20px 0}}
