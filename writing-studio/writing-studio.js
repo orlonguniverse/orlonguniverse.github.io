@@ -277,7 +277,7 @@ function buildAiManuscriptContext(passage){
  ].filter(Boolean).join("\\n\\n").slice(0,6500);
 }
 const INTEL_FIELDS={
- characters:[["name","Character name"],["role","Role / story function"],["motivation","Motivation"],["conflict","Fear / conflict"],["development","Character development"],["voice","Dialogue / narration voice"],["aliases","Other names or spellings (comma separated)"]],
+ characters:[["name","Character name"],["role","Role / story function"],["motivation","Motivation"],["conflict","Fear / conflict"],["development","Character development"],["voice","Dialogue / narration voice"],["aliases","Other names or spellings (comma separated)"],["appearance","Physical details that must stay consistent"],["relationships","Important relationships / relationship changes"],["knowledge","Knowledge or secrets they must not know yet"],["knowledgeEvidence","Phrase marking when they learn it (optional)"]],
  canon:[["fact","Established fact or rule"],["evidence","Distinctive wording in manuscript (optional)"]],
  timeline:[["order","Order"],["event","Event"],["evidence","Distinctive wording in manuscript"]],
  threads:[["thread","Mystery / plot thread"],["begins","Where it begins"],["payoff","Intended payoff / current status"],["evidence","Distinctive wording in manuscript (optional)"]]
@@ -365,7 +365,8 @@ function runManuscriptIntelligence(){
  const docs=[...documents].sort((a,b)=>(Number(a.sequence_order)||0)-(Number(b.sequence_order)||0)||(Number(a.chapter_number)||0)-(Number(b.chapter_number)||0));
  if(!docs.length){report.append(intelCard("Add manuscript documents first","NO DOCUMENTS","Create or import chapters before running a cross-chapter analysis.","review"));$("wsIntelStatus").textContent="No documents to analyse.";return;}
  const bodies=docs.map((d,index)=>({doc:d,index,body:docText(d),lower:docText(d).toLocaleLowerCase()}));
- const characters=intelRows($("wsIntelCharacters").value),canon=intelRows($("wsIntelCanon").value),timeline=intelRows($("wsIntelTimeline").value),threads=intelRows($("wsIntelThreads").value);
+ const intel=manuscriptIntelValues();
+  const characters=intelRows(intel.characters),canon=intelRows(intel.canon),timeline=intelRows(intel.timeline),threads=intelRows(intel.threads);
  let checked=0,matched=0,review=0;
  const section=(name,description)=>{const el=document.createElement("section");el.className="ws-intel-section";const h=document.createElement("h3");h.textContent=name;const p=document.createElement("p");p.className="ws-intel-section-note";p.textContent=description;el.append(h,p);report.append(el);return el;};
  const overview=section("AT A GLANCE","A map of the manuscript currently included in this project.");
