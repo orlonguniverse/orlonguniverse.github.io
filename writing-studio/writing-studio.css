@@ -260,3 +260,12 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-analysis-context strong{color:#a9cfff;font-size:8px;letter-spacing:1px}
 .ws-analysis-context p{margin:0;color:#d1deed;font-size:9px;line-height:1.65;overflow-wrap:anywhere}
 .ws-profile-help{display:block;margin-top:7px;color:var(--ws-muted);font-size:8px;line-height:1.6;letter-spacing:0}
+
+/* Stage 8I.5e — sentence-level review and visible targeted fixes */
+.issue-context{display:grid;gap:6px;margin:9px 0;padding:9px;background:#091522;border:1px solid #ffffff20;border-left:3px solid var(--issue-colour,#72a9f5);border-radius:4px}
+.issue-context>strong{color:#9eb8d6;font-size:7px;letter-spacing:.8px}
+.issue-context p{margin:0;color:#e4e9f0;font:10px/1.75 Georgia,serif;overflow-wrap:anywhere}
+.issue-context-mark{padding:1px 2px;color:#17202c;background:#ffe29b;border-radius:2px;font-weight:700}
+.issue-proposed span{display:block;color:#f4f7fc;font-size:9px;line-height:1.65;overflow-wrap:anywhere}
+.issue-review{color:#d5e7ff;background:#1a3657;border:1px solid #6ea8e8}
+#wsRichEditor .ql-editor .ql-bg-highlight{border-radius:2px}
