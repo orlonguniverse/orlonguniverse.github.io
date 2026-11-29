@@ -455,17 +455,17 @@ function buildSpecificProposal(it,text){
  const type=String(it.type||"").toLowerCase(),current=text.slice(it.start??0,(it.start??0)+(it.length||0));
  if(it.replacement!==null){
   const replacement=it.replacement;
-  if(/passive construction/.test(type))return {replacement,preview:"Rewrite the sentence with the named actor first: “"+replacement+"”."};
+  if(/passive construction/.test(type))return {replacement,preview:"Use this active-voice version: “"+replacement+"”"};
   if(/very long|multi-clause/.test(type))return {replacement,preview:"Split the sentence into these two sentences: “"+replacement+"”"};
   if(/familiar phrase/.test(type))return {replacement,preview:replacement?"Replace “"+current+"” with “"+replacement+"” to express the same idea more directly.":"Remove “"+current+"”; the sentence makes its point without this introductory phrase."};
   if(/indirect verb/.test(type))return {replacement,preview:"Replace “"+current+"” with “"+replacement+"” to state the action directly."};
   if(replacement==="")return {replacement,preview:"Remove “"+current+"” from this sentence."};
   return {replacement,preview:"Change “"+current+"” to “"+replacement+"”."};
  }
- if(/comma splice/.test(type))return {replacement:";",start:it.start,length:1,preview:"Replace the comma between these independent clauses with a semicolon: “"+text.slice(it.start,it.start+it.length)+"”. The alternative is to make them two sentences."};
+ if(/comma splice/.test(type)){const context=getIssueContext(text,it),sentence=context?text.slice(context.start,context.start+context.length):text.slice(Math.max(0,it.start-80),Math.min(text.length,it.start+120));const rewritten=sentence.replace(/,\s+(?=(?:I|you|he|she|it|we|they|[A-Z][\p{L}'’\-]+|the|a|an|this|that|these|those)\s+(?:was|were|is|are|has|have|had|will|would|can|could|did|does|do|went|said|left|ran|looked|opened|closed|started|began|knew|thought|felt|saw|heard|asked|replied|stood|sat|walked|turned|smiled|shouted|whispered)\b)/,"; ");return {replacement:";",start:it.start,length:1,preview:"Replace the clause-joining comma with a semicolon: “"+rewritten+"”."};}
  if(/adverbial dialogue tag/.test(type)){
   const replacement=current.replace(/\s+(?:softly|quietly|angrily|sadly|nervously|happily|coldly|quickly|slowly)\b/i,"");
-  if(replacement!==current)return {replacement,start:it.start,length:it.length,preview:"Change “"+current+"” to “"+replacement+"”. This keeps the dialogue and speaker while removing only the tag adverb."};
+  if(replacement!==current)return {replacement,start:it.start,length:it.length,preview:"Change the tag “she said quietly” to “she said” (or keep the adverb if it adds a distinct nuance)."};
  }
  return {replacement:null,preview:"No safe, context-independent replacement is available for this pattern."};
 }
