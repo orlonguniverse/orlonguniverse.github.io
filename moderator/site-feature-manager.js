@@ -25,7 +25,7 @@ function render(){
 }
 async function load(){const {data,error}=await client.rpc("get_public_orlong_site_features");if(error)throw error;rows=Array.isArray(data)?data:[];render();}
 async function save(id,enabled){try{const {error}=await client.rpc("set_orlong_site_feature",{target_feature_id:id,target_enabled:enabled});if(error)throw error;await load();$("featureSaveStatus").textContent="Release settings saved. Public pages will update on their next load."; }catch(e){$("featureSaveStatus").textContent=e.message||"Could not save this switch.";await load().catch(()=>{});}}
-function bindAdd(){
+function bindAdd(){\n $("refreshSiteFeatures").addEventListener("click",()=>load().catch(e=>$("siteFeatureStatus").textContent=e.message));\n window.addEventListener("orlong:refresh-features",()=>load().catch(e=>$("siteFeatureStatus").textContent=e.message));
  $("featureAddForm").addEventListener("submit",async e=>{
   e.preventDefault();const id=$("featureNewId").value.trim().toLowerCase(),label=$("featureNewLabel").value.trim(),parent=$("featureNewParent").value||null,group=parent?(rows.find(x=>x.feature_id===parent)?.group_id||parent):id;
   const routes=$("featureNewRoutes").value.split(",").map(x=>x.trim()).filter(Boolean);
