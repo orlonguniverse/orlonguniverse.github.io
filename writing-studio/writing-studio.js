@@ -580,7 +580,7 @@ function arcEvidenceForCharacter(body,aliases){
  if(!escaped.length)return [];
  const pattern=new RegExp("(^|[^\\p{L}\\p{N}_])(?:"+escaped.join("|")+")(?![\\p{L}\\p{N}_])","iu");
  const matches=[];
- paragraphs.forEach((paragraph,index)=>{if(pattern.test(paragraph)){const excerpt=paragraph.replace(/\s+/g," ").slice(0,720);if(excerpt&&!matches.some(x=>x===excerpt))matches.push(excerpt);}});
+ paragraphs.forEach((paragraph,index)=>{if(pattern.test(paragraph)){const excerpt=paragraph.replace(/\s+/g," ").slice(0,460);if(excerpt&&!matches.some(x=>x===excerpt))matches.push(excerpt);}});
  return matches.slice(0,2);
 }
 async function runCharacterArcReview(){
@@ -597,7 +597,7 @@ async function runCharacterArcReview(){
  const progress=document.createElement("p");progress.className="ws-intel-context-progress";progress.textContent="Preparing character evidence…";report.append(heading,intro,progress);
  if(!evidence.length){report.append(intelCard("No appearances located","CHECK ALIASES","The character name and listed aliases were not found in the current project documents. Add spelling variants to the dossier or check that the chapters are saved.","review"));$("wsIntelArcStatus").textContent="No matching appearances found.";return;}
  const dossier=[["Role",row[1]],["Motivation",row[2]],["Conflict",row[3]],["Intended development",row[4]],["Voice",row[5]],["Physical details",row[7]],["Relationships",row[8]],["Knowledge boundaries",row[9]],["Knowledge reveal anchor",row[10]]].filter(x=>x[1]).map(x=>x.join(": ")).join("\n");
- const source=evidence.slice(0,14).map((item,index)=>({index,title:item.doc.title,document_id:item.doc.document_id,passages:item.passages}));
+ const source=evidence.slice(0,10).map((item,index)=>({index,title:item.doc.title,document_id:item.doc.document_id,passages:item.passages}));
  const prompt=[
   "You are a cautious developmental editor tracing one fictional character's arc across a manuscript.",
   "Use only the dossier and supplied chapter evidence. Distinguish a deliberate transformation from an inconsistency. Do not assume a character must change in every chapter. Do not treat absence from a chapter as a problem.",
