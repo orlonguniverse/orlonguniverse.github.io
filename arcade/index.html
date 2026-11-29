@@ -6,12 +6,19 @@
 <title>Orlong Arcade | Private Development</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site-nav.css?v=8j1-navigation-2"><link rel="stylesheet" href="arcade.css?v=8j1-navigation-2">
+<link rel="stylesheet" href="/site-nav.css?v=8j1-navigation-3"><link rel="stylesheet" href="arcade.css?v=8j1-navigation-3">
 </head>
 <body>
 <div id="arcadeGate" class="gate-screen"><div class="gate-panel"><p class="eyebrow">ORLONG UNIVERSE · PRIVATE DEVELOPMENT</p><h1>ARCADE ACCESS CHECK</h1><p id="gateMessage">Checking your moderator access…</p></div></div>
 <div id="arcadeApp" hidden>
-<nav class="topbar" aria-label="Main navigation"><a class="logo arcade-brand" href="/arcade/" aria-label="Orlong Arcade home">ORLONG <span>ARCADE</span></a><div class="topbar-right"><button type="button" id="openAccountButton" class="nav-account-button" data-account-href="/books/trials-of-eden/account.html">ACCOUNT</button></div></nav>
+<nav class="topbar" aria-label="Main navigation">
+<a href="/" class="logo arcade-brand" aria-label="Return to Orlong homepage">ORLONG <span>ARCADE</span></a>
+<div class="topbar-right">
+<a href="/book-collection/" data-site-feature="book-collection">BOOK COLLECTION</a>
+<a href="/books/trials-of-eden/contents.html" data-site-feature="reading-room.contents">BOOK CONTENTS</a>
+<button type="button" id="openAccountButton" class="nav-account-button" data-account-href="/books/trials-of-eden/account.html" data-site-feature="reading-room.reader-account">SIGN IN</button>
+</div>
+</nav>
 <main class="arcade-shell">
 <section class="arcade-hero">
 <div class="scanlines"></div><div class="hero-copy"><p class="eyebrow">INSERT COIN · ENTER THE UNIVERSE</p><h1>THE<br><span>ORLONG</span><br>ARCADE</h1><p class="hero-intro">A new way to enter the worlds, stories and challenges of Orlong. The machines are being prepared. Your universe is loading.</p><div class="hero-meta"><span>EST. 0 AR</span><span>PLAYER 01 · MODERATOR BUILD</span><span>BUILD 8J.1</span></div></div>
@@ -34,6 +41,6 @@
 <footer class="arcade-footer"><span>ORLONG UNIVERSE</span><span>AN ORIGINAL WORLD · AN ORIGINAL ARCADE</span><a href="/moderator/">RETURN TO MODERATOR HQ ↗</a></footer>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/site-nav.js?v=8j1-navigation-2"></script>
+<script src="/site-nav.js?v=8j1-navigation-3"></script>
 <script src="arcade.js?v=8j1-foundation-1"></script>
 </body></html>
