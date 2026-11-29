@@ -525,7 +525,7 @@ function runContinuity(show=true){
  const findings=[],add=(kind,title,detail,docIds=[],level="info")=>findings.push({kind,title,detail,docIds,level});
  const groups=String($("wsContinuityNotes").value||"").split(/\n/).map(line=>line.split("|").map(x=>x.trim()).filter(Boolean)).filter(group=>group.length>1);
  groups.forEach(group=>{
-  const used=group.map(term=>({term,found:docs.map(d=>{const body=normalise(docText(d)),needle=normalise(term);return {doc:d,count:needle?body.split(needle).length-1:0};}).filter(x=>x.count>0)})).filter(x=>x.found.length);
+  const used=group.map(term=>({term,found:docs.map(d=>{const body=String(docText(d)).toLocaleLowerCase(),needle=String(term).toLocaleLowerCase();let count=0,pos=0;if(needle)while((pos=body.indexOf(needle,pos))>=0){const shadowed=group.some(other=>other.length>term.length&&other.toLocaleLowerCase().startsWith(needle)&&body.slice(pos,pos+other.length)===other.toLocaleLowerCase());if(!shadowed)count++;pos+=needle.length;}return {doc:d,count};}).filter(x=>x.count>0)})).filter(x=>x.found.length);
   if(used.length>1)add("variant","Watchlist variants appear across the manuscript",used.map(x=>"“"+x.term+"” in "+x.found.map(y=>y.doc.title+" ("+y.count+")").join(", ")).join("; "),used.flatMap(x=>x.found.map(y=>y.doc.document_id)),"warning");
   else if(used.length===1)add("watch","Tracked term found","“"+used[0].term+"” appears in "+used[0].found.map(y=>y.doc.title+" ("+y.count+")").join(", ")+". Other accepted forms were not found in this project.",used[0].found.map(y=>y.doc.document_id),"info");
   else add("watch","Tracked term not found","None of these accepted forms were found: "+group.map(x=>"“"+x+"”").join(", ")+". Check whether this is expected.",[],"info");
