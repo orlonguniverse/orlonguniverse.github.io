@@ -144,3 +144,5 @@ kbd{padding:2px 5px;color:#dbe9fa;background:#1a2b42;border:1px solid #ffffff20;
 .ws-shell.focus-mode #wsRichEditor .ql-editor{min-height:calc(100vh - 170px);padding:clamp(30px,7vw,85px)}
 @media(max-width:700px){.ws-projects-browser .project-header{align-items:flex-start}.ws-planning-save{align-items:stretch;flex-direction:column}.ws-planning-save>*{width:100%}#wsRichEditor .ql-editor{padding:24px 18px;font-size:17px}}
 @media print{#wsRichEditor .ql-editor{min-height:0!important;padding:0!important;color:#111!important;font:12pt/1.65 Georgia,serif!important}}
+
+.editor-paper-wrap textarea:not(.ws-legacy-buffer){display:block;width:100%;min-height:510px;padding:40px 8%;color:#252a32;background:#f5f1e9;border:0;outline:none;resize:vertical;font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.8;}
