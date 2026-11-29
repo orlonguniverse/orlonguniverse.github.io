@@ -542,8 +542,50 @@ async function loadAccessCodeAdmin(){
  try{
   const {data,error}=await accountClient.rpc("is_reader_moderator");
   if(error)throw error;
-  if(data===true)panel.hidden=false;
+  if(data===true){panel.hidden=false;await loadAccessCodeCampaigns();}
  }catch(error){console.warn("Access-code administration is unavailable:",error);}
+}
+async function loadAccessCodeCampaigns(){
+ const host=accountById("accessCodeCampaignList");if(!host)return;
+ host.replaceChildren();
+ const {data,error}=await accountClient.rpc("get_moderator_access_code_campaigns");
+ if(error){const p=document.createElement("p");p.className="muted";p.textContent="Access-code history could not be loaded: "+error.message;host.append(p);return;}
+ const campaigns=Array.isArray(data)?data:[];
+ if(!campaigns.length){const p=document.createElement("p");p.className="muted";p.textContent="No access-code campaigns have been created yet.";host.append(p);return;}
+ campaigns.forEach(campaign=>{
+  const card=document.createElement("article");card.className="access-grant-card access-code-campaign";
+  const heading=document.createElement("strong");heading.textContent=campaign.label||"Untitled campaign";card.append(heading);
+  const meta=document.createElement("p");meta.className="muted";
+  const expired=campaign.expiresAt&&new Date(campaign.expiresAt)<=new Date();
+  meta.textContent="Code prefix: "+(campaign.prefix||"—")+" · "+(campaign.active?"ACTIVE":"DISABLED")+(expired?" · EXPIRED":"")+" · "+campaign.redemptionCount+" redeemed"+(campaign.maxRedemptions?" / "+campaign.maxRedemptions+" max":" · unlimited uses");
+  card.append(meta);
+  const permissions=document.createElement("p");permissions.className="muted";permissions.textContent="Permissions: "+(campaign.accessKeys||[]).join(", ");card.append(permissions);
+  const created=document.createElement("p");created.className="muted";created.textContent="Created "+(campaign.createdAt?new Date(campaign.createdAt).toLocaleString():"");card.append(created);
+  const redeems=Array.isArray(campaign.redemptions)?campaign.redemptions:[];
+  if(redeems.length){const details=document.createElement("details");const summary=document.createElement("summary");summary.textContent="REDEMPTION HISTORY ("+redeems.length+")";details.append(summary);const list=document.createElement("ul");redeems.forEach(r=>{const li=document.createElement("li");li.textContent=(r.email||"Reader account")+" · "+(r.redeemedAt?new Date(r.redeemedAt).toLocaleString():"");list.append(li);});details.append(list);card.append(details);}
+  const actions=document.createElement("div");actions.className="access-code-actions";
+  if(campaign.active){
+   const disable=document.createElement("button");disable.type="button";disable.className="secondary";disable.textContent="DISABLE CODE";
+   disable.addEventListener("click",async()=>{
+    if(!confirm("Disable this code? Nobody new will be able to redeem it. Readers who already redeemed it will keep their existing permissions."))return;
+    disable.disabled=true;
+    try{const {error}=await accountClient.rpc("update_moderator_access_code_campaign",{p_campaign_id:campaign.id,p_label:campaign.label,p_expires_at:campaign.expiresAt,p_max_redemptions:campaign.maxRedemptions,p_eligibility_rules:campaign.eligibility||{},p_is_active:false});if(error)throw error;await loadAccessCodeCampaigns();}
+    catch(err){disable.disabled=false;alert(err.message||"Could not disable this code.");}
+   });actions.append(disable);
+  }
+  if(Number(campaign.redemptionCount||0)===0){
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary danger";remove.textContent="DELETE UNUSED CODE";
+   remove.addEventListener("click",async()=>{
+    if(!confirm("Permanently delete this unused access code campaign? This cannot be undone."))return;
+    remove.disabled=true;remove.textContent="DELETING…";
+    try{const {data:result,error}=await accountClient.rpc("delete_unused_access_code_campaign",{p_campaign_id:campaign.id});if(error)throw error;if(!result?.success)throw new Error(result?.message||"The code could not be deleted.");await loadAccessCodeCampaigns();}
+    catch(err){remove.disabled=false;remove.textContent="DELETE UNUSED CODE";alert(err.message||"Could not delete this code.");}
+   });actions.append(remove);
+  }else{
+   const note=document.createElement("small");note.className="muted";note.textContent="Permanent history retained · redeemed reader access is not removed by deleting or disabling the code.";actions.append(note);
+  }
+  card.append(actions);host.append(card);
+ });
 }
 async function createReaderAccessCode(){
  const button=accountById("createAccessCodeButton");
