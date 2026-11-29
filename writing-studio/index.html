@@ -61,23 +61,19 @@
   <div class="ws-intel-editor">
    <section class="ws-intel-panel active" data-intel-panel="characters" role="tabpanel">
     <div class="ws-intel-panel-heading"><div><h4>Character reference</h4><p>Track who they are, what drives them and how their voice should sound.</p></div><span>ONE CHARACTER PER LINE</span></div>
-    <label class="ws-intel-field"><span>CHARACTER DOSSIERS</span><textarea id="wsIntelCharacters" rows="5" placeholder="Maya Garcia | protagonist | uncover the truth | fears losing loved ones | learns to trust herself | direct, observant, dry humour | Maya&#10;Kiera | close friend | survive the Trials | hides her fear | ..."></textarea></label>
-    <p class="ws-intel-hint">Format: Name | role | motivation | conflict | development | voice | aliases (optional). Existing entries remain compatible.</p>
+    <div id="wsIntelCharacters" class="ws-intel-entry-list"></div><button type="button" class="ws-intel-add" data-intel-add="characters">＋ ADD CHARACTER</button><p class="ws-intel-hint">Add aliases when a character is referred to by another name or spelling.</p>
    </section>
    <section class="ws-intel-panel" data-intel-panel="canon" role="tabpanel" hidden>
     <div class="ws-intel-panel-heading"><div><h4>Established canon</h4><p>Rules, relationships, descriptions and facts the editor must preserve.</p></div><span>ONE FACT PER LINE</span></div>
-    <label class="ws-intel-field"><span>CANON FACTS & RULES</span><textarea id="wsIntelCanon" rows="6" placeholder="Maya's ability is blue energy harnessing | Maya uses blue energy&#10;The Trials take place in Eden | the Trials are held in Eden&#10;Kiera and Maya are friends before the Trials | Kiera and Maya"></textarea></label>
-    <p class="ws-intel-hint">Format: established fact | distinctive wording or evidence phrase (optional). The second field makes the check more precise.</p>
+    <div id="wsIntelCanon" class="ws-intel-entry-list"></div><button type="button" class="ws-intel-add" data-intel-add="canon">＋ ADD CANON FACT</button><p class="ws-intel-hint">Add a distinctive phrase from the manuscript to help locate supporting evidence.</p>
    </section>
    <section class="ws-intel-panel" data-intel-panel="timeline" role="tabpanel" hidden>
     <div class="ws-intel-panel-heading"><div><h4>Event sequence</h4><p>Check whether recorded events appear in the intended order across your manuscript.</p></div><span>CHRONOLOGICAL ORDER</span></div>
-    <label class="ws-intel-field"><span>TIMELINE EVENTS</span><textarea id="wsIntelTimeline" rows="6" placeholder="1 | Maya arrives at Eden | arrives at Eden&#10;2 | The first assessment begins | first assessment begins&#10;3 | Maya saves Kiera | saves Kiera"></textarea></label>
-    <p class="ws-intel-hint">Format: order | event | distinctive evidence phrase. Flashbacks and deliberate non-linear scenes may trigger a review, not an automatic error.</p>
+    <div id="wsIntelTimeline" class="ws-intel-entry-list"></div><button type="button" class="ws-intel-add" data-intel-add="timeline">＋ ADD TIMELINE EVENT</button><p class="ws-intel-hint">Events are checked in the order you set. Flashbacks and non-linear scenes are flagged for review, never auto-corrected.</p>
    </section>
    <section class="ws-intel-panel" data-intel-panel="threads" role="tabpanel" hidden>
     <div class="ws-intel-panel-heading"><div><h4>Unresolved plot threads</h4><p>Keep mysteries, promises, foreshadowing and planned payoffs visible.</p></div><span>ONE THREAD PER LINE</span></div>
-    <label class="ws-intel-field"><span>PLOT THREADS & PAYOFFS</span><textarea id="wsIntelThreads" rows="6" placeholder="Who controls the Trials? | Chapter 1 | reveal in the final act | controls the Trials&#10;The strange blue mark | Chapter 2 | explain its origin in a later book | blue mark"></textarea></label>
-    <p class="ws-intel-hint">Format: thread | where it begins | intended payoff / status | evidence phrase (optional). Open threads are not treated as mistakes.</p>
+    <div id="wsIntelThreads" class="ws-intel-entry-list"></div><button type="button" class="ws-intel-add" data-intel-add="threads">＋ ADD PLOT THREAD</button><p class="ws-intel-hint">Record the intended payoff or status so long-running mysteries are not mistaken for forgotten plot points.</p>
    </section>
   </div>
   <div class="ws-intel-footer"><span id="wsIntelStatus" role="status">Your reference guide is saved with this project.</span><span>PRIVATE TO THIS PROJECT</span></div>
