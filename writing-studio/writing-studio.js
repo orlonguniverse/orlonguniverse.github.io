@@ -136,7 +136,7 @@ function planningPrompt(kind){const map={scene:"SCENE DEVELOPMENT\nPurpose: What
 function insertPlanningPrompt(kind){const p=planningPrompt(kind),el=$("wsPlanningNotes");el.value+=(el.value.trim()?"\n\n":"")+p;el.focus();el.dispatchEvent(new Event("input",{bubbles:true}));$("wsPlanningStatus").textContent="Planning framework added to your notes. Save it into a project when ready."; }
 function initRichEditor(){
  if(!window.Quill){$("wsRichEditor").hidden=true;$("wsEditorText").classList.remove("ws-legacy-buffer");$("wsEditorText").placeholder="Rich-text engine unavailable. You can still edit plain text; try refreshing to restore formatting tools.";return;}
- quill=new Quill("#wsRichEditor",{theme:"snow",placeholder:"Import or paste an existing draft here to begin revising. Your changes save automatically.",formats:["bold","italic","underline","strike","header","blockquote","list","link","align","indent"],modules:{toolbar:false,history:{delay:1000,maxStack:150,userOnly:true}}});
+ quill=new Quill("#wsRichEditor",{theme:"snow",placeholder:"Import or paste an existing draft here to begin revising. Your changes save automatically.",formats:["bold","italic","underline","strike","header","blockquote","list","link","align","indent","background"],modules:{toolbar:false,history:{delay:1000,maxStack:150,userOnly:true}}});
  const editable=$("wsRichEditor").querySelector(".ql-editor");if(editable){editable.setAttribute("role","textbox");editable.setAttribute("aria-label","Manuscript text");editable.setAttribute("aria-multiline","true");editable.setAttribute("spellcheck","true");editable.setAttribute("autocapitalize","sentences");}
  quill.root.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){e.preventDefault();$("wsFindPanel").hidden=false;$("wsFindText").focus();}
@@ -239,9 +239,10 @@ async function saveProjectContext(){
  if(!activeProject)return;const b=$("wsSaveContext");b.disabled=true;
  try{const {error}=await db.from("writing_studio_projects").update({editorial_brief:$("wsEditorialBrief").value,continuity_notes:$("wsContinuityNotes").value,updated_at:new Date().toISOString()}).eq("project_id",activeProject.project_id);if(error)throw error;activeProject.editorial_brief=$("wsEditorialBrief").value;activeProject.continuity_notes=$("wsContinuityNotes").value;$("wsContextStatus").textContent="Saved · applied to project analysis";status("PROJECT GUIDANCE SAVED");runContinuity(false);}finally{b.disabled=false;}
 }
+function isAcademicProject(project){return ["academic","research"].includes(String(project?.project_type||"").toLowerCase());}
 function createDocument(){
  if(!activeProject)return;
- const academic=activeProject.project_type==="academic";
+ const academic=isAcademicProject(activeProject);
  $("wsNewDocumentTitle").value=academic?"New essay":"Chapter "+(Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1);
  $("wsNewDocumentType").value=academic?"essay":"chapter";
  $("wsNewChapterNumber").value=academic?"":String(Math.max(0,...documents.map(d=>Number(d.chapter_number)||0))+1);
@@ -397,15 +398,15 @@ let editorialHighlightRanges=[];
 function clearEditorialHighlights(){if(!quill)return;quill.formatText(0,Math.max(0,quill.getLength()-1),"background",false,"silent");editorialHighlightRanges=[];}
 function applyEditorialHighlights(issues,sourceText=editorText()){
  if(!quill)return;clearEditorialHighlights();
- /* Match the category colours used by the Writing Analysis cards. */
  const palette={grammar:"#ffd5d5",usage:"#d8f3df",punctuation:"#ffedc2",formatting:"#d3f3f6",clarity:"#d8e8ff",style:"#eadfff",fiction:"#ffe2ca",diction:"#f9dcec",structure:"#d5f1e9"};
  const max=quill.getLength()-1,ranges=[];
  issues.forEach(it=>{
-  /* One aggregate adverb finding maps to every matching word in the manuscript. */
-  if(/adverb density/i.test(it.type)){for(const m of sourceText.matchAll(/\b[\p{L}]{5,}ly\b/giu))ranges.push({start:m.index,length:m[0].length,category:it.category||"style",type:it.type});return;}
-  if(Number.isInteger(it.start)&&it.start>=0&&it.length>0){ranges.push({start:it.start,length:it.length,category:it.category||"style",type:it.type});return;}
-  /* Aggregate paragraph findings still receive precise marks instead of being invisible. */
-  if(/short paragraphs/i.test(it.type)){for(const m of sourceText.matchAll(/[^\n]+/g)){const value=m[0].trim();if(value&&words(value).length<4)ranges.push({start:m.index+m[0].indexOf(value),length:value.length,category:it.category||"structure",type:it.type});}}
+  if(/adverb density/i.test(it.type)){for(const m of sourceText.matchAll(/\b[\p{L}]{5,}ly\b/giu))ranges.push({start:m.index,length:m[0].length,category:it.category||"style"});return;}
+  if(Number.isInteger(it.start)&&it.start>=0&&it.length>0){ranges.push({start:it.start,length:it.length,category:it.category||"style"});return;}
+  if(/short paragraphs/i.test(it.type)){for(const m of sourceText.matchAll(/[^\n]+/g)){const value=m[0].trim();if(value&&words(value).length<4)ranges.push({start:m.index+m[0].indexOf(value),length:value.length,category:it.category||"structure"});}return;}
+  /* Fallback: if an issue has no offsets, locate its exact excerpt in the editor text. */
+  const excerpt=String(it.excerpt||"").trim();
+  if(excerpt.length>=2){let from=0,at;while((at=sourceText.indexOf(excerpt,from))!==-1){ranges.push({start:at,length:excerpt.length,category:it.category||"style"});from=at+excerpt.length;}}
  });
  ranges.sort((a,b)=>a.start-b.start||a.length-b.length);
  ranges.forEach(r=>{const start=Math.max(0,Math.min(r.start,max)),length=Math.min(r.length,max-start);if(!length)return;quill.formatText(start,length,"background",palette[r.category]||palette.style,"silent");editorialHighlightRanges.push({...r,start,length});});
