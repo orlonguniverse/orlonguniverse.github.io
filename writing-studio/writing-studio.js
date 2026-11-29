@@ -356,10 +356,10 @@ function runAnalysis(show=true){
  const punct=/([,;:!?])(?=\S)/g;while((m=punct.exec(text)))issues.push(issue("Punctuation spacing","warning","A space may be missing after this punctuation mark.",m[0]+text.slice(m.index+1,m.index+2),m.index,m[0].length,m[0]+" ","grammar"));
  const emph=/[!?]{3,}|\.{4,}/g;while((m=emph.exec(text)))issues.push(issue("Punctuation emphasis","suggestion","Repeated punctuation may be intentional, but check whether it suits the tone.",m[0],m.index,m[0].length,null,"style"));
  sentences.forEach(s=>{const sentence=s[0].trim(),offset=s.index+s[0].indexOf(sentence),n=words(sentence).length;if(n>35)issues.push(issue("Long sentence","review","This sentence contains "+n+" words. Consider whether splitting it would improve clarity or rhythm.",sentence.slice(0,220),offset,sentence.length,null,"clarity"));});
- const adverbs=allWords.filter(w=>/ly$/i.test(w)&&w.length>4);if(adverbs.length>=5)issues.push(issue("Possible -ly adverb density","review",adverbs.length+" possible -ly adverbs found. Review them in context; some are essential and should remain.",[...new Set(adverbs)].slice(0,10).join(", "),null,0,null,"style"));
+ const adverbMatches=[...text.matchAll(/\\b[\\p{L}]{5,}ly\\b/giu)];if(adverbMatches.length>=5)issues.push(issue("Possible -ly adverb density","review",adverbMatches.length+" possible -ly adverbs found. Review each in context; some are essential and should remain.",[...new Set(adverbMatches.map(x=>x[0]))].slice(0,10).join(", "),adverbMatches[0].index,adverbMatches[0][0].length,null,"style"));
  const advanced=window.OrlongEditorialEngine?.analyse(text);if(advanced?.issues?.length)issues.push(...advanced.issues);
  const passive=[...text.matchAll(/\b(?:was|were|is|are|been|be)\s+\w{3,}ed\b/gi)];passive.slice(0,12).forEach(x=>issues.push(issue("Possible passive voice","review","This construction may be passive. Passive voice is valid when the receiver of the action should be emphasised.",x[0],x.index,x[0].length,null,"style")));
- const paras=text.split(/\n\s*\n/).filter(p=>p.trim()),shortParas=paras.filter(p=>words(p).length<4);if(shortParas.length)issues.push(issue("Very short paragraphs","note",shortParas.length+" very short paragraph(s). Check whether these are deliberate dramatic beats or accidental breaks.",shortParas.slice(0,2).join(" / ").slice(0,180),null,0,null,"structure"));
+ const paraMatches=[...text.matchAll(/[^\\n]+/g)].filter(x=>x[0].trim()&&words(x[0]).length<4);if(paraMatches.length)paraMatches.forEach(x=>{const value=x[0].trim();issues.push(issue("Very short paragraph","note","This paragraph contains fewer than four words. Keep it if the pause is intentional; otherwise consider joining it to the paragraph before it.",value,x.index+x[0].indexOf(value),value.length,null,"structure"));});
  const syllables=allWords.reduce((sum,w)=>sum+Math.max(1,(w.toLowerCase().match(/[aeiouy]+/g)||[]).length),0),readability=sentences.length&&allWords.length?Math.round(206.835-1.015*(allWords.length/sentences.length)-84.6*(syllables/allWords.length)):null;
  $("wsMetricWords").textContent=allWords.length.toLocaleString();$("wsMetricSentences").textContent=sentences.length.toLocaleString();$("wsMetricReadability").textContent=readability===null?"—":String(Math.max(0,Math.min(100,readability)));
  $("wsAnalysisEmpty").hidden=true;$("wsAnalysisResults").hidden=false;
@@ -390,17 +390,24 @@ function runAnalysis(show=true){
  });
  const restore=$("wsRestoreDismissed");if(restore){restore.hidden=!dismissed.length;restore.textContent=dismissed.length?"RESTORE "+dismissed.length+" DISMISSED":"";}
  const context=$("wsAnalysisContext");if(context){const subject=String(activeProject?.description||"").trim(),brief=String(activeProject?.editorial_brief||"").trim();context.hidden=!(subject||brief);context.replaceChildren();if(subject||brief){const label=document.createElement("strong");label.textContent="YOUR READER & PURPOSE PROFILE";const copy=document.createElement("p");copy.textContent=[subject,brief].filter(Boolean).join(" · ");context.append(label,copy);}}
- applyEditorialHighlights(visible);
+ applyEditorialHighlights(filtered,text);
  if(show)status("ANALYSIS COMPLETE · "+visible.length+" SUGGESTIONS");return {issues,wordCount:allWords.length,sentences:sentences.length,readability};
 }
 let editorialHighlightRanges=[];
 function clearEditorialHighlights(){if(!quill)return;quill.formatText(0,Math.max(0,quill.getLength()-1),"background",false,"silent");editorialHighlightRanges=[];}
-function applyEditorialHighlights(issues){
+function applyEditorialHighlights(issues,sourceText=editorText()){
  if(!quill)return;clearEditorialHighlights();
- /* Solid pastel colours avoid alpha-hex values that Quill can sanitise or fail to render consistently. */
+ /* Match the category colours used by the Writing Analysis cards. */
  const palette={grammar:"#ffd5d5",usage:"#d8f3df",punctuation:"#ffedc2",formatting:"#d3f3f6",clarity:"#d8e8ff",style:"#eadfff",fiction:"#ffe2ca",diction:"#f9dcec",structure:"#d5f1e9"};
- const max=quill.getLength()-1;
- issues.filter(x=>x.start!==null&&x.length>0).forEach(it=>{const start=Math.max(0,Math.min(it.start,max)),length=Math.min(it.length,max-start);if(!length)return;quill.formatText(start,length,"background",palette[it.category]||palette.style,"silent");editorialHighlightRanges.push({start,length,category:it.category});});
+ const max=quill.getLength()-1,ranges=[];
+ issues.forEach(it=>{
+  if(Number.isInteger(it.start)&&it.start>=0&&it.length>0){ranges.push({start:it.start,length:it.length,category:it.category||"style",type:it.type});return;}
+  /* Aggregate findings still receive precise manuscript marks instead of being invisible. */
+  if(/adverb density/i.test(it.type)){for(const m of sourceText.matchAll(/\\b[\\p{L}]{5,}ly\\b/giu))ranges.push({start:m.index,length:m[0].length,category:it.category||"style",type:it.type});}
+  else if(/short paragraphs/i.test(it.type)){for(const m of sourceText.matchAll(/[^\\n]+/g)){const value=m[0].trim();if(value&&words(value).length<4)ranges.push({start:m.index+m[0].indexOf(value),length:value.length,category:it.category||"structure",type:it.type});}}
+ });
+ ranges.sort((a,b)=>a.start-b.start||a.length-b.length);
+ ranges.forEach(r=>{const start=Math.max(0,Math.min(r.start,max)),length=Math.min(r.length,max-start);if(!length)return;quill.formatText(start,length,"background",palette[r.category]||palette.style,"silent");editorialHighlightRanges.push({...r,start,length});});
 }
 function getIssueContext(text,it){
  if(it.start===null||it.start<0||it.start>text.length)return null;
