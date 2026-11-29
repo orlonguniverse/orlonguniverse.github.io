@@ -439,3 +439,19 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 .ws-intel-evidence-link{display:inline-flex;align-items:center;margin-top:7px;padding:5px 0;border:0;background:transparent;color:#a9c9e3;font:700 8px Inter,sans-serif;letter-spacing:.7px;cursor:pointer}
 .ws-intel-evidence-link:hover{color:#e0f1ff;text-decoration:underline}
 .ws-intel-evidence-link:focus-visible{outline:1px solid #a9c9e3;outline-offset:3px}
+
+/* Structured reference entries — no pipe-delimited text blocks to maintain */
+.ws-intel-entry-list{display:grid;gap:8px}
+.ws-intel-entry{padding:10px;background:#0c1825;border:1px solid #2c4055;border-radius:4px}
+.ws-intel-entry-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.ws-intel-entry-top strong{overflow:hidden;color:#dbe8f5;font:600 10px Inter,sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.ws-intel-remove{padding:4px 6px;border:0;background:transparent;color:#8fa2b6;font:700 7px Inter,sans-serif;letter-spacing:.7px;cursor:pointer}
+.ws-intel-remove:hover{color:#e5a4a4}
+.ws-intel-entry-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ws-intel-entry-fields input{width:100%;min-width:0;padding:8px 9px;border:1px solid #2c4055;border-radius:3px;background:#091420;color:#dce7f1;font:10px Inter,sans-serif}
+.ws-intel-entry-fields input::placeholder{color:#70849a}
+.ws-intel-entry-fields input:focus{outline:1px solid #789dbd;border-color:#789dbd}
+.ws-intel-entry-fields input.primary-field{grid-column:1/-1;border-color:#435b73;color:#f0f5fa}
+.ws-intel-add{margin-top:8px;padding:8px 10px;border:1px dashed #49647e;border-radius:3px;background:#142538;color:#b9d2e8;font:700 8px Inter,sans-serif;letter-spacing:.6px;cursor:pointer}
+.ws-intel-add:hover{background:#1a3046}
+@media(max-width:560px){.ws-intel-entry-fields{grid-template-columns:1fr}.ws-intel-entry-fields input.primary-field{grid-column:auto}}
