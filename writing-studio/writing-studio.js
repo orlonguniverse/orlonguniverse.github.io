@@ -66,7 +66,7 @@ function bind(){
  $("wsDocumentTitle").addEventListener("input",scheduleSave);$("wsDocumentType").addEventListener("change",scheduleSave);$("wsChapterNumber").addEventListener("input",scheduleSave);$("wsSequenceOrder").addEventListener("input",scheduleSave);
  $("wsEditorText").addEventListener("input",()=>{updateEditorMetrics();scheduleSave();scheduleAnalysis();});
  $("wsRunAnalysis").addEventListener("click",()=>runAnalysis(true));
- $("wsAiGenerate").addEventListener("click",()=>runAiEdits().catch(showAiError));$("wsAiClear").addEventListener("click",clearAiResults);$("wsAiTarget").addEventListener("input",()=>{$("wsAiTargetLabel").textContent=$("wsAiTarget").value+" / 100";});$("wsAiTask").addEventListener("change",()=>{$("wsAiInstructions").placeholder=$("wsAiTask").value==="custom"?"Describe exactly what you want changed.":"Add any extra requirements, voice notes or details the AI should preserve.";});
+ $("wsAiGenerate").addEventListener("click",()=>runAiEdits().catch(showAiError));$("wsAiClear").addEventListener("click",clearAiResults);$("wsAiTarget").addEventListener("input",()=>{$("wsAiTargetLabel").textContent=$("wsAiTarget").value+" / 100";if(lastAiRequest)renderAiProposals(lastAiRequest);});$("wsAiTask").addEventListener("change",()=>{$("wsAiInstructions").placeholder=$("wsAiTask").value==="custom"?"Describe exactly what you want changed.":"Add any extra requirements, voice notes or details the AI should preserve.";});
  document.querySelectorAll("[data-analysis-jump]").forEach(button=>button.addEventListener("click",()=>{
   const target=$(button.dataset.analysisJump);if(!target)return;
   target.scrollIntoView({behavior:"smooth",block:"start"});
@@ -410,23 +410,25 @@ function renderAiProposals(request){
   const score=document.createElement("p");score.className="ws-ai-projected-score";
   const updateScore=()=>{p.text=afterText.value;const projected=readabilityAnalysis(request.whole.slice(0,request.start)+p.text+request.whole.slice(request.end)).score;const baseline=readabilityAnalysis(request.whole).score;score.textContent="PROJECTED DOCUMENT READABILITY · "+(projected===null?"—":projected+"/100")+(baseline===null?"":" · "+(projected-baseline>=0?"+":"")+(projected-baseline)+" POINTS")+(projected!==null&&projected>=Number($("wsAiTarget").value)?" · GOAL REACHED":"");apply.disabled=!p.text.trim();};
   const controls=document.createElement("div");controls.className="ws-ai-proposal-actions";
-  const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS VERSION";apply.disabled=!p.text?.trim();apply.addEventListener("click",()=>applyAiProposal(request,p,apply));
+  const apply=document.createElement("button");apply.type="button";apply.className="issue-apply";apply.textContent="APPLY THIS VERSION";apply.disabled=!p.text?.trim();apply.addEventListener("click",()=>applyAiProposal(request,p,apply).catch(showAiError));
   const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="COPY";copy.addEventListener("click",()=>navigator.clipboard?.writeText(p.text||"").then(()=>{$("wsAiScopeHint").textContent="Proposal copied."}).catch(()=>{$("wsAiScopeHint").textContent="Clipboard unavailable."}));
   afterText.addEventListener("input",updateScore);controls.append(apply,copy);card.append(top,reason,before,after,score,controls);updateScore();host.append(card);
  });
 }
-function applyAiProposal(request,proposal,button){
+async function applyAiProposal(request,proposal,button){
  const current=editorText();
  if(current!==request.whole){$("wsAiScopeHint").textContent="The manuscript changed after these proposals were generated. Generate fresh proposals before applying an edit.";button.disabled=true;return;}
  if(!proposal.text?.trim())return;
- if(!confirm("Replace the selected manuscript text with this AI proposal? Your current version will remain available through Version History."))return;
+ if(!confirm("Replace the selected manuscript text with this AI proposal? The Studio will save the current draft to Version History first."))return;
+ button.disabled=true;button.textContent="SAVING CURRENT VERSION…";await saveDocument();
+ if(editorText()!==request.whole){$("wsAiScopeHint").textContent="The manuscript changed while saving. Generate fresh proposals before applying an edit.";button.disabled=true;return;}
  const replacement=String(proposal.text).replace(/\r\n/g,"\n");
  if(quill){const formatLength=Math.max(1,request.end-request.start),formats=quill.getFormat(request.start,formatLength);quill.deleteText(request.start,request.end-request.start,"user");quill.insertText(request.start,replacement,formats,"user");quill.setSelection(request.start+replacement.length,0,"silent");}
  else $("wsEditorText").setRangeText(replacement,request.start,request.end,"end");
- updateEditorMetrics();scheduleSave();scheduleAnalysis();runAnalysis(false);
+ updateEditorMetrics();scheduleAnalysis();await saveDocument();runAnalysis(false);
  const score=readabilityAnalysis(editorText()).score;
  $("wsAiScopeHint").textContent="Applied. Current document readability: "+(score===null?"—":score+"/100")+". You can undo in the editor or restore a previous version.";
- $("wsAiStatus").textContent="EDIT APPLIED · SCORE "+(score??"—");
+ $("wsAiStatus").textContent="EDIT APPLIED · SCORE "+(score??"—");button.disabled=false;button.textContent="APPLIED";
  lastAiRequest=null;
 }
 
