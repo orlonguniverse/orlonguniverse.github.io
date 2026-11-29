@@ -67,6 +67,7 @@ function bind(){
  document.querySelectorAll("[data-intel-add]").forEach(button=>button.addEventListener("click",()=>addIntelEntry(button.dataset.intelAdd)));
 
  $("wsRunIntelligence").addEventListener("click",()=>runManuscriptIntelligence());
+ $("wsRunContextual").addEventListener("click",()=>runContextualManuscriptReview().catch(showAiError));
 
  $("wsBackToProject").addEventListener("click",()=>showProject().catch(showError));
  $("wsDocumentTitle").addEventListener("input",scheduleSave);$("wsDocumentType").addEventListener("change",scheduleSave);$("wsChapterNumber").addEventListener("input",scheduleSave);$("wsSequenceOrder").addEventListener("input",scheduleSave);
