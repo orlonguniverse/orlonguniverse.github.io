@@ -389,7 +389,7 @@ function handleLocalAiWorkerMessage(event){
  if(data.type==="generation-start"){$("wsAiStatus").textContent="READING PASSAGE · PREPARING EDIT";$("wsAiScopeHint").textContent="The model is reading your instructions and passage. The first generated words may take a little longer.";return;}
  if(data.type==="generation-progress"){$("wsAiStatus").textContent="GENERATING · "+data.tokens+" TOKENS";$("wsAiScopeHint").textContent="The model is actively generating your edit ("+data.tokens+" tokens, "+data.elapsedSeconds+" seconds).";return;}
  if(!pending)return;localAiWorkerRequests.delete(data.id);if(pending.timer)clearTimeout(pending.timer);
- if(data.type==="ready")pending.resolve(true);else if(data.type==="result")pending.resolve(data);else pending.reject(new Error(data.message||"The background AI worker failed."));
+ if(data.type==="ready")pending.resolve(data);else if(data.type==="result")pending.resolve(data);else pending.reject(new Error(data.message||"The background AI worker failed."));
 }
 async function loadLocalAiModel(){
  if(localAiGenerator){$("wsAiStatus").textContent="LOCAL MODEL READY · "+localAiRuntime;$("wsAiScopeHint").textContent="The model is loaded in a background worker. You can continue using the website while it generates edits.";return localAiGenerator;}
@@ -461,7 +461,7 @@ async function runAiEdits(){
   renderAiProposals(lastAiRequest);
   $("wsAiStatus").textContent="LOCAL EDITS READY · "+localAiRuntime;
   $("wsAiScopeHint").textContent=parsed.note||"Compare the alternatives and apply only a version you prefer.";
- }finally{button.disabled=false;button.textContent="✧ GENERATE EDITS";}
+ }finally{button.disabled=!localAiGenerator;button.textContent="✧ GENERATE EDITS";}
 }
 function renderAiProposals(request){
  const host=$("wsAiResults");host.replaceChildren();
