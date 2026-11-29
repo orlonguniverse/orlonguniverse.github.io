@@ -459,3 +459,5 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 /* Character continuity and evidence-led manuscript intelligence */
 .ws-intel-entry-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-intel-entry-fields input.primary-field{grid-column:1/-1}.ws-intel-section-note{max-width:850px}.ws-intel-card.review p{line-height:1.75}
 @media(max-width:680px){.ws-intel-entry-fields{grid-template-columns:1fr}.ws-intel-entry-fields input.primary-field{grid-column:auto}}
+
+.ws-intel-context-report{border:1px solid #398cff55;background:#0b1524;padding:18px;margin:18px 0}.ws-intel-context-report .ws-intel-card p{white-space:pre-line;line-height:1.8}.ws-intel-context-progress{color:var(--ws-blue2);font-size:11px;line-height:1.7}.ws-intel-top-actions{flex-wrap:wrap}@media(max-width:680px){.ws-intel-top-actions button{flex:1 1 100%}}
