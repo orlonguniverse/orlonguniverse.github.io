@@ -294,3 +294,97 @@ grant execute on function public.list_writing_studio_activity(uuid,integer) to a
 grant execute on function public.mark_writing_studio_activity_read(uuid) to authenticated;
 
 select '8I.8A collaboration management installed' as status;
+
+-- Keep the project table's direct-read policy consistent with individual revocation.
+drop policy if exists writing_studio_projects_collaborator_read on public.writing_studio_projects;
+create policy writing_studio_projects_collaborator_read
+on public.writing_studio_projects for select to authenticated
+using (
+  owner_user_id=auth.uid()
+  or coalesce(public.is_reader_moderator(),false)
+  or exists (
+    select 1 from public.writing_studio_memberships m
+    join public.writing_studio_invitations i on i.invitation_id=m.invitation_id
+    where m.project_id=writing_studio_projects.project_id
+      and m.user_id=auth.uid() and m.is_active=true and i.is_active=true
+  )
+);
+
+-- Show a membership as revoked if either its individual grant or its source code was revoked.
+create or replace function public.list_writing_studio_collaborators(p_project_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare v_owner uuid; v_result jsonb;
+begin
+  if auth.uid() is null then raise exception 'Sign in to view collaborators'; end if;
+  select owner_user_id into v_owner from public.writing_studio_projects where project_id=p_project_id;
+  if not found then raise exception 'Project not found'; end if;
+  if v_owner<>auth.uid() and not coalesce(public.is_reader_moderator(),false) then
+    raise exception 'Only the project owner can manage collaborators';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'membership_id',m.membership_id,'user_id',m.user_id,'email',u.email,
+    'access_role',m.access_role,'document_id',m.document_id,'document_title',d.title,
+    'joined_at',m.joined_at,'is_active',(m.is_active and i.is_active),'revoked_at',m.revoked_at
+  ) order by (m.is_active and i.is_active) desc,m.joined_at desc),'[]'::jsonb)
+  into v_result
+  from public.writing_studio_memberships m
+  join public.writing_studio_invitations i on i.invitation_id=m.invitation_id
+  join auth.users u on u.id=m.user_id
+  left join public.writing_studio_documents d on d.document_id=m.document_id
+  where m.project_id=p_project_id;
+  return v_result;
+end;
+$$;
+
+create or replace function public.list_my_writing_studio_invitations()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'membership_id',m.membership_id,
+    'invitation_id',i.invitation_id,
+    'project_id',m.project_id,
+    'project_title',p.title,
+    'document_id',m.document_id,
+    'document_title',d.title,
+    'access_role',m.access_role,
+    'is_active',(m.is_active and i.is_active),
+    'expires_at',i.expires_at,
+    'joined_at',m.joined_at
+  ) order by m.joined_at desc),'[]'::jsonb)
+  from public.writing_studio_memberships m
+  join public.writing_studio_invitations i on i.invitation_id=m.invitation_id
+  join public.writing_studio_projects p on p.project_id=m.project_id
+  left join public.writing_studio_documents d on d.document_id=m.document_id
+  where m.user_id=auth.uid() and m.dismissed_at is null;
+$$;
+
+create or replace function public.dismiss_revoked_writing_studio_invitation(p_membership_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in to manage invitations'; end if;
+  update public.writing_studio_memberships m
+  set dismissed_at=now()
+  from public.writing_studio_invitations i
+  where m.membership_id=p_membership_id
+    and m.invitation_id=i.invitation_id
+    and m.user_id=auth.uid()
+    and (m.is_active=false or i.is_active=false or (i.expires_at is not null and i.expires_at<=now()));
+  if not found then
+    return jsonb_build_object('success',false,'message','Only revoked or expired invitations can be dismissed.');
+  end if;
+  return jsonb_build_object('success',true);
+end;
+$$;
