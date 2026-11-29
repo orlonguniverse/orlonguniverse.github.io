@@ -104,13 +104,24 @@ drop policy if exists writing_studio_projects_private_owner on public.writing_st
 drop policy if exists writing_studio_projects_collaborator_read on public.writing_studio_projects;
 create policy writing_studio_projects_collaborator_read
 on public.writing_studio_projects for select to authenticated
-using (public.writing_studio_project_role(project_id) is not null);
+using (
+  owner_user_id=auth.uid()
+  or coalesce(public.is_reader_moderator(),false)
+  or exists (
+    select 1 from public.writing_studio_memberships m
+    join public.writing_studio_invitations i on i.invitation_id=m.invitation_id
+    where m.project_id=writing_studio_projects.project_id
+      and m.user_id=auth.uid()
+      and i.is_active=true
+      and (i.expires_at is null or i.expires_at>now())
+  )
+);
 
 drop policy if exists writing_studio_projects_owner_manage on public.writing_studio_projects;
 create policy writing_studio_projects_owner_manage
 on public.writing_studio_projects for all to authenticated
 using (owner_user_id=auth.uid() and public.has_writing_studio_access())
-with check (owner_user_id=auth.uid() and coalesce(public.is_reader_moderator(),false));
+with check (owner_user_id=auth.uid() and public.writing_studio_project_role(project_id)='owner');
 
 -- Documents: editors can create/update; reviewers can only read. Only the
 -- project owner/moderator can delete documents.
