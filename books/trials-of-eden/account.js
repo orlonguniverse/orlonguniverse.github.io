@@ -29,7 +29,7 @@ function setMode(mode){
  accountById("authSubmit").textContent=creating?"CREATE MY FREE ACCOUNT":"SIGN IN TO MY ACCOUNT";
  accountById("passwordHint").textContent=creating
   ?"Use at least 8 characters. Keep it somewhere safe so you can sign in again."
-  ?"Enter the password for your existing account.";
+  :"Enter the password for your existing account.";
  document.querySelectorAll("[data-mode]").forEach(button=>{button.classList.toggle("active",button.dataset.mode===accountMode);button.setAttribute("aria-pressed",String(button.dataset.mode===accountMode));});
  accountById("authStepOne").classList.add("active");
  accountById("authStepTwo").classList.remove("active");
