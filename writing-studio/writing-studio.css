@@ -461,3 +461,5 @@ button.danger:hover,button.danger:focus-visible{background:#71303d;color:#fff}
 @media(max-width:680px){.ws-intel-entry-fields{grid-template-columns:1fr}.ws-intel-entry-fields input.primary-field{grid-column:auto}}
 
 .ws-intel-context-report{border:1px solid #398cff55;background:#0b1524;padding:18px;margin:18px 0}.ws-intel-context-report .ws-intel-card p{white-space:pre-line;line-height:1.8}.ws-intel-context-progress{color:var(--ws-blue2);font-size:11px;line-height:1.7}.ws-intel-top-actions{flex-wrap:wrap}@media(max-width:680px){.ws-intel-top-actions button{flex:1 1 100%}}
+
+.ws-intel-selected-document{display:block;flex:1 1 100%;color:#9eb5ca;font:9px/1.6 Inter,sans-serif;text-align:right}.ws-intel-top-actions button:disabled{opacity:.42;cursor:not-allowed}@media(max-width:680px){.ws-intel-selected-document{text-align:left}}
