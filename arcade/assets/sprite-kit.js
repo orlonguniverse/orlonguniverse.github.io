@@ -17,59 +17,40 @@ const raw={
  wall:{label:"Wall Tile",kind:"solid",palette:{".":null,"d":"#101a2c","s":"#2b3e5c","l":"#536986"},rows:["ssssssssssssssss","sdddsdddsdddsdds","sdddsdddsdddsdds","ssssssssssssssss","ssssssssssssssss","sdddsdddsdddsdds","sdddsdddsdddsdds","ssssssssssssssss","ssssssssssssssss","sdddsdddsdddsdds","sdddsdddsdddsdds","ssssssssssssssss","ssssssssssssssss","sdddsdddsdddsdds","sdddsdddsdddsdds","ssssssssssssssss"]}
 
 };
-function makeMangaPerson(hair,highlight,coat,accent,skin="#e8b596"){
- const g=Array.from({length:24},()=>Array(24).fill("."));
- const put=(x,y,c)=>{if(x>=0&&x<24&&y>=0&&y<24)g[y][x]=c;};
+// Compact handheld-RPG sprites: readable silhouettes, restrained faces and crisp outlines.
+function retroPerson(hair,skin,shirt,pants,accent,style="short"){
+ const g=Array.from({length:16},()=>Array(16).fill("."));
+ const put=(x,y,c)=>{if(x>=0&&x<16&&y>=0&&y<16)g[y][x]=c;};
  const rect=(x1,y1,x2,y2,c)=>{for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)put(x,y,c);};
- const ellipse=(cx,cy,rx,ry,c)=>{for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)put(x,y,c);};
- const poly=(pts,c)=>{for(let y=0;y<24;y++)for(let x=0;x<24;x++){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))inside=!inside;}if(inside)put(x,y,c);}};
- ellipse(12,8,8,7,"o");ellipse(12,8,7,6,"h"); // hair silhouette
- ellipse(12,9,5,6,"o");ellipse(12,9,4,5,"s"); // face
- ellipse(12,5,8,4,"o");ellipse(12,5,7,3,"h"); // crown
- poly([[5,5],[8,3],[11,6],[12,8],[10,7],[8,9],[7,7],[5,8]],"h");
- poly([[11,4],[15,3],[19,5],[17,7],[15,6],[14,9],[12,7]],"h");
- put(8,4,"H");put(9,3,"H");put(15,4,"H");put(16,5,"H");
- // side locks and expressive eyes
- rect(6,8,7,14,"h");rect(17,7,18,13,"h");
- put(9,8,"o");put(14,8,"o");put(9,9,"w");put(10,9,"b");put(14,9,"w");put(15,9,"b");put(10,10,"o");put(15,10,"o");
- put(11,12,"o");put(12,12,"s");put(13,12,"o");
- // neck and outfit
- rect(10,14,13,16,"s");poly([[8,15],[16,15],[19,22],[5,22]],"o");poly([[9,16],[15,16],[17,21],[7,21]],"c");
- poly([[9,15],[12,18],[15,15],[14,20],[10,20]],"a");
- rect(4,16,7,20,"o");rect(17,16,20,20,"o");rect(5,17,7,19,"c");rect(17,17,19,19,"c");
- rect(8,22,10,23,"o");rect(14,22,16,23,"o");rect(8,22,10,22,"d");rect(14,22,16,22,"d");
- put(8,17,"C");put(15,18,"C");put(7,19,"C");
- const palette={".":null,o:"#20263d",h:hair,H:highlight,s:skin,w:"#fff9ee",b:"#35b9ed",c:coat,C:"#ffffff",a:accent,d:"#26304b"};
- return {palette,rows:g.map(row=>row.join(""))};
+ // Hair silhouette and simple face — no oversized anime eyes.
+ rect(5,1,10,1,"o");rect(4,2,11,5,"o");rect(5,2,10,4,"h");
+ if(style==="long"){rect(4,4,4,8,"h");rect(11,4,11,8,"h");put(12,6,"h");}
+ if(style==="ponytail"){rect(11,3,12,7,"h");put(13,6,"h");}
+ rect(5,4,10,7,"s");rect(6,5,6,5,"e");rect(9,5,9,5,"e");put(8,7,"o");
+ rect(6,8,9,8,"s");rect(4,9,11,11,"o");rect(5,9,10,11,"c");
+ rect(3,9,4,11,"o");rect(11,9,12,11,"o");rect(3,10,4,11,"c");rect(11,10,12,11,"c");
+ rect(6,12,7,14,"o");rect(9,12,10,14,"o");rect(6,12,7,13,"p");rect(9,12,10,13,"p");
+ rect(5,14,7,14,"o");rect(9,14,11,14,"o");rect(5,15,7,15,"o");rect(9,15,11,15,"o");
+ put(7,9,"a");put(8,10,"a");
+ return {palette:{".":null,o:"#20263d",h:hair,s:skin,e:"#f8f0d8",c:shirt,p:pants,a:accent},rows:g.map(r=>r.join(""))};
 }
-function makeMangaCreature(){
- const g=Array.from({length:24},()=>Array(24).fill(".")),put=(x,y,c)=>{if(x>=0&&x<24&&y>=0&&y<24)g[y][x]=c;};
- const ellipse=(cx,cy,rx,ry,c)=>{for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)put(x,y,c);};
- const poly=(pts,c)=>{for(let y=0;y<24;y++)for(let x=0;x<24;x++){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))inside=!inside;}if(inside)put(x,y,c);}};
- poly([[4,9],[3,2],[9,6],[14,5],[20,2],[19,10],[22,13],[19,19],[15,22],[7,21],[3,17],[2,12]],"o");
- poly([[5,9],[4,4],[9,8],[14,7],[19,4],[18,10],[21,13],[18,18],[14,20],[8,20],[4,16],[3,12]],"v");
- ellipse(12,13,8,6,"V");ellipse(12,14,6,4,"v");
- put(8,12,"w");put(9,12,"e");put(10,12,"o");put(15,12,"w");put(14,12,"e");put(13,12,"o");
- put(11,16,"o");put(12,17,"o");put(13,16,"o");
- put(6,17,"V");put(7,18,"V");put(17,17,"V");put(16,18,"V");
- put(8,7,"L");put(9,8,"L");put(15,7,"L");put(14,8,"L");
- const palette={".":null,o:"#171528",v:"#463b72",V:"#8069bd",w:"#ffffff",e:"#8dfff1",L:"#c4b1ff"};
- return {palette,rows:g.map(row=>row.join(""))};
+function retroCreature(){
+ const g=Array.from({length:16},()=>Array(16).fill(".")),p=(x,y,c)=>{if(x>=0&&x<16&&y>=0&&y<16)g[y][x]=c;};
+ const row=(y,x1,x2,c)=>{for(let x=x1;x<=x2;x++)p(x,y,c);};
+ row(3,4,5,"o");row(3,10,11,"o");row(4,3,12,"o");row(5,2,13,"o");row(6,2,13,"o");row(7,3,12,"o");row(8,4,11,"o");row(9,5,10,"o");
+ row(4,4,5,"v");row(4,10,11,"v");row(5,3,12,"V");row(6,3,12,"V");row(7,4,11,"V");row(8,5,10,"V");
+ p(5,6,"w");p(6,6,"e");p(10,6,"w");p(9,6,"e");p(7,8,"o");p(8,8,"o");
+ row(9,3,4,"o");row(10,3,4,"o");row(9,11,12,"o");row(10,11,12,"o");
+ p(2,5,"a");p(13,5,"a");p(4,2,"a");p(11,2,"a");
+ return {palette:{".":null,o:"#20263d",v:"#31543e",V:"#6c9b55",w:"#fff5d8",e:"#24374c",a:"#e0b85c"},rows:g.map(r=>r.join(""))};
 }
-for(const [id,label,kind,hair,highlight,coat,accent] of [
- ["maya","Maya · Manga Blue Eel","character","#24233d","#4f83d9","#216cae","#6ee8ff"],
- ["kiera","Kiera · Manga Violet","character","#3b284e","#9a70c6","#67468f","#d9b4ff"],
- ["ethan","Ethan · Manga Guide","character","#4b3026","#a8754d","#4c6d65","#b9d6b9"]
-]){const a=makeMangaPerson(hair,highlight,coat,accent);raw[id]={label,kind,...a};}
-raw.hound={label:"Shadowvine Hound · Manga",kind:"enemy",...makeMangaCreature()};
-
-// Guided silhouettes: use these as faint tracing references in the Sprite Workshop.
-const male=makeMangaPerson("#3b2a24","#a8754d","#426f91","#a9e5f4");
-const female=makeMangaPerson("#30213f","#a875d4","#754e9c","#e4c0ff");
-for(let y=8;y<17;y++){const a=[...female.rows[y]];a[5]="h";a[6]="h";a[17]="h";a[18]="h";female.rows[y]=a.join("");}
-raw["template-male"]={label:"Guide · Manga Boy",kind:"character",...male};
-raw["template-female"]={label:"Guide · Manga Girl",kind:"character",...female};
-raw["template-creature"]={label:"Guide · Fantasy Creature",kind:"enemy",...makeMangaCreature()};
+raw.maya={label:"Maya · Blue Eel",kind:"character",...retroPerson("#352a42","#e6b18c","#247fc1","#263b61","#65d9f2","long")};
+raw.kiera={label:"Kiera · Violet",kind:"character",...retroPerson("#76529a","#f0c5a5","#875fb0","#34365c","#c5a0ef","ponytail")};
+raw.ethan={label:"Ethan · Guide",kind:"character",...retroPerson("#68452f","#d9a67f","#536b65","#303f50","#9cb4a5","short")};
+raw["template-male"]={label:"Classic RPG Boy · Guide",kind:"character",...retroPerson("#68452f","#d9a67f","#426f91","#303f50","#a9e5f4","short")};
+raw["template-female"]={label:"Classic RPG Girl · Guide",kind:"character",...retroPerson("#76529a","#f0c5a5","#754e9c","#34365c","#e4c0ff","long")};
+raw.hound={label:"Shadowvine Hound",kind:"enemy",...retroCreature()};
+raw["template-creature"]={label:"Retro RPG Creature · Guide",kind:"enemy",...retroCreature()};
 
 const CUSTOM_STORE="orlong_custom_sprites_v1";
 let customCache=null;
