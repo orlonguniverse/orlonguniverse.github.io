@@ -7,3 +7,7 @@
 .story-canvas-wrap:fullscreen canvas{width:auto;height:auto;max-width:94vw;max-height:92vh;object-fit:contain}
 #fullscreenGame{padding:10px 13px;border:1px solid #596b8c;background:#182641;color:#d9eaff;font-size:8px;font-weight:800;letter-spacing:1px;cursor:pointer}
 @media(max-width:580px){.story-canvas-wrap{padding:6px;border-width:5px;border-radius:12px}}
+
+.narrative-overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:#050914ed;overflow:auto}
+.narrative-card{width:min(680px,100%);padding:26px;background:linear-gradient(145deg,#1b2b49,#0a1223);border:2px solid #6b819f;box-shadow:0 18px 55px #000b}
+.narrative-card>span{font:9px 'Press Start 2P';color:#68e9df}.narrative-card h3{font:13px/1.8 'Press Start 2P';color:#f2d27a}.narrative-card>p:not(.eyebrow){font-size:13px;line-height:1.85;color:#e5edff;white-space:pre-wrap}.narrative-choices,.narrative-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.narrative-card button{padding:11px 15px;background:#153b4c;border:1px solid #68e8dc;color:#f4ffff;font-size:9px;font-weight:800;cursor:pointer}.narrative-actions button:last-child{background:#242c40;border-color:#5c6880}
