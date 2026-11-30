@@ -72,7 +72,8 @@ raw["template-female"]={label:"Guide · Manga Girl",kind:"character",...female};
 raw["template-creature"]={label:"Guide · Fantasy Creature",kind:"enemy",...makeMangaCreature()};
 
 const CUSTOM_STORE="orlong_custom_sprites_v1";
-let customCache=null;\nfunction customAll(){if(customCache)return customCache;try{customCache=JSON.parse(localStorage.getItem(CUSTOM_STORE)||"{}");}catch(e){customCache={};}return customCache;}
+let customCache=null;
+function customAll(){if(customCache)return customCache;try{customCache=JSON.parse(localStorage.getItem(CUSTOM_STORE)||"{}");}catch(e){customCache={};}return customCache;}
 function asset(id){return raw[id]||customAll()[id]||null;}
 function list(){return [...Object.entries(raw),...Object.entries(customAll())].map(([id,a])=>({id,label:a.label,kind:a.kind,custom:!!a.custom}));}
 function get(id){return asset(id);}
