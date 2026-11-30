@@ -72,11 +72,11 @@ raw["template-female"]={label:"Guide · Manga Girl",kind:"character",...female};
 raw["template-creature"]={label:"Guide · Fantasy Creature",kind:"enemy",...makeMangaCreature()};
 
 const CUSTOM_STORE="orlong_custom_sprites_v1";
-function customAll(){try{return JSON.parse(localStorage.getItem(CUSTOM_STORE)||"{}");}catch(e){return {};}}
+let customCache=null;\nfunction customAll(){if(customCache)return customCache;try{customCache=JSON.parse(localStorage.getItem(CUSTOM_STORE)||"{}");}catch(e){customCache={};}return customCache;}
 function asset(id){return raw[id]||customAll()[id]||null;}
 function list(){return [...Object.entries(raw),...Object.entries(customAll())].map(([id,a])=>({id,label:a.label,kind:a.kind,custom:!!a.custom}));}
 function get(id){return asset(id);}
-function saveCustom(id,data){if(!id||!data||!Array.isArray(data.rows)||!data.palette)throw new Error("Invalid sprite template.");const all=customAll();all[id]={...data,custom:true};localStorage.setItem(CUSTOM_STORE,JSON.stringify(all));return all[id];}
-function deleteCustom(id){const all=customAll();if(!all[id])return false;delete all[id];localStorage.setItem(CUSTOM_STORE,JSON.stringify(all));return true;}
+function saveCustom(id,data){if(!id||!data||!Array.isArray(data.rows)||!data.palette)throw new Error("Invalid sprite template.");const all=customAll();all[id]={...data,custom:true};customCache=all;localStorage.setItem(CUSTOM_STORE,JSON.stringify(all));return all[id];}
+function deleteCustom(id){const all=customAll();if(!all[id])return false;delete all[id];customCache=all;localStorage.setItem(CUSTOM_STORE,JSON.stringify(all));return true;}
 function draw(ctx,id,x,y,size=32,options={}){const a=asset(id);if(!a)return;const gridW=a.rows[0]?.length||16,gridH=a.rows.length||16,px=size/gridW,py=size/gridH;ctx.save();a.rows.forEach((row,ry)=>[...row].forEach((ch,cx)=>{const col=a.palette[ch];if(col){const dx=Math.round(x+cx*px),dy=Math.round(y+ry*py),pw=Math.ceil(px),ph=Math.ceil(py);ctx.fillStyle=col;ctx.fillRect(dx,dy,pw,ph);if(options.tint){ctx.globalAlpha=.22;ctx.fillStyle=options.tint;ctx.fillRect(dx,dy,pw,ph);ctx.globalAlpha=1;}}}));ctx.restore();}
 window.OrlongSpriteKit=Object.freeze({draw,list,get,saveCustom,deleteCustom,version:"1.2.0"});})();
