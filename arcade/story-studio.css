@@ -66,3 +66,5 @@
 .field-help{line-height:1.55}
 
 .select-field{display:grid;align-content:start;gap:0;min-width:0}.select-field>label{display:grid;gap:7px;color:#c1cde0;font-size:11px;letter-spacing:.2px}.select-field .choice-guide{margin-top:5px}
+
+.field-help-wrap{display:grid;align-content:start;min-width:0}.field-help-wrap>label{display:grid;gap:7px;color:#c1cde0;font-size:11px;letter-spacing:.2px}.field-help-wrap .choice-guide{margin-top:5px}.field-help-wrap>.field-full{grid-column:1/-1}
