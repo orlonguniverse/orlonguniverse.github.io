@@ -67,3 +67,6 @@
 
 /* Social Studio · image management and proportion-safe feature screenshots */
 .slide-image-manager{display:grid;gap:10px}.slide-image-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid #3a526d;border-radius:8px;background:#0a1726}.slide-image-status{margin-right:auto;color:#a9c8e8;font-size:8px;font-weight:800;letter-spacing:1px}.slide-image-actions .quiet-button{padding:9px 11px}.slide-image-actions .danger-button{border-color:#80515b;color:#ffc4ca;background:#2b1720}.slide-image-actions .danger-button:hover{border-color:#d77b88;background:#421d29}
+
+/* Stage 9 Social 15 · viewport-fitted desktop/mobile showcase preview */
+#sitePreviewViewport{position:relative;overflow:hidden!important;transition:height .18s ease}#sitePagePreview{display:block;max-width:none!important;flex:none!important;transform-origin:top left;will-change:transform}#sitePreviewViewport.mobile-preview{max-width:390px;overflow:hidden!important}
