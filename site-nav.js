@@ -1,7 +1,7 @@
 // Shared Orlong navigation behaviour across every page.
 if(!location.pathname.startsWith("/moderator/")){
  document.body.style.visibility="hidden";
- window.__orlongFeatureGatePromise=new Promise(resolve=>{const gate=document.createElement("script");gate.src="/assets/js/site-features.js?v=8j1-foundation-1";gate.onload=()=>Promise.resolve(window.orlongSiteFeaturesReady).then(resolve);gate.onerror=resolve;document.head.append(gate);});
+ window.__orlongFeatureGatePromise=new Promise(resolve=>{const gate=document.createElement("script");gate.src="/assets/js/site-features.js?v=8j7-card-games-route-2";gate.onload=()=>Promise.resolve(window.orlongSiteFeaturesReady).then(resolve);gate.onerror=resolve;document.head.append(gate);});
 }else{window.__orlongFeatureGatePromise=Promise.resolve();}
 window.updateOrlongAccountLabel=function(user){
  const button=document.querySelector("#openAccountButton, #mainAccountButton, .nav-account-button");
