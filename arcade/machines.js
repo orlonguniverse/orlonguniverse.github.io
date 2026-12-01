@@ -10,11 +10,17 @@ const defs=[
 ];
 let current=null,game=null,raf=0,keys={},last=0;let difficulty=localStorage.getItem("orlong_arcade_difficulty")||"normal";
 function withTimeout(promise,ms,label){return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out")),ms))]);}
+async function waitForSupabase(ms=8000){
+ const started=Date.now();
+ while(!window.supabase?.createClient&&Date.now()-started<ms)await new Promise(resolve=>setTimeout(resolve,80));
+ return Boolean(window.supabase?.createClient);
+}
 async function gate(){
  const message=$("machineGateMessage");
  const show=(text)=>{if(message)message.textContent=text;};
  try{
-  if(!window.supabase?.createClient){show("The sign-in service is still loading. Please refresh in a moment.");return;}
+  show("Connecting to the sign-in service…");
+  if(!await waitForSupabase()){show("The sign-in service is taking too long to load. Check your connection and refresh to try again.");return;}
   show("Verifying your saved sign-in…");
   const c=window.orlongArcadeClient||(window.orlongArcadeClient=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}));
   const sessionResult=await withTimeout(c.auth.getSession(),7000,"Sign-in check");
