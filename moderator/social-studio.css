@@ -64,3 +64,6 @@
 
 /* Website Showcase capture-only workflow */
 .capture-guide{display:grid;gap:7px;padding:13px 14px;border:1px solid #405a78;border-radius:8px;background:linear-gradient(135deg,#142b43,#101827);color:#c9d8e9;font-size:10px;line-height:1.5}.capture-guide strong{color:#e9d5a7;font-size:9px;letter-spacing:1.3px;margin-bottom:2px}.capture-guide span{padding-left:2px}.capture-guide-locked{opacity:.55}.site-page-actions button:disabled{opacity:.35;cursor:not-allowed;filter:grayscale(1)}#captureSitePage:not(:disabled){box-shadow:0 5px 22px #397fc455;border-color:#8dbbff}.site-showcase-card{scroll-margin-top:20px}.site-preview-toolbar{position:relative}
+
+/* Social Studio · image management and proportion-safe feature screenshots */
+.slide-image-manager{display:grid;gap:10px}.slide-image-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid #3a526d;border-radius:8px;background:#0a1726}.slide-image-status{margin-right:auto;color:#a9c8e8;font-size:8px;font-weight:800;letter-spacing:1px}.slide-image-actions .quiet-button{padding:9px 11px}.slide-image-actions .danger-button{border-color:#80515b;color:#ffc4ca;background:#2b1720}.slide-image-actions .danger-button:hover{border-color:#d77b88;background:#421d29}
