@@ -23,3 +23,11 @@
 .engine-guide-link{font-size:8px;letter-spacing:1px;color:#9feee9;text-decoration:underline;text-underline-offset:4px}
 
 .story-cabinet-link{display:inline-flex;margin:10px 0;padding:10px 12px;border:1px solid #4d9a9b;background:#123a4a;color:#8ff9ee;font-size:8px;font-weight:800;letter-spacing:1px}
+
+/* Shared Arcade navigation: every workspace can reach every other workspace. */
+.arcade-global-nav{position:relative;z-index:20;min-height:68px;padding:10px max(18px,calc((100% - 1400px)/2));display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #293754;background:#090d1bf2}
+.arcade-nav-links{display:flex;align-items:center;justify-content:flex-end;gap:8px 16px;flex-wrap:wrap}
+.arcade-nav-links a{display:inline-flex;align-items:center;min-height:34px;padding:7px 9px;color:#c4cde0;font-size:9px;font-weight:800;letter-spacing:.7px;border:1px solid transparent;border-radius:4px}
+.arcade-nav-links a:hover,.arcade-nav-links a:focus-visible{color:#7ff7ed;border-color:#365a68;background:#102333;outline:none}
+@media(max-width:900px){.arcade-global-nav{align-items:flex-start;flex-direction:column;padding:12px 18px}.arcade-nav-links{justify-content:flex-start;width:100%;gap:5px 8px}.arcade-nav-links a{font-size:8px;min-height:30px;padding:6px 7px}}
+@media(max-width:520px){.arcade-nav-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.arcade-nav-links a{justify-content:center;text-align:center;font-size:7px;padding:5px 3px}}
