@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orlong Social Studio | Moderator Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site-nav.css?v=stage-8i2"><link rel="stylesheet" href="social-studio.css?v=stage-9-social-1"></head>
+<body class="dark">
+<nav class="topbar"><a href="../index.html" class="logo">ORLONG</a><div class="topbar-right"><a href="./">MODERATOR HQ</a><a href="../founding-readers/">FOUNDING READERS</a><button type="button" id="openAccountButton" class="nav-account-button" data-account-href="../books/trials-of-eden/account.html">SIGN IN</button></div></nav>
+<main id="socialApp" class="social-shell" hidden>
+<header class="social-hero"><div><p class="eyebrow">MODERATOR CREATIVE WORKSPACE</p><h1>ORLONG SOCIAL STUDIO</h1><p>Build on-brand posts, prepare captions and export finished artwork for your socials — all in one place.</p></div><div class="hero-mark"><span>O</span><small>ORLONG<br>UNIVERSE</small></div></header>
+<div class="studio-toolbar"><div class="studio-status"><span class="status-dot"></span><span id="saveStatus">Your drafts are stored on this device.</span></div><div class="toolbar-actions"><button class="quiet-button" id="newPostButton" type="button">＋ NEW POST</button><button class="quiet-button" id="saveDraftButton" type="button">SAVE DRAFT</button></div></div>
+<div class="studio-grid">
+<aside class="editor-column">
+<section class="editor-card">
+<div class="section-head"><div><p class="eyebrow">01 · START WITH A TEMPLATE</p><h2>What are we posting?</h2></div><span class="step-number">01</span></div>
+<label class="field-label">POST TYPE<select id="templateSelect">
+<option value="website">Website announcement</option><option value="book">New book / project announcement</option><option value="progress">Writing progress update</option><option value="milestone">10% writing milestone</option><option value="chapter">New chapter release</option><option value="character">Character reveal</option><option value="creature">Creature / species reveal</option><option value="lore">Worldbuilding / lore reveal</option><option value="behind">Behind the scenes</option><option value="quote">Quote / excerpt</option><option value="event">Event announcement</option><option value="question">Community question / poll</option><option value="card">Collectible card reveal</option><option value="thanks">Reader appreciation</option><option value="countdown">Countdown / coming soon</option><option value="general">General Orlong update</option>
+</select></label>
+<p class="field-help" id="templateDescription">A polished announcement for a new website feature, update or important change.</p>
+</section>
+<section class="editor-card">
+<div class="section-head"><div><p class="eyebrow">02 · YOUR CONTENT</p><h2>Make it yours</h2></div><span class="step-number">02</span></div>
+<div class="field-grid">
+<label class="field-label">SMALL TOP LINE<input id="kickerInput" maxlength="60" value="AN ORLONG UNIVERSE UPDATE"></label>
+<label class="field-label">SERIES / BOOK LABEL<input id="seriesInput" maxlength="70" value="THE ORLONG UNIVERSE"></label>
+</div>
+<label class="field-label">MAIN HEADLINE<input id="titleInput" maxlength="90" value="A NEW DISCOVERY AWAITS"></label>
+<label class="field-label">SUBHEADING<input id="subtitleInput" maxlength="110" value="Something new is on the horizon."></label>
+<label class="field-label">MAIN MESSAGE<textarea id="bodyInput" rows="5" maxlength="420">There's something new to explore in the Orlong Universe. Visit the website to discover what's changed and see what's coming next.</textarea></label>
+<div class="field-grid">
+<label class="field-label">SMALL DETAIL<input id="detailInput" maxlength="100" value="DISCOVER MORE AT ORLONG"></label>
+<label class="field-label">FOOTER / SIGN-OFF<input id="footerInput" maxlength="70" value="FOLLOW THE JOURNEY"></label>
+</div>
+<div class="progress-fields" id="progressFields" hidden>
+<div class="field-grid">
+<label class="field-label">BOOK IN PROGRESS<input id="progressBook" maxlength="80" value="THE TRIALS OF EDEN"></label>
+<label class="field-label">CURRENT WORD COUNT<input id="currentWords" type="number" min="0" step="100" value="15000"></label>
+</div>
+<div class="field-grid">
+<label class="field-label">TARGET WORD COUNT<input id="targetWords" type="number" min="1" step="1000" value="150000"></label>
+<label class="field-label">MILESTONE<input id="milestoneValue" readonly value="10%"></label>
+</div>
+<div class="progress-track"><div id="progressBar"></div></div><p class="field-help" id="progressSummary">15,000 of 150,000 words · 10% complete.</p>
+</div>
+</section>
+<section class="editor-card">
+<div class="section-head"><div><p class="eyebrow">03 · VISUAL STYLE</p><h2>Set the atmosphere</h2></div><span class="step-number">03</span></div>
+<div class="field-grid">
+<label class="field-label">POST FORMAT<select id="formatSelect"><option value="portrait">Instagram portrait · 4:5</option><option value="square">Square · 1:1</option><option value="story">Story / Reel cover · 9:16</option></select></label>
+<label class="field-label">COLOUR ATMOSPHERE<select id="themeSelect"><option value="eden">Eden blue</option><option value="gold">Founder's gold</option><option value="phoenix">Phoenix ember</option><option value="aquanox">Aquanox teal</option><option value="frost">Zenithica frost</option><option value="violet">Orlong violet</option></select></label>
+</div>
+<label class="field-label">OPTIONAL BACKGROUND ARTWORK<input id="backgroundUpload" type="file" accept="image/png,image/jpeg,image/webp"><span class="field-help">Upload your own image to use as a full-background visual. A dark overlay keeps the text readable. Images stay in this browser and are not uploaded.</span></label>
+<label class="field-label">CAPTION FOR INSTAGRAM<textarea id="captionInput" rows="7" maxlength="2200">A new discovery is waiting in the Orlong Universe.
+
+Visit the website to explore the latest update.
+
+#OrlongUniverse #TheTrialsOfEden #FantasyBooks #WritingCommunity</textarea></label>
+<div class="caption-tools"><button class="quiet-button" id="copyCaptionButton" type="button">COPY CAPTION</button><button class="quiet-button" id="downloadCaptionButton" type="button">DOWNLOAD CAPTION .TXT</button></div>
+</section>
+<section class="editor-card draft-card">
+<div class="section-head"><div><p class="eyebrow">YOUR WORK</p><h2>Saved drafts</h2></div><span class="step-number">04</span></div>
+<p class="field-help">Drafts are saved locally in this browser. Export the artwork and caption when you're ready to post.</p>
+<div id="draftList" class="draft-list"><p class="field-help">No saved drafts yet.</p></div>
+</section>
+</aside>
+<section class="preview-column">
+<div class="preview-heading"><div><p class="eyebrow">LIVE CANVAS</p><h2>Your post, ready to export</h2><p id="canvasDimensions">1080 × 1350 px · Instagram portrait</p></div><span class="preview-live"><i></i> LIVE PREVIEW</span></div>
+<div class="canvas-stage"><canvas id="postCanvas" width="1080" height="1350" aria-label="Live preview of your Orlong social post"></canvas></div>
+<div class="export-card"><div><p class="eyebrow">FINAL STEP</p><h3>Ready when you are.</h3><p>Download the finished PNG, then upload it to Instagram. Your caption is separate so you can paste it directly into your post.</p></div><div class="export-actions"><button class="export-primary" id="downloadImageButton" type="button">DOWNLOAD POST · PNG</button><button class="quiet-button" id="copyCaptionBottom" type="button">COPY CAPTION</button></div><p id="exportStatus" class="field-help" role="status" aria-live="polite">Your export is rendered at full resolution.</p></div>
+</section>
+</div>
+</main>
+<section id="accessDenied" class="access-denied" hidden><div><p class="eyebrow">PRIVATE CREATIVE WORKSPACE</p><h1>MODERATOR ACCESS REQUIRED</h1><p>Orlong Social Studio is only available to authorised moderators. Sign in with a moderator account to continue.</p><a href="./">RETURN TO MODERATOR HEADQUARTERS</a></div></section>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../site-nav.js?v=9b-account-navigation"></script><script src="social-studio.js?v=stage-9-social-1"></script>
+</body></html>
