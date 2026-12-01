@@ -70,3 +70,5 @@
 .field-help-wrap{display:grid;align-content:start;min-width:0}.field-help-wrap>label{display:grid;gap:7px;color:#c1cde0;font-size:11px;letter-spacing:.2px}.field-help-wrap .choice-guide{margin-top:5px}.field-help-wrap>.field-full{grid-column:1/-1}
 
 .field-help-wrap.field-full{grid-column:1/-1}
+
+.field-grid>.field-help-wrap:has(>label.field-full),.repeat-row>.field-help-wrap:has(>label.field-full){grid-column:1/-1}
