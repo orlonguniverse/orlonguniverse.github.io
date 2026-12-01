@@ -1,7 +1,7 @@
 // Shared Orlong navigation behaviour across every page.
 if(!location.pathname.startsWith("/moderator/")){
  document.body.style.visibility="hidden";
- window.__orlongFeatureGatePromise=new Promise(resolve=>{const gate=document.createElement("script");gate.src="/assets/js/site-features.js?v=8j7-card-games-route-3";gate.onload=()=>Promise.resolve(window.orlongSiteFeaturesReady).then(resolve);gate.onerror=resolve;document.head.append(gate);});
+ window.__orlongFeatureGatePromise=new Promise(resolve=>{const gate=document.createElement("script");gate.src="/assets/js/site-features.js?v=stage-9-founders-public-2";gate.onload=()=>Promise.resolve(window.orlongSiteFeaturesReady).then(resolve);gate.onerror=resolve;document.head.append(gate);});
 }else{window.__orlongFeatureGatePromise=Promise.resolve();}
 window.updateOrlongAccountLabel=function(user){
  const button=document.querySelector("#openAccountButton, #mainAccountButton, .nav-account-button");
@@ -21,7 +21,7 @@ window.updateOrlongModeratorLink=async function(user,client){
  const nav=document.querySelector(".topbar-right, .top-actions, .rr-links");
  if(!nav)return;
  const remove=(selector)=>nav.querySelector(selector)?.remove();
- if(!user){remove(".nav-moderator-icon");remove(".nav-arcade-icon");remove(".nav-writing-studio-icon");return;}
+ if(!user){remove(".nav-moderator-icon");remove(".nav-arcade-icon");remove(".nav-writing-studio-icon");remove(".nav-social-studio-icon");return;}
  let isModerator=false,hasStudioAccess=false;
  try{
   const [moderatorResult,studioResult]=await Promise.all([
@@ -59,6 +59,7 @@ window.updateOrlongModeratorLink=async function(user,client){
  // Newly-created links are detached until we append them. Do not gate insertion
  // on isConnected: that made every first-time icon silently disappear.
  if(moderator){if(instagram)nav.insertBefore(moderator,instagram);else if(moderator.parentElement!==nav)nav.append(moderator);}
+  if(socialStudio){if(instagram)nav.insertBefore(socialStudio,instagram);else if(socialStudio.parentElement!==nav)nav.append(socialStudio);}
  if(arcade){if(instagram)nav.insertBefore(arcade,instagram);else if(arcade.parentElement!==nav)nav.append(arcade);}
  if(studio){if(instagram)nav.insertBefore(studio,instagram);else if(studio.parentElement!==nav)nav.append(studio);}
 };
