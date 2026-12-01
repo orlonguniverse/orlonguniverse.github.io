@@ -70,7 +70,7 @@ function drawVisualWorld(ctx,w,h,theme,layout,seed,style){
  else if(style==="desert"){grad("#411b0d","#d27a31")}
  else if(style==="botanical"){grad("#061c16","#315d36")}
  else if(style==="celestial"){grad("#050718","#211344")}
- else if(style==="dossier"){grad("#17231f","#354438)}
+ else if(style==="dossier"){grad("#17231f","#354438")}
  else if(style==="map"){grad("#c5b58d","#e5d8b7")}
  else if(style==="interface"||style==="glitch"){grad("#06101b","#10243a")}
  else if(style==="comic"){grad("#fff0cf","#edc36d")}
