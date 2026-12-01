@@ -3,3 +3,6 @@
 @media(max-width:620px){.deck-top{flex-direction:column}.deck-toggle{width:100%;justify-content:center}.deck-controls>*{flex:1}.deck-controls strong{flex-basis:100%;text-align:center;order:-1}.export-actions{display:grid;grid-template-columns:1fr 1fr}.export-actions button{width:100%;font-size:8px}}
 
 .preview-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.preview-tools .quiet-button{border-color:#8b6cc7;color:#e0d5ff;background:#211a37}.preview-tools .quiet-button:hover{background:#342450;border-color:#b99cff}
+
+/* Stage 9 · richer artwork controls */
+.preview-tools .quiet-button{background:linear-gradient(115deg,#193d65,#39265f);border-color:#9c82d7;color:#fff;box-shadow:0 8px 26px #0005;letter-spacing:1.1px}.preview-tools .quiet-button:hover{background:linear-gradient(115deg,#24588e,#553985);transform:translateY(-1px);box-shadow:0 12px 30px #0007}
