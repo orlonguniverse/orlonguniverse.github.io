@@ -275,7 +275,7 @@ async async function captureSitePage(){
   }
   try{await doc.fonts?.ready}catch(e){}
   const view=doc.defaultView,scrollY=view.scrollY||doc.documentElement.scrollTop||0;
-  const width=Math.max(320,Math.round(frame.clientWidth/previewZoom)),height=Math.max(240,Math.round(frame.clientHeight/previewZoom));
+  const width=Math.max(320,Math.round(frame.clientWidth)),height=Math.max(240,Math.round(frame.clientHeight));
   const source=await window.html2canvas(doc.documentElement,{backgroundColor:"#f5f7fa",scale:2,logging:false,useCORS:true,allowTaint:false,imageTimeout:15000,foreignObjectRendering:false,windowWidth:width,windowHeight:height,width,height,x:0,y:scrollY,scrollX:0,scrollY:-scrollY,ignoreElements:el=>["SCRIPT","NOSCRIPT"].includes(el.tagName),onclone:clonedDoc=>{stripUnsupportedCssColours(clonedDoc);clonedDoc.documentElement.style.overflow="hidden";clonedDoc.body.style.overflow="hidden"}});
   if(!source.width||!source.height)throw new Error("The screenshot was empty. Wait for the page to finish drawing and try again.");
   const out=document.createElement("canvas");out.width=1600;out.height=1000;const c=out.getContext("2d");c.fillStyle="#e9eef4";c.fillRect(0,0,out.width,out.height);const scale=Math.min(out.width/source.width,out.height/source.height),dw=source.width*scale,dh=source.height*scale;c.fillStyle="#fff";c.fillRect((out.width-dw)/2,(out.height-dh)/2,dw,dh);c.drawImage(source,(out.width-dw)/2,(out.height-dh)/2,dw,dh);const data=out.toDataURL("image/jpeg",.96);
