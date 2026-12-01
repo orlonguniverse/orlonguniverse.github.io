@@ -144,8 +144,8 @@ function drawVisualWorld(ctx,w,h,theme,layout,seed,style){
  ctx.restore();
 }
 function drawSlide(ctx,s,index,total){
- const c=ctx.canvas,w=c.width,h=c.height,cx=w/2,m=w*.09,maxW=w-m*2,theme=themes[val("themeSelect")]||themes.eden,layout=s.layout||"cover",img=getSlideImage(s),seed=hashVisual(s);
- drawVisualWorld(ctx,w,h,theme,layout,seed);
+ const c=ctx.canvas,w=c.width,h=c.height,cx=w/2,m=w*.09,maxW=w-m*2,theme=themes[val("themeSelect")]||themes.eden,layout=s.layout||"cover",img=getSlideImage(s),seed=hashVisual(s),style=s.artworkStyle||"auto";if(style==="blank")layout="minimal";
+ drawVisualWorld(ctx,w,h,theme,layout,seed,style);
  if(img&&(layout==="full-image"||s.imagePlacement==="background")){coverImage(ctx,img,0,0,w,h,.78);const sh=ctx.createLinearGradient(0,0,0,h);sh.addColorStop(0,"#02061199");sh.addColorStop(.5,"#02061155");sh.addColorStop(1,"#020611ed");ctx.fillStyle=sh;ctx.fillRect(0,0,w,h)}
  else if(img&&(layout==="split"||s.imagePlacement==="split")){coverImage(ctx,img,w*.53,0,w*.47,h,.98);const fade=ctx.createLinearGradient(w*.43,0,w*.6,0);fade.addColorStop(0,theme.b);fade.addColorStop(1,"#07101b00");ctx.fillStyle=fade;ctx.fillRect(w*.43,0,w*.17,h)}
  else if(img&&(layout==="feature"||s.imagePlacement==="framed")){const iw=w*.8,ih=h*.34,ix=(w-iw)/2,iy=h*.4;ctx.save();ctx.shadowColor=theme.glow;ctx.shadowBlur=38;ctx.fillStyle="#f1f5fa";ctx.fillRect(ix-10,iy-10,iw+20,ih+20);ctx.restore();ctx.save();ctx.beginPath();ctx.roundRect(ix,iy,iw,ih,8);ctx.clip();coverImage(ctx,img,ix,iy,iw,ih);ctx.restore()}
