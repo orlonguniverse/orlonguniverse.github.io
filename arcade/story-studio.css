@@ -45,3 +45,10 @@
 .validation-note{border-radius:8px}
 @media(max-width:980px){.ss-workspace{grid-template-columns:1fr}.ss-sequence{order:2}}
 @media(max-width:620px){.story-studio-shell{width:calc(100% - 18px)}.ss-editor,.ss-sequence{padding:13px}.builder-intro{grid-template-columns:1fr}.builder-intro button{white-space:normal}.builder-intro small{grid-column:auto}.fold-hint{display:none}.ss-sequence .ss-actions{grid-template-columns:1fr}.ss-head h1{line-height:1.9}}
+
+/* Shared player-facing scene runtime inside Story Studio preview */
+.preview-visual{display:grid;gap:10px}.preview-visual canvas{display:block;width:100%;max-width:680px;height:auto;margin:auto;image-rendering:pixelated;border:1px solid #425b7a}
+.preview-visual button,.preview-visual .runtime-button{padding:10px 13px;background:#183d50;border:1px solid #5795a8;border-radius:5px;color:#f5fbff;font-size:10px;font-weight:700;cursor:pointer}
+.preview-visual .runtime-dialogue,.preview-visual .runtime-panel,.preview-visual .runtime-game{padding:12px;margin:9px 0;background:#101d31;border:1px solid #38516e;border-radius:7px;text-align:left}
+.preview-visual .runtime-speaker{color:#62e8dd}.preview-visual .runtime-feedback,.preview-visual .runtime-caption{font-size:11px;line-height:1.6;color:#c5d5e9}
+.preview-visual .runtime-controls{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}.preview-visual .runtime-game-canvas{display:block;max-width:100%;margin:auto}
