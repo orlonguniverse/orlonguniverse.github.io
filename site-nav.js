@@ -172,13 +172,15 @@ document.addEventListener("DOMContentLoaded",()=>{
      await window.updateOrlongModeratorLink?.(sessionResult.data?.session?.user||null,navClient);
      return;
     }
-    const pathIsEnabled=href=>{try{const target=new URL(href,location.origin);if(target.origin!==location.origin)return true;if(!window.orlongFeatureForPath)return true;const feature=window.orlongFeatureForPath(target.pathname);return Boolean(feature)&&window.orlongFeatureEnabled?.(feature)===true;}catch(error){return false;}};
+    const isAlwaysPublicPath=href=>{try{return new URL(href,location.origin).pathname.startsWith("/founding-readers/")}catch(error){return false}};
+     const pathIsEnabled=href=>{try{const target=new URL(href,location.origin);if(isAlwaysPublicPath(target.href))return true;if(target.origin!==location.origin)return true;if(!window.orlongFeatureForPath)return true;const feature=window.orlongFeatureForPath(target.pathname);return Boolean(feature)&&window.orlongFeatureEnabled?.(feature)===true;}catch(error){return false;}};
     const items=data.links.filter(item=>item.enabled!==false&&pathIsEnabled(item.href)).sort((a,b)=>(a.group||"").localeCompare(b.group||"")||(a.order??0)-(b.order??0));
     const makeManagedLink=item=>{const a=makeLink(item.label,item.href,location.pathname===item.href||location.pathname===item.href.replace(/index\\.html$/,""));a.dataset.navigationId=item.id;return a;};
     const bookCollectionLink=pathIsEnabled("/book-collection/")?makeManagedLink({id:"book-collection",label:"BOOK COLLECTION",href:"/book-collection/"}):null;
     const primary=[...(bookCollectionLink?[bookCollectionLink]:[]),...items.filter(item=>item.group==="primary"&&item.href!=="/book-collection/").map(makeManagedLink)];
     const bookItems=items.filter(item=>item.group==="book").map(item=>[item.label,item.href,location.pathname===item.href]);
     const discoverItems=items.filter(item=>item.group==="discover").map(item=>({label:item.label,href:item.href,current:location.pathname===item.href,section:item.section||""}));
+     if(!discoverItems.some(item=>isAlwaysPublicPath(item.href)))discoverItems.push({label:"FOUNDING READERS",href:"/founding-readers/",current:location.pathname.startsWith("/founding-readers/"),section:"COMMUNITY"});
     const menuSettings=Array.isArray(data.menus)?data.menus:[{id:"discover",label:"DISCOVER",enabled:true}];
     const mainSettings=data.mainMenu||{};
     mainSummary.textContent=mainSettings.label||"MAIN MENU";
