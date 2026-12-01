@@ -18,6 +18,7 @@ const fallback=[
  {feature_id:"home",parent_id:null,enabled:false,route_prefixes:["/","/index.html"]},
  {feature_id:"book-collection",parent_id:null,enabled:false,route_prefixes:["/book-collection/"]},
  {feature_id:"explore-eden",parent_id:null,enabled:false,route_prefixes:["/explore-eden/"]},
+ {feature_id:"explore-eden.card-games",parent_id:"explore-eden",enabled:true,route_prefixes:["/explore-eden/card-games.html"]},
  {feature_id:"eden-archive",parent_id:"explore-eden",enabled:true,route_prefixes:["/eden-archive/"]},
  {feature_id:"events",parent_id:null,enabled:false,route_prefixes:["/events.html","/event/"]},
  {feature_id:"community",parent_id:null,enabled:false,route_prefixes:["/community/"]},
@@ -52,7 +53,7 @@ async function start(){
   catch(e){console.warn("Orlong feature settings unavailable; using launch-safe defaults.",e);}
  }
  if(!records.length)records=fallback;
- else { for(const item of fallback.filter(x=>x.feature_id==="creative-arcade"||x.feature_id.startsWith("arcade."))){if(!records.some(existing=>existing.feature_id===item.feature_id))records.push(item);} }
+ else { for(const item of fallback.filter(x=>x.feature_id==="creative-arcade"||x.feature_id.startsWith("arcade.")||x.feature_id==="explore-eden.card-games")){if(!records.some(existing=>existing.feature_id===item.feature_id))records.push(item);} }
  byId=new Map(records.map(item=>[item.feature_id,item]));
  const current=routeFeature();
  if(current&&!enabled(current.feature_id)){
