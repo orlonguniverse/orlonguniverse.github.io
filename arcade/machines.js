@@ -9,7 +9,27 @@ const defs=[
 {id:"creature",name:"CREATURE ARENA",category:"COLLECTION BATTLE",desc:"Lead a team of original Orlong creatures through a tactical arena battle.",tag:"BUILD TEAM · BATTLE · WIN",goal:"Defeat all three opposing creatures.",controls:"Choose one of your creature's moves each turn. Swap creature if your active fighter is in danger.",tips:"Each creature has different strengths. The Bramblex is sturdy, the Voltkit is quick, and the Aquafin has balanced attacks. Watch health and energy."}
 ];
 let current=null,game=null,raf=0,keys={},last=0;let difficulty=localStorage.getItem("orlong_arcade_difficulty")||"normal";
-function gate(){if(!window.supabase){$("machineGateMessage").textContent="Access service unavailable. Refresh to try again.";return;}const c=window.supabase.createClient(URL,KEY);c.auth.getSession().then(async({data,error})=>{if(error||!data.session){$("machineGateMessage").textContent="Sign in with your moderator account to access the original machines.";return;}const r=await c.rpc("is_reader_moderator");if(r.error||r.data!==true){$("machineGateMessage").textContent="These machines are restricted to authorised moderators during development.";return;}$("machineGate").hidden=true;$("machineApp").hidden=false;if($("machineFloor"))drawCards();else{const requested=location.hash.slice(1);if(defs.some(d=>d.id===requested))select(requested);else overlay("CHOOSE A MACHINE","Return to the Arcade Floor and select a cabinet.");}}).catch(()=>$("machineGateMessage").textContent="Unable to verify access.");}
+function withTimeout(promise,ms,label){return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out")),ms))]);}
+async function gate(){
+ const message=$("machineGateMessage");
+ const show=(text)=>{if(message)message.textContent=text;};
+ try{
+  if(!window.supabase?.createClient){show("The sign-in service is still loading. Please refresh in a moment.");return;}
+  show("Verifying your saved sign-in…");
+  const c=window.orlongArcadeClient||(window.orlongArcadeClient=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}));
+  const sessionResult=await withTimeout(c.auth.getSession(),7000,"Sign-in check");
+  if(sessionResult.error||!sessionResult.data?.session){show("Please sign in with your moderator account, then return to the Arcade Floor.");return;}
+  show("Checking moderator permissions…");
+  const permission=await withTimeout(c.rpc("is_reader_moderator"),7000,"Moderator check");
+  if(permission.error||permission.data!==true){show("These machines are restricted to authorised moderators during development.");return;}
+  $("machineGate").hidden=true;$("machineApp").hidden=false;
+  if($("machineFloor"))drawCards();
+  else{const requested=location.hash.slice(1);if(defs.some(d=>d.id===requested))select(requested);else overlay("CHOOSE A MACHINE","Return to the Arcade Floor and select a cabinet.");}
+ }catch(error){
+  console.warn("Arcade access check failed:",error);
+  show("Access verification took too long or could not connect. Check your connection and refresh to try again.");
+ }
+}
 function drawCards(){const root=$("machineFloor");const art={orb:"orb",neon:"neon",void:"void",circuit:"circuit",clash:"clash",creature:"creature"};defs.forEach((d,i)=>{const a=document.createElement("a");a.className="floor-cabinet cabinet-"+art[d.id];a.href="/arcade/cabinet.html#"+d.id;a.innerHTML='<div class="cabinet-marquee"><small>ORLONG ARCADE · NO. '+String(i+1).padStart(2,"0")+'</small><strong>'+d.name+'</strong><span>'+d.tag+'</span></div><div class="cabinet-bezel"><div class="cabinet-display"><span>INSERT COIN</span><b>'+d.name+'</b><small>PLAYER 01 · READY</small></div></div><div class="cabinet-control-deck"><i></i><i></i><i></i><span>● ● ●</span></div><div class="cabinet-base"><b>'+d.name+'</b><span>APPROACH MACHINE ↗</span></div>';root.append(a);});}
 function hud(score,lives,goal){$("machineScore").innerHTML="SCORE <b>"+score+"</b>";$("machineLives").innerHTML="LIVES <b>"+lives+"</b>";$("machineObjective").innerHTML="GOAL <b>"+goal+"</b>";}
 function controls(items){const root=$("machineControls");root.innerHTML="";items.forEach(([label,fn,cls])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls||"";b.onclick=fn;root.append(b);});}
