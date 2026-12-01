@@ -55,6 +55,15 @@ async function start(){
  if(!records.length)records=fallback;
  else { for(const item of fallback.filter(x=>x.feature_id==="creative-arcade"||x.feature_id.startsWith("arcade.")||x.feature_id==="explore-eden.card-games")){if(!records.some(existing=>existing.feature_id===item.feature_id))records.push(item);} }
  byId=new Map(records.map(item=>[item.feature_id,item]));
+ // Eden Showdown is a deliberately public, standalone Explore Eden game page.
+ // It must not inherit the parent Explore Eden release switch.
+ const isCardGamesPage=path==="/explore-eden/card-games.html";
+ if(isCardGamesPage){
+  let cardGamesFeature=byId.get("explore-eden.card-games");
+  if(!cardGamesFeature){cardGamesFeature={feature_id:"explore-eden.card-games",parent_id:null,enabled:true,route_prefixes:["/explore-eden/card-games.html"]};records.push(cardGamesFeature);byId.set(cardGamesFeature.feature_id,cardGamesFeature);}
+  cardGamesFeature.parent_id=null;cardGamesFeature.enabled=true;
+  if(!cardGamesFeature.route_prefixes?.includes("/explore-eden/card-games.html"))cardGamesFeature.route_prefixes=[...(cardGamesFeature.route_prefixes||[]),"/explore-eden/card-games.html"];
+ }
  const current=routeFeature();
  if(current&&!enabled(current.feature_id)){
   // The arcade is always manager-only during development. Managers may preview it
