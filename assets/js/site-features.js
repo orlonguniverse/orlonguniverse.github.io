@@ -3,7 +3,7 @@ const URL="https://kqfwtzrfqsfampqfzoal.supabase.co",KEY="sb_publishable_grlK63E
 const path=location.pathname;
 const isModerator=path.startsWith("/moderator/");
 const isFoundingReadersPage=path.startsWith("/founding-readers/");
-if(isModerator||isFoundingReadersPage){document.body.style.visibility="visible";return;}
+if(isModerator||isFoundingReadersPage){document.body.style.visibility="visible";window.orlongSiteFeaturesReady=Promise.resolve();return;}
 document.body.style.visibility="hidden";
 let records=[],byId=new Map();
 const fallback=[
