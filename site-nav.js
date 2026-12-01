@@ -39,6 +39,14 @@ window.updateOrlongModeratorLink=async function(user,client){
    moderator.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>';
   }
  }else{moderator?.remove();}
+ let socialStudio=nav.querySelector(".nav-social-studio-icon");
+ if(isModerator){
+  if(!socialStudio){
+   socialStudio=document.createElement("a");socialStudio.href="/moderator/social-studio.html";socialStudio.className="nav-social-studio-icon";
+   socialStudio.setAttribute("aria-label","Orlong Social Studio");socialStudio.title="Social Studio";
+   socialStudio.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15l3-3 2 2 3-4 3 5"/><path d="M7 8h.01"/></svg>';
+  }
+ }else{socialStudio?.remove();}
  let arcade=nav.querySelector(".nav-arcade-icon");
  if(isModerator){
   if(!arcade){
