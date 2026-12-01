@@ -2,7 +2,8 @@
 const URL="https://kqfwtzrfqsfampqfzoal.supabase.co",KEY="sb_publishable_grlK63Et17pEcH5MtwazYA_awTbcfes";
 const path=location.pathname;
 const isModerator=path.startsWith("/moderator/");
-if(isModerator)return;
+const isFoundingReadersPage=path.startsWith("/founding-readers/");
+if(isModerator||isFoundingReadersPage){document.body.style.visibility="visible";return;}
 document.body.style.visibility="hidden";
 let records=[],byId=new Map();
 const fallback=[
