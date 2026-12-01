@@ -184,7 +184,7 @@ function drawSlide(ctx,s,index,total){
  }else if(layout==="feature"){
    label(h*.105,s.kicker||"FEATURE SPOTLIGHT");text(s.title,h*.245,.055,"#fff","Cinzel","700",maxW,3,.065,"center");
    ctx.fillStyle=theme.accent;ctx.font="600 "+Math.round(w*.024)+"px Inter";ctx.textAlign="center";ctx.fillText((s.subtitle||"").toUpperCase(),cx,h*.345);
-   ctx.fillStyle=lightArt?"#303b47":"#f1f4fa";ctx.font="400 "+Math.round(w*.02)+"px Libre Baskerville";drawText(ctx,s.body||"",cx,h*.825,maxW*.8,w*.028,3);
+   ctx.fillStyle=lightArt?"#303b47":"#f1f4fa";ctx.font="400 "+Math.round(w*.02)+"px Libre Baskerville";drawText(ctx,s.body||"",cx,h*.875,maxW*.8,w*.026,3);
  }else if(layout==="split"){
    label(h*.15,s.kicker);text(s.title,h*.3,.06,"#fff","Cinzel","700",tw,4,.075,"left");
    ctx.fillStyle=theme.accent;ctx.font="600 "+Math.round(w*.025)+"px Inter";drawText(ctx,s.subtitle||"",x,h*.55,tw,w*.04,3,"left");
