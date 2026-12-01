@@ -64,3 +64,5 @@
 .panel-help{margin-bottom:8px}
 .builder-panel>.fold-body>.panel-guide,.repeat-group>.fold-body>.panel-guide{margin:8px 0 12px}
 .field-help{line-height:1.55}
+
+.select-field{display:grid;align-content:start;gap:0;min-width:0}.select-field>label{display:grid;gap:7px;color:#c1cde0;font-size:11px;letter-spacing:.2px}.select-field .choice-guide{margin-top:5px}
