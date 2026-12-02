@@ -109,8 +109,7 @@ function drawVisualWorld(ctx,w,h,theme,layout,seed,style,options){
    ctx.fillStyle="#02050d";ctx.beginPath();ctx.moveTo(0,h*.76);for(let i=0;i<10;i++)ctx.lineTo(i*w/9,h*(.64+rand()*.12));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
    for(let i=0;i<9;i++){const x=rand()*w,hh=h*(.08+rand()*.24);ctx.fillStyle="#030914";ctx.fillRect(x,h*.78-hh,w*(.015+rand()*.04),hh)}
  }else if(style==="celestial"){
-   for(let i=0;i<240;i++){ctx.globalAlpha=.2+rand()*.8;ctx.fillStyle=i%8===0?a:"#fff";ctx.beginPath();ctx.arc(rand()*w,rand()*h,rand()*3+1,0,7);ctx.fill()}
-   ctx.globalAlpha=1;const x=w*(.2+rand()*.6),y=h*(.25+rand()*.35),r=w*.19;const p=ctx.createRadialGradient(x-r*.3,y-r*.3,2,x,y,r);p.addColorStop(0,"#fff8d9");p.addColorStop(.35,a);p.addColorStop(1,g+"00");ctx.fillStyle=p;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+   const x=w*(.2+rand()*.6),y=h*(.25+rand()*.35),r=w*.19;const p=ctx.createRadialGradient(x-r*.3,y-r*.3,2,x,y,r);p.addColorStop(0,"#fff8d9");p.addColorStop(.35,a);p.addColorStop(1,g+"00");ctx.fillStyle=p;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
    ctx.strokeStyle=a+"99";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,r*1.65,r*.5,-.35,0,7);ctx.stroke();
  }else if(style==="parchment"||style==="print"||style==="scrapbook"){
    ctx.strokeStyle="#755c3c";ctx.lineWidth=3;ctx.strokeRect(w*.055,h*.045,w*.89,h*.9);
