@@ -70,3 +70,6 @@
 
 /* Stage 9 Social 15 · viewport-fitted desktop/mobile showcase preview */
 #sitePreviewViewport{position:relative;overflow:hidden!important;transition:height .18s ease}#sitePagePreview{display:block;max-width:none!important;flex:none!important;transform-origin:top left;will-change:transform}#sitePreviewViewport.mobile-preview{max-width:390px;overflow:hidden!important}
+
+/* Image frame controls */
+.image-frame-controls{margin-top:4px}.image-frame-controls select{min-width:0}.slide-image-manager input[type=range]{width:100%;accent-color:#83baff}.slide-image-manager .field-help{line-height:1.5}
